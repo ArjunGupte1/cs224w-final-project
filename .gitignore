@@ -1,0 +1,25 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# Local credentials
+.env
+.env.*
+!.env.example
+# Generated run artifacts (directory instructions remain tracked)
+artifacts/first-graph/*/
+# Model weights and generated tensors
+*.pt
+*.pth
+*.safetensors
+# Machine/editor files
+.DS_Store
+.ipynb_checkpoints/
+artifacts/environment/*/
+artifacts/environment/slurm-*.log
+artifacts/environment/checkpoint-cache.log
+artifacts/environment/checkpoint-cache.json
+artifacts/first-knockouts/*/
