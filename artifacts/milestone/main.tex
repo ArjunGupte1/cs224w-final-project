@@ -1,0 +1,54 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,booktabs,graphicx,amsmath,microtype,xcolor,hyperref}
+\definecolor{navy}{HTML}{233B53}
+\hypersetup{colorlinks=true,urlcolor=navy,linkcolor=navy}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{4pt}
+\title{\textbf{Learning to Prune Attribution Graphs}\\\large CS224W Project Milestone}
+\author{Arjun Gupte \and Mridul Agarwal \and Sarthak Mangla}
+\date{November 11, 2026}
+\begin{document}\maketitle
+\begin{abstract}
+We implement a pipeline that pairs Gemma-2-2B attribution graphs with individual feature-ablation measurements. This automatically generated snapshot contains 3 measured prompt examples and 2064 labels, including 2 antonym examples. Three antonym candidate inputs are prepared and tokenizer-verified. Pending jobs are not counted as completed data. GNN training and generalization evaluation remain future work.
+\end{abstract}
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{pipeline.pdf}\caption{Project workflow. Extraction and intervention code are implemented; learned pruning is future work. This diagram describes the pipeline, not empirical completion for every dataset.}\end{figure*}
+\section{Research objective}
+We aim to predict feature-ablation importance from attribution graphs and select smaller circuits that preserve the model's answer behavior. Individual feature effects provide supervision; joint-mask evaluation is needed to test retained-circuit faithfulness.
+\section{Implementation and evidence}
+The pipeline uses pinned Gemma-2-2B and GemmaScope per-layer transcoders through circuit-tracer. It includes checkpointed batch collection, immutable source/environment references, fixed-competitor labels, and explicit validation coverage. The initial graph budget is 1,024 selected features; error, input, and output nodes provide additional context. This is an exploratory extraction budget, not the final dataset sparsification policy.
+\begin{table}[t]\centering\small\input{coverage.tex}\caption{Completed label coverage only. Partial labeled sets are explicit.}\end{table}
+\subsection{Measurement contract}
+For the expected answer $a$, the strongest baseline alternative $c$ is held fixed. Let $m=z_a-z_c$, and let $m_{-v}$ denote the margin after removing one feature's decoder-direction contribution and recomputing the original downstream model. We retain $d_v=m-m_{-v}$ and the proposed target $y_v=\log(1+|d_v/m|)$. A positive $d_v$ means removal hurts the answer margin. This is an intervention-specific importance label, not ground-truth circuit membership.
+Margin attribution includes Gemma's output soft-cap derivative and preserves original candidate identities and internal graph edges. These estimates retain the local graph's frozen-attention/normalization assumptions. The corresponding influence adaptation subtracts signed output rows before absolute normalization. Target-only baseline scores concern a different output metric and are marked by their method names.
+\section{Antonym collection status}
+\begin{table}[h]\centering\small\input{antonyms.tex}\caption{Prepared primary antonym inputs. Tokenization verification does not imply model correctness. Only completed graph-and-label examples are marked complete.}\end{table}
+Examples use the format \texttt{The opposite of "hot" is "}. Alternative valid completions and all screening failures must be recorded. These milestone examples are exploratory; they do not define final train/test splits or task-family quotas.
+\section{Joint-mask sanity check}
+\begin{table}[h]\centering\small\input{joint.tex}\caption{Joint removal within the selected graph candidates. Margins are logits; ratios can exceed one or be negative. Unselected graph features are removed, while features outside the extracted candidate set remain in the model. No result is shown until runtime checks pass.}\end{table}
+\section{Descriptive results}
+\begin{table*}[t]\centering\small\input{rankings.tex}\caption{Per-prompt ranking diagnostics on labeled nodes only. $\rho$ is Spearman correlation against absolute measured margin change. P@$k$ is overlap with knockout top-$k$, with graph-row/identity tie breaks. An unavailable statistic is shown as --. Target-only rows are unaligned references; sampled-node results may be selection-biased.}\end{table*}
+\begin{table}[t]\centering\small\input{timing.tex}\caption{Measured primary knockout means and measurement-loop wall times. Loop timing includes differing check coverage and writes; it excludes queue, loading, and initial controls. These are not end-to-end collection costs. Checked denotes features with full repeated/independent/restoration validation.}\end{table}
+\subsection{happy / sad}
+\textbf{Exact prompt.} \begin{quote}\ttfamily The opposite of "happy" is "\end{quote}
+Expected continuation: 'sad'. Baseline margin: 1.250 logits. 1024 of 1024 selected feature nodes have individual knockout labels; 16 received repeat, independent-patch, and restoration checks.
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{ranks_1.pdf}\caption{happy / sad: rank agreement within the labeled set. Target-only methods use a different output metric; margin methods, when available, use the fixed-competitor objective. This is a per-prompt diagnostic.}\end{figure*}
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{effects_1.pdf}\caption{Largest measured individual effects among labeled nodes. Positive values indicate that removal reduces the answer margin.}\end{figure}
+\begin{figure*}[t]\centering\includegraphics[width=.95\textwidth]{graph_1.pdf}\caption{happy / sad: selected attribution edges with nodes colored by measured knockout margin changes. Gray nodes are unmeasured. Only 24 feature nodes and 75 edges are displayed; errors and other nodes/edges are omitted. Edges target the original answer logit. This display subset is not an evaluated circuit.}\end{figure*}
+\subsection{hot / cold}
+\textbf{Exact prompt.} \begin{quote}\ttfamily The opposite of "hot" is "\end{quote}
+Expected continuation: 'cold'. Baseline margin: 2.250 logits. 1024 of 1024 selected feature nodes have individual knockout labels; 16 received repeat, independent-patch, and restoration checks.
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{ranks_2.pdf}\caption{hot / cold: rank agreement within the labeled set. Target-only methods use a different output metric; margin methods, when available, use the fixed-competitor objective. This is a per-prompt diagnostic.}\end{figure*}
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{effects_2.pdf}\caption{Largest measured individual effects among labeled nodes. Positive values indicate that removal reduces the answer margin.}\end{figure}
+\begin{figure*}[t]\centering\includegraphics[width=.95\textwidth]{graph_2.pdf}\caption{hot / cold: selected attribution edges with nodes colored by measured knockout margin changes. Gray nodes are unmeasured. Only 24 feature nodes and 68 edges are displayed; errors and other nodes/edges are omitted. Edges target the original answer logit. This display subset is not an evaluated circuit.}\end{figure*}
+\subsection{France / Paris}
+\textbf{Exact prompt.} \begin{quote}\ttfamily Q: What is the capital of Germany?\\ A: Berlin\\ Q: What is the capital of France?\\ A:\end{quote}
+Expected continuation: ' Paris'. Baseline margin: 5.250 logits. 16 of 1024 selected feature nodes have individual knockout labels; 16 received repeat, independent-patch, and restoration checks.
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{ranks_3.pdf}\caption{France / Paris: rank agreement within the labeled set. Target-only methods use a different output metric; margin methods, when available, use the fixed-competitor objective. This is a per-prompt diagnostic.}\end{figure*}
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{effects_3.pdf}\caption{Largest measured individual effects among labeled nodes. Positive values indicate that removal reduces the answer margin.}\end{figure}
+\begin{figure*}[t]\centering\includegraphics[width=.95\textwidth]{graph_3.pdf}\caption{France / Paris: selected attribution edges with nodes colored by measured knockout margin changes. Gray nodes are unmeasured. Only 24 feature nodes and 74 edges are displayed; errors and other nodes/edges are omitted. Edges target the original answer logit. This display subset is not an evaluated circuit.}\end{figure*}
+\section{Limitations and next steps}
+The current evidence is prompt-specific, with incomplete coverage where stated. Bfloat16 can quantize small effects to zero. Graphs are approximate, and individual low-impact removals do not establish safe joint removal. We must review GPU alignment checks, complete three antonym graph/label examples, evaluate jointly selected sets, and extend to a grouped multi-prompt pilot before claiming dataset-scale or learned-pruning results. Source hashes and generation metadata accompany this bundle in \texttt{measurements.json}.
+\paragraph{References.} Ameisen et al., \emph{Circuit Tracing: Revealing Computational Graphs in Language Models} (2025), \url{https://transformer-circuits.pub/2025/attribution-graphs/methods.html}; Lindsey et al., \emph{On the Biology of a Large Language Model} (2025), \url{https://transformer-circuits.pub/2025/attribution-graphs/biology.html}.
+\end{document}

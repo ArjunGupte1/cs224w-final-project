@@ -1,0 +1,38 @@
+{
+  "status": "joint_mask_validated",
+  "all_checks_passed": true,
+  "baseline_margin": 5.25,
+  "target_id": 7127,
+  "competitor_id": 6081,
+  "candidate_count": 1024,
+  "keep_count": 64,
+  "results": {
+    "all_kept": {
+      "target_logit": 19.5,
+      "competitor_logit": 14.25,
+      "margin": 5.25,
+      "raw_margin_change": 0.0,
+      "retained_margin_ratio": 1.0,
+      "seconds": 0.13754490204155445,
+      "max_abs_logit_difference_from_original": 0.0
+    },
+    "top64_kept": {
+      "target_logit": 22.125,
+      "competitor_logit": 16.875,
+      "margin": 5.25,
+      "raw_margin_change": 0.0,
+      "retained_margin_ratio": 1.0,
+      "seconds": 0.07732896599918604,
+      "max_abs_logit_difference_from_original": 11.40625
+    }
+  },
+  "controls": {
+    "all_kept": {
+      "max_abs_logit_error": 0.0,
+      "atol": 0.0001,
+      "passed": true
+    }
+  },
+  "boundary": "Mask only selected graph feature candidates; features outside this set remain in the original network. Error/input/output nodes are untouched. At intervention sites preserve current-input MLP residual error; downstream original computation recomputes.",
+  "interpretation": "Top64 is an exploratory graph-selected mask; graph ranks target-logit edges while faithfulness is measured on the fixed target-versus-competitor margin. This is not full-network feature ablation or proof the displayed graph is a complete circuit."
+}

@@ -1,0 +1,31 @@
+{
+  "status": "margin_alignment_validated",
+  "metric": "returned_target_logit_minus_fixed_competitor_logit",
+  "target_id": 37968,
+  "competitor_id": 549,
+  "input_token_ids": [
+    2,
+    651,
+    13388,
+    576,
+    664,
+    11896,
+    235281,
+    603,
+    664
+  ],
+  "baseline_margin": 1.25,
+  "candidate_count": 1024,
+  "source_graph_sha256": "9b159479a72eee9cef9434ab36ea4331c54a660635ba367bdea0fcfa1ccd83c5",
+  "output_soft_cap": 30.0,
+  "baseline_match_max_error": 0.0,
+  "softcap_reconstruction_max_error": 0.25,
+  "original_output_row_max_error": 0.0166015625,
+  "signed_row_linearity_max_error": 0.004638671875,
+  "row_check_atol": 0.0625,
+  "row_check_rtol": 0.02,
+  "influence_definition": "Keep the original internal graph and candidates; replace only the output row by soft-cap-aware target attribution minus competitor attribution, then run compute_node_influence on normalized absolute edges. Signed cancellation occurs before absolute normalization. This is a margin-specific adaptation, not subtraction of two absolute influence scores or the full prune_graph procedure.",
+  "scope": "Same output metric; graph remains a local linear approximation with frozen attention/norms. Knockouts recompute the nonlinear original model. Candidates remain target-graph-selected.",
+  "seconds": 0.1271722218953073,
+  "scores_sha256": "4eb396c3530b7a8593676643f4a651afddae40849c2d5b224ada9a8257c8bb8b"
+}

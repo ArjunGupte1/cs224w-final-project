@@ -1,0 +1,26 @@
+{
+  "graph_checks": {
+    "selected_feature_nodes": 1024,
+    "all_active_features": 22115,
+    "error_nodes": 702,
+    "input_nodes": 27,
+    "output_nodes": 1,
+    "total_nodes": 1754,
+    "nonzero_edges": 568373,
+    "positive_edges": 294860,
+    "negative_edges": 273513,
+    "acyclic": true,
+    "edge_orientation": "adjacency[target, source]",
+    "finite_weights": true,
+    "target_token_id": 7127
+  },
+  "extraction_seconds": 8.157742229290307,
+  "peak_extraction_cuda_bytes": 10980071936,
+  "raw_graph_bytes": 12892925,
+  "visualization_json_files": [
+    "graph_files/gemma2-2b-france.json",
+    "graph_files/graph-metadata.json"
+  ],
+  "visual_inspection": "pending human browser inspection",
+  "status": "generated_and_structurally_validated"
+}

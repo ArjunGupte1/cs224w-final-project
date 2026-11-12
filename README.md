@@ -250,7 +250,10 @@ The supplied job wrapper targets Slurm's `gpu` partition/QoS. On another cluster
 override these with `sbatch --partition=YOUR_PARTITION --qos=YOUR_QOS ...` using
 values allowed by that cluster. The collector currently requires a Slurm GPU
 allocation; plain workstation execution is not implemented. Credentials and
-ignored run artifacts do not come with a Git clone; authenticate with your own
-Hugging Face account. To package your results, use
+model caches do not come with a Git clone; authenticate with your own
+Hugging Face account. Experiment outputs under `artifacts/` are now intended to be
+committed, including graphs, labels, logs, figures, and report bundles. Historical
+absolute paths inside run metadata are provenance; use paths in your checkout
+when opening copied artifacts. To package your results, use
 `scripts/milestone.py --runs path/to/your/run --out artifacts/my-milestone`;
 the generator's default input list refers to this project's historical examples.

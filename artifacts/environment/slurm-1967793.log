@@ -1,0 +1,104 @@
+Tue Nov 10 00:15:33 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.91.07              Driver Version: 595.91.07      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L40S                    Off |   00000000:61:00.0 Off |                    0 |
+| N/A   29C    P8             32W /  350W |       0MiB /  46068MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+{
+  "host": "oat-02",
+  "python": "3.12.3",
+  "executable": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/bin/python",
+  "cuda_required": true,
+  "packages": {
+    "torch": "2.9.1",
+    "circuit-tracer": "0.5.3",
+    "transformer-lens": "2.16.1",
+    "transformers": "4.57.3",
+    "huggingface-hub": "0.36.2"
+  },
+  "storage": {
+    "AG_SCRATCH_ROOT": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project",
+      "free_bytes": 26462957600768
+    },
+    "HF_HOME": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/cache/huggingface",
+      "free_bytes": 26462957600768
+    },
+    "HF_HUB_CACHE": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/cache/huggingface/hub",
+      "free_bytes": 26462957600768
+    },
+    "TMPDIR": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/tmp",
+      "free_bytes": 26462957600768
+    }
+  },
+  "checkpoints": {
+    "model": {
+      "repo_id": "google/gemma-2-2b",
+      "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+      "config_access": true
+    },
+    "transcoders": {
+      "repo_id": "mntss/gemma-scope-transcoders",
+      "revision": "9250a2d4860ce5ed5c96c14d5882b7d8162809a3",
+      "config_access": true
+    }
+  },
+  "errors": [],
+  "circuit_tracer_commit": "255d989e93be1299d53d67b59e9fd76a0e274b14",
+  "pip_check": {
+    "exit_code": 0,
+    "output": "No broken requirements found."
+  },
+  "torch_cuda_build": "12.8",
+  "cuda_available": true,
+  "gpu": "NVIDIA L40S",
+  "gpu_memory_bytes": 47667740672,
+  "bfloat16_supported": true,
+  "transcoder_weights": {
+    "repo_id": "google/gemma-scope-2b-pt-transcoders",
+    "revision": "50eec2f25c60545a9a74c1c3a26a0afdd0b4b872",
+    "accessible_files": 26
+  },
+  "status": "passed"
+}
+Report: /home/users/arjgupte/year1/autumn/cs224w/final-project/artifacts/environment/preflight-20261110T081534Z
+Run directory: /home/users/arjgupte/year1/autumn/cs224w/final-project/artifacts/first-graph/20261110T081540.750039Z-gemma2-2b-france-first-graph
+Traceback (most recent call last):
+  File "/home/users/arjgupte/year1/autumn/cs224w/final-project/scripts/first_graph.py", line 55, in main
+    model = load_model(config, out)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/users/arjgupte/year1/autumn/cs224w/final-project/src/ag_pruning/runtime.py", line 36, in load_model
+    from circuit_tracer.replacement_model.replacement_model_transformerlens import TransformerLensReplacementModel
+  File "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/lib/python3.12/site-packages/circuit_tracer/replacement_model/replacement_model_transformerlens.py", line 11, in <module>
+    from transformer_lens import HookedTransformer, HookedTransformerConfig
+  File "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/lib/python3.12/site-packages/transformer_lens/__init__.py", line 1, in <module>
+    from . import hook_points
+  File "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/lib/python3.12/site-packages/transformer_lens/hook_points.py", line 20, in <module>
+    from transformer_lens.utils import Slice, SliceInput
+  File "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/lib/python3.12/site-packages/transformer_lens/utils.py", line 23, in <module>
+    from datasets.arrow_dataset import Dataset
+  File "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/lib/python3.12/site-packages/datasets/__init__.py", line 17, in <module>
+    from .arrow_dataset import Column, Dataset
+  File "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/lib/python3.12/site-packages/datasets/arrow_dataset.py", line 59, in <module>
+    import pyarrow as pa
+  File "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/lib/python3.12/site-packages/pyarrow/__init__.py", line 59, in <module>
+    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,
+  File "pyarrow/lib.pyx", line 42, in init pyarrow.lib
+ImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4

@@ -1,0 +1,76 @@
+{
+  "input_token_ids": [
+    2,
+    651,
+    13388,
+    576,
+    664,
+    5074,
+    235281,
+    603,
+    664
+  ],
+  "answer_id": 41132,
+  "answer_token": "cold",
+  "competitor_id": 17792,
+  "competitor_token": "cool",
+  "baseline_margin": 2.25,
+  "target_position": 8,
+  "baseline_target_logit": 24.0,
+  "baseline_competitor_logit": 21.75,
+  "top_predictions": [
+    {
+      "id": 41132,
+      "text": "cold",
+      "logit": 24.0
+    },
+    {
+      "id": 17792,
+      "text": "cool",
+      "logit": 21.75
+    },
+    {
+      "id": 29447,
+      "text": "warm",
+      "logit": 20.5
+    },
+    {
+      "id": 1665,
+      "text": "not",
+      "logit": 19.875
+    },
+    {
+      "id": 199,
+      "text": "<strong>",
+      "logit": 19.75
+    },
+    {
+      "id": 5074,
+      "text": "hot",
+      "logit": 19.25
+    },
+    {
+      "id": 201,
+      "text": "<b>",
+      "logit": 18.75
+    },
+    {
+      "id": 530,
+      "text": "ch",
+      "logit": 18.5
+    },
+    {
+      "id": 7043,
+      "text": "___",
+      "logit": 18.125
+    },
+    {
+      "id": 1878,
+      "text": "____",
+      "logit": 18.125
+    }
+  ],
+  "freeze_attention": false,
+  "constrained_layers": null,
+  "error_handling": "preserve current-input original MLP residual error at intervention site; downstream original computation recomputes"
+}

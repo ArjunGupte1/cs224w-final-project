@@ -1,0 +1,204 @@
+{
+  "contract": {
+    "operation": "knockouts",
+    "model_config": {
+      "status": "revisions_pinned_access_and_runtime_unverified",
+      "run_name": "gemma2-2b-france-first-graph",
+      "seed": 0,
+      "circuit_tracer_commit": "255d989e93be1299d53d67b59e9fd76a0e274b14",
+      "model": {
+        "repo_id": "google/gemma-2-2b",
+        "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+        "backend": "transformerlens",
+        "dtype": "bfloat16",
+        "device": "cuda"
+      },
+      "transcoders": {
+        "repo_id": "mntss/gemma-scope-transcoders",
+        "revision": "9250a2d4860ce5ed5c96c14d5882b7d8162809a3",
+        "weights_repo_id": "google/gemma-scope-2b-pt-transcoders",
+        "weights_revision": "50eec2f25c60545a9a74c1c3a26a0afdd0b4b872"
+      },
+      "prompt_file": "data/prompts/first_graph.json",
+      "attribution": {
+        "target_mode": "explicit_answer_token_id",
+        "target_position": "last_prompt_token",
+        "batch_size": 64,
+        "max_feature_nodes": 1024,
+        "offload": "cpu"
+      },
+      "visualization": {
+        "slug": "gemma2-2b-france",
+        "node_threshold": 0.8,
+        "edge_threshold": 0.98
+      },
+      "prompt": {
+        "id": "smoke-geography-france-qa-002",
+        "family": "geographic_fact",
+        "source": "handwritten exploratory smoke test; one Germany/Berlin example specifies short-answer format; revised after bare completion ranked Paris eighth",
+        "text": "Q: What is the capital of Germany?\nA: Berlin\nQ: What is the capital of France?\nA:",
+        "expected_continuation": " Paris",
+        "split": "exploratory",
+        "status": "candidate_requires_tokenizer_and_prediction_check"
+      }
+    },
+    "label_config": {
+      "sample_size": 16,
+      "top_direct_attribution_count": 8,
+      "seed": 0,
+      "include_node_ids": [
+        "12_2082_13"
+      ],
+      "freeze_attention": false,
+      "constrained_layers": null,
+      "normalization_min_margin": 0.5,
+      "within_run_logit_atol": 0.0001,
+      "saved_logit_atol": 0.25,
+      "repeats_per_feature": 2,
+      "validation_count": 16,
+      "export_csv": false,
+      "labels_filename": "labels.jsonl",
+      "report_rows": 16,
+      "write_selection_file": false,
+      "diagnostic_logits": false,
+      "candidate_mode": "all"
+    },
+    "prompts": [
+      {
+        "id": "smoke-geography-france-qa-002",
+        "family": "geographic_fact",
+        "source": "handwritten exploratory smoke test; one Germany/Berlin example specifies short-answer format; revised after bare completion ranked Paris eighth",
+        "text": "Q: What is the capital of Germany?\nA: Berlin\nQ: What is the capital of France?\nA:",
+        "expected_continuation": " Paris",
+        "split": "exploratory",
+        "status": "candidate_requires_tokenizer_and_prediction_check"
+      }
+    ],
+    "snapshot": "artifacts/provenance/e26a1859ab43d1f9a1083c85fce3461f59323d756313de8615a773ac31184f76",
+    "viewer": false,
+    "align_margin": true,
+    "source_graph": "/home/users/arjgupte/year1/autumn/cs224w/cs224w-final-project/artifacts/first-graph/20261110T082252.175318Z-gemma2-2b-france-first-graph",
+    "graph_sha256": "feacf8e14280eb53241dcee15dadc7be34565f67df9e9aa21aab1265a1b6397e",
+    "source_baseline": {
+      "prompt": {
+        "id": "smoke-geography-france-qa-002",
+        "family": "geographic_fact",
+        "source": "handwritten exploratory smoke test; one Germany/Berlin example specifies short-answer format; revised after bare completion ranked Paris eighth",
+        "text": "Q: What is the capital of Germany?\nA: Berlin\nQ: What is the capital of France?\nA:",
+        "expected_continuation": " Paris",
+        "split": "exploratory",
+        "status": "candidate_requires_tokenizer_and_prediction_check"
+      },
+      "input_token_ids": [
+        2,
+        235368,
+        235292,
+        2439,
+        603,
+        573,
+        6037,
+        576,
+        9066,
+        235336,
+        108,
+        235280,
+        235292,
+        12514,
+        108,
+        235368,
+        235292,
+        2439,
+        603,
+        573,
+        6037,
+        576,
+        6081,
+        235336,
+        108,
+        235280,
+        235292
+      ],
+      "answer_id": 7127,
+      "answer_token": " Paris",
+      "target_position": 26,
+      "top_predictions": [
+        {
+          "id": 7127,
+          "text": " Paris",
+          "logit": 19.5,
+          "probability": 0.9721998572349548
+        },
+        {
+          "id": 6081,
+          "text": " France",
+          "logit": 14.25,
+          "probability": 0.00510163651779294
+        },
+        {
+          "id": 20731,
+          "text": " paris",
+          "logit": 13.875,
+          "probability": 0.0035063002724200487
+        },
+        {
+          "id": 29437,
+          "text": "Paris",
+          "logit": 13.25,
+          "probability": 0.001876787282526493
+        },
+        {
+          "id": 109,
+          "text": "\n\n",
+          "logit": 12.9375,
+          "probability": 0.0013730869395658374
+        },
+        {
+          "id": 108,
+          "text": "\n",
+          "logit": 12.9375,
+          "probability": 0.0013730869395658374
+        },
+        {
+          "id": 89344,
+          "text": " PARIS",
+          "logit": 12.6875,
+          "probability": 0.0010693611111491919
+        },
+        {
+          "id": 637,
+          "text": " E",
+          "logit": 12.0,
+          "probability": 0.0005377085180953145
+        },
+        {
+          "id": 61390,
+          "text": " Pari",
+          "logit": 11.875,
+          "probability": 0.00047452616854570806
+        },
+        {
+          "id": 714,
+          "text": " The",
+          "logit": 11.8125,
+          "probability": 0.00044577603694051504
+        }
+      ]
+    }
+  },
+  "status": "incomplete",
+  "prompts": {
+    "smoke-geography-france-qa-002": {
+      "status": "failed",
+      "directory": "smoke-geography-france-qa-002",
+      "error": "Unembedding/soft-cap baseline reconstruction failed"
+    }
+  },
+  "attempts": [
+    {
+      "job_id": "1972087",
+      "host": "oat-01",
+      "gpu": "NVIDIA L40S",
+      "at": "20261111T150200.647887Z"
+    }
+  ]
+}

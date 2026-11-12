@@ -1,0 +1,114 @@
+{
+  "contract": {
+    "operation": "collect",
+    "model_config": {
+      "status": "fp32_default_requires_fresh_extraction",
+      "run_name": "gemma2-2b-france-first-graph",
+      "seed": 0,
+      "circuit_tracer_commit": "255d989e93be1299d53d67b59e9fd76a0e274b14",
+      "model": {
+        "repo_id": "google/gemma-2-2b",
+        "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+        "backend": "transformerlens",
+        "dtype": "float32",
+        "device": "cuda"
+      },
+      "transcoders": {
+        "repo_id": "mntss/gemma-scope-transcoders",
+        "revision": "9250a2d4860ce5ed5c96c14d5882b7d8162809a3",
+        "weights_repo_id": "google/gemma-scope-2b-pt-transcoders",
+        "weights_revision": "50eec2f25c60545a9a74c1c3a26a0afdd0b4b872"
+      },
+      "prompt_file": "data/prompts/first_graph.json",
+      "attribution": {
+        "target_mode": "explicit_answer_token_id",
+        "target_position": "last_prompt_token",
+        "batch_size": 8,
+        "max_feature_nodes": 64,
+        "offload": "cpu"
+      },
+      "visualization": {
+        "slug": "gemma2-2b-france",
+        "node_threshold": 0.8,
+        "edge_threshold": 0.98
+      }
+    },
+    "label_config": {
+      "sample_size": 16,
+      "top_direct_attribution_count": 8,
+      "seed": 0,
+      "include_node_ids": [
+        "12_2082_13"
+      ],
+      "freeze_attention": false,
+      "constrained_layers": null,
+      "normalization_min_margin": 0.5,
+      "within_run_logit_atol": 0.0001,
+      "saved_logit_atol": 0.0001,
+      "repeats_per_feature": 2,
+      "validation_count": 16,
+      "export_csv": false,
+      "labels_filename": "labels.jsonl",
+      "report_rows": 16,
+      "write_selection_file": false,
+      "diagnostic_logits": false,
+      "candidate_mode": "all"
+    },
+    "prompts": [
+      {
+        "id": "antonym-en-hot-cold-001",
+        "family": "antonyms",
+        "language": "en",
+        "source": "Handwritten exploratory examples; prompt form follows https://transformer-circuits.pub/2025/attribution-graphs/biology.html#multilingual-circuits. No model-accuracy claims transferred from Anthropic.",
+        "text": "The opposite of \"hot\" is \"",
+        "expected_continuation": "cold",
+        "input_word": "hot",
+        "other_plausible_answers": [],
+        "pair_group": "cold::hot",
+        "split": "exploratory",
+        "milestone_role": "primary",
+        "status": "tokenizer_verified_model_unverified",
+        "tokenization": {
+          "repo_id": "google/gemma-2-2b",
+          "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+          "prefix_preserved": true,
+          "answer_token_id": 41132,
+          "answer_token_string": "cold",
+          "prompt_token_count_without_special_tokens": 8
+        },
+        "model_prediction_verified": false
+      }
+    ],
+    "snapshot": "artifacts/provenance/9c8c3d470ffa032304ad192965329c4075f5dfeba235d58b244a275af7a66482",
+    "viewer": false,
+    "align_margin": true,
+    "source_graph": null,
+    "graph_sha256": null,
+    "source_baseline": null
+  },
+  "status": "complete",
+  "prompts": {
+    "antonym-en-hot-cold-001": {
+      "status": "complete",
+      "directory": "antonym-en-hot-cold-001"
+    }
+  },
+  "attempts": [
+    {
+      "job_id": "1974596",
+      "host": "oat-01",
+      "gpu": "NVIDIA L40S",
+      "at": "20261112T032359.927791Z"
+    }
+  ],
+  "precision": {
+    "model_dtype": "float32",
+    "transcoder_dtype": "float32",
+    "logit_dtype": "float32",
+    "float32_matmul_precision": "highest",
+    "cuda_matmul_allow_tf32": false,
+    "cudnn_allow_tf32": false,
+    "autocast_cuda": false,
+    "autocast_cpu": false
+  }
+}

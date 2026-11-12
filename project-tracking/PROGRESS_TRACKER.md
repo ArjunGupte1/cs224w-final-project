@@ -456,6 +456,13 @@ Continuation of the Nov 9 evening across midnight Pacific.
 - **Scope boundaries:** Preserve FP32 and current zero-ablation/fixed-runner-up semantics; leave counterfactual design to the dataset owner. Distinguish historical paths from runtime dependencies and retain failed-example/measurement records. Require a separate agreed launcher adaptation if Slurm is absent.
 - **Verification:** Checked referenced scripts/config keys and current resource defaults; Markdown local links resolve. Documentation only; no additional job, dependency installation, or measurement change.
 
+## 2026-11-11 — Enable artifact sharing in Git
+
+- **User instruction:** Include everything under `artifacts/` in the GitHub handoff; supersedes earlier default exclusions.
+- **Changed:** Removed artifact directory/log/report ignore rules. Added artifact-specific exceptions to global `.pt`/`.pth`/`.safetensors` ignores, so raw graphs and measured logit tensors are included too. Credentials, Python caches, and environment ignores remain in place; actual model caches/venv are outside the checkout.
+- **Inventory/checks:** All 279 existing artifact files are eligible for Git; total 126,938,407 bytes (~121 MiB), largest 69,653,001 bytes (~66 MiB). No sensitive-named credential files found under artifacts; no model cache copied into the repository. GitHub documents 50 MiB warnings and a 100 MiB per-file block, so current files fit regular Git. Updated README, handoff guide, environment-artifact README, and POR storage policy.
+- **Handoff:** Artifacts are now visible as untracked files and can be staged normally with `git add -A`. No files deleted, no LFS required for current sizes, and no commit/push performed by this task.
+
 ## Template for the next session
 
 Copy this template into a new dated section; do not overwrite completed entries.

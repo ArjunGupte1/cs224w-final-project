@@ -1,0 +1,32 @@
+{
+  "status": "fp32_default_requires_fresh_extraction",
+  "run_name": "gemma2-2b-france-first-graph",
+  "seed": 0,
+  "circuit_tracer_commit": "255d989e93be1299d53d67b59e9fd76a0e274b14",
+  "model": {
+    "repo_id": "google/gemma-2-2b",
+    "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+    "backend": "transformerlens",
+    "dtype": "float32",
+    "device": "cuda"
+  },
+  "transcoders": {
+    "repo_id": "mntss/gemma-scope-transcoders",
+    "revision": "9250a2d4860ce5ed5c96c14d5882b7d8162809a3",
+    "weights_repo_id": "google/gemma-scope-2b-pt-transcoders",
+    "weights_revision": "50eec2f25c60545a9a74c1c3a26a0afdd0b4b872"
+  },
+  "prompt_file": "data/prompts/first_graph.json",
+  "attribution": {
+    "target_mode": "explicit_answer_token_id",
+    "target_position": "last_prompt_token",
+    "batch_size": 16,
+    "max_feature_nodes": 1024,
+    "offload": "cpu"
+  },
+  "visualization": {
+    "slug": "gemma2-2b-france",
+    "node_threshold": 0.8,
+    "edge_threshold": 0.98
+  }
+}

@@ -196,8 +196,11 @@ For one completed prompt, generate analysis on CPU:
 
 Use explicit `--runs` with `scripts/milestone.py` for the owner's presentation;
 that script's default inputs refer to the original project's examples. Generated
-plots, cached weights, and run tensors are ignored by Git and are not included
-in a fresh clone.
+plots, graphs, labels, and run tensors under `artifacts/` are intended to be
+committed and shared. Model checkpoint caches and virtual environments remain
+outside the repository and must be set up on the owner's machine. Historical
+absolute paths in artifact metadata describe the original host; use local checkout
+paths when reopening copied data.
 
 ## 8. Leave a concrete handoff
 

@@ -1,0 +1,25 @@
+{
+  "graph_checks": {
+    "selected_feature_nodes": 1024,
+    "all_active_features": 7031,
+    "error_nodes": 234,
+    "input_nodes": 9,
+    "output_nodes": 1,
+    "total_nodes": 1268,
+    "nonzero_edges": 461996,
+    "positive_edges": 245189,
+    "negative_edges": 216807,
+    "acyclic": true,
+    "edge_orientation": "adjacency[target, source]",
+    "finite_weights": true,
+    "target_token_id": 37968
+  },
+  "extraction_seconds": 6.0862798960879445,
+  "peak_extraction_cuda_bytes": 10665552896,
+  "raw_graph_bytes": 6625725,
+  "visualization_json_files": [
+    "graph_files/antonym-en-happy-sad-001.json",
+    "graph_files/graph-metadata.json"
+  ],
+  "visual_inspection": "pending human browser inspection"
+}

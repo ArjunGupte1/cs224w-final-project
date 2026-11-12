@@ -1,0 +1,61 @@
+{
+  "host": "oat-02",
+  "python": "3.12.3",
+  "executable": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/envs/circuit-tracer/bin/python",
+  "cuda_required": true,
+  "packages": {
+    "torch": "2.9.1",
+    "circuit-tracer": "0.5.3",
+    "transformer-lens": "2.16.1",
+    "transformers": "4.57.3",
+    "huggingface-hub": "0.36.2"
+  },
+  "storage": {
+    "AG_SCRATCH_ROOT": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project",
+      "free_bytes": 26462579064832
+    },
+    "HF_HOME": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/cache/huggingface",
+      "free_bytes": 26462579064832
+    },
+    "HF_HUB_CACHE": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/cache/huggingface/hub",
+      "free_bytes": 26462579064832
+    },
+    "TMPDIR": {
+      "path": "/scratch/users/arjgupte/year1/autumn/cs224w/final-project/tmp",
+      "free_bytes": 26462579064832
+    }
+  },
+  "checkpoints": {
+    "model": {
+      "repo_id": "google/gemma-2-2b",
+      "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+      "config_access": true
+    },
+    "transcoders": {
+      "repo_id": "mntss/gemma-scope-transcoders",
+      "revision": "9250a2d4860ce5ed5c96c14d5882b7d8162809a3",
+      "config_access": true
+    }
+  },
+  "errors": [],
+  "circuit_tracer_commit": "255d989e93be1299d53d67b59e9fd76a0e274b14",
+  "pip_check": {
+    "exit_code": 0,
+    "output": "No broken requirements found."
+  },
+  "full_transformerlens_backend_import": true,
+  "torch_cuda_build": "12.8",
+  "cuda_available": true,
+  "gpu": "NVIDIA L40S",
+  "gpu_memory_bytes": 47667740672,
+  "bfloat16_supported": true,
+  "transcoder_weights": {
+    "repo_id": "google/gemma-scope-2b-pt-transcoders",
+    "revision": "50eec2f25c60545a9a74c1c3a26a0afdd0b4b872",
+    "accessible_files": 26
+  },
+  "status": "passed"
+}

@@ -1,0 +1,25 @@
+{
+  "graph_checks": {
+    "selected_feature_nodes": 1024,
+    "all_active_features": 6800,
+    "error_nodes": 234,
+    "input_nodes": 9,
+    "output_nodes": 1,
+    "total_nodes": 1268,
+    "nonzero_edges": 451962,
+    "positive_edges": 236686,
+    "negative_edges": 215276,
+    "acyclic": true,
+    "edge_orientation": "adjacency[target, source]",
+    "finite_weights": true,
+    "target_token_id": 41132
+  },
+  "extraction_seconds": 6.352696840185672,
+  "peak_extraction_cuda_bytes": 10653506560,
+  "raw_graph_bytes": 6619709,
+  "visualization_json_files": [
+    "graph_files/antonym-en-hot-cold-001.json",
+    "graph_files/graph-metadata.json"
+  ],
+  "visual_inspection": "pending human browser inspection"
+}

@@ -209,7 +209,7 @@ Before parallel implementation, agree the exact schema and filenames. The minimu
 - **Intervention:** Node or set ID, exact intervention mode, baseline and intervened margins, raw signed change, normalized effect, transformed target, validity flags, runtime, and failures.
 - **Evaluation:** Reference ordering, k values, ties/invalid-case handling, per-prompt outputs, aggregation, uncertainty method, and compute accounting.
 
-Retain raw measurements so changes in target transforms or normalization do not require rerunning all knockouts. Approximately 5,000 prompts × 1,000 labeled features implies five million individual interventions before FineWeb and circuit evaluation; use measured throughput rather than assuming this is affordable. Keep large generated data and model weights out of Git history; agree storage and ignore rules when collection begins.
+Retain raw measurements so changes in target transforms or normalization do not require rerunning all knockouts. Approximately 5,000 prompts × 1,000 labeled features implies five million individual interventions before FineWeb and circuit evaluation; use measured throughput rather than assuming this is affordable. Per the user's subsequent explicit sharing instruction, experiment outputs under `artifacts/` are versioned, including measurement tensors and reports. Model checkpoint caches and virtual environments remain outside Git. Storage/release policy for bulk collection remains to be specified.
 
 ## 7. Team coordination after the pilot
 
@@ -304,6 +304,16 @@ original meaning. The source handoff passes 29 CPU tests and actual-model FP32 s
 1974596 completed on L40S (64 fresh feature labels; 16 full validation nodes).
 No dataset-scale capacity is claimed. The default host RAM request is 48 GB
 following the smoke run's approximately 32 GB RSS peak. The root README contains teammate setup and custom JSONL commands.
+
+### Artifact sharing policy — 2026-11-11
+
+Accepted user instruction: include all current `artifacts/` outputs in the GitHub
+handoff. Removed artifact-directory ignore rules and added exceptions for artifact
+tensors while retaining tensor ignores elsewhere. This supersedes the earlier
+source-only handoff default. Current inventory: 279 files, 126,938,407 total bytes;
+largest file 69,653,001 bytes. No current file exceeds GitHub's 100 MiB regular-Git
+file limit. Model caches and venvs are outside the repository. No commit/push was
+performed as part of the ignore-rule update.
 
 When a D-item is settled, update its status above and append a dated decision here with rationale and consequences. Preserve superseded decisions in the log.
 

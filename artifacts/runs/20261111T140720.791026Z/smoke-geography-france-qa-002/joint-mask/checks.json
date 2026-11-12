@@ -1,0 +1,7 @@
+{
+  "all_kept": {
+    "max_abs_logit_error": 0.0,
+    "atol": 0.0001,
+    "passed": true
+  }
+}

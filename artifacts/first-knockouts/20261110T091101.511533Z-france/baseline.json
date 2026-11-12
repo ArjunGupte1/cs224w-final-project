@@ -1,0 +1,94 @@
+{
+  "input_token_ids": [
+    2,
+    235368,
+    235292,
+    2439,
+    603,
+    573,
+    6037,
+    576,
+    9066,
+    235336,
+    108,
+    235280,
+    235292,
+    12514,
+    108,
+    235368,
+    235292,
+    2439,
+    603,
+    573,
+    6037,
+    576,
+    6081,
+    235336,
+    108,
+    235280,
+    235292
+  ],
+  "answer_id": 7127,
+  "answer_token": " Paris",
+  "competitor_id": 6081,
+  "competitor_token": " France",
+  "baseline_margin": 5.25,
+  "target_position": 26,
+  "baseline_target_logit": 19.5,
+  "baseline_competitor_logit": 14.25,
+  "top_predictions": [
+    {
+      "id": 7127,
+      "text": " Paris",
+      "logit": 19.5
+    },
+    {
+      "id": 6081,
+      "text": " France",
+      "logit": 14.25
+    },
+    {
+      "id": 20731,
+      "text": " paris",
+      "logit": 13.875
+    },
+    {
+      "id": 29437,
+      "text": "Paris",
+      "logit": 13.25
+    },
+    {
+      "id": 108,
+      "text": "\n",
+      "logit": 12.9375
+    },
+    {
+      "id": 109,
+      "text": "\n\n",
+      "logit": 12.9375
+    },
+    {
+      "id": 89344,
+      "text": " PARIS",
+      "logit": 12.6875
+    },
+    {
+      "id": 637,
+      "text": " E",
+      "logit": 12.0
+    },
+    {
+      "id": 61390,
+      "text": " Pari",
+      "logit": 11.875
+    },
+    {
+      "id": 12514,
+      "text": " Berlin",
+      "logit": 11.8125
+    }
+  ],
+  "freeze_attention": false,
+  "constrained_layers": null,
+  "error_handling": "preserve current-input original MLP residual error at intervention site; downstream original computation recomputes"
+}

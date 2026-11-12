@@ -1,0 +1,16 @@
+{
+  "status": "fp32_protocol_use_fresh_fp32_graph",
+  "graph_run_dir": "artifacts/first-graph/20261110T082252.175318Z-gemma2-2b-france-first-graph",
+  "sample_size": 16,
+  "top_direct_attribution_count": 8,
+  "seed": 0,
+  "include_node_ids": [
+    "12_2082_13"
+  ],
+  "freeze_attention": false,
+  "constrained_layers": null,
+  "normalization_min_margin": 0.5,
+  "within_run_logit_atol": 0.0001,
+  "saved_logit_atol": 0.0001,
+  "repeats_per_feature": 2
+}

@@ -1,0 +1,105 @@
+{
+  "prompt": {
+    "id": "smoke-geography-france-qa-002",
+    "family": "geographic_fact",
+    "source": "handwritten exploratory smoke test; one Germany/Berlin example specifies short-answer format; revised after bare completion ranked Paris eighth",
+    "text": "Q: What is the capital of Germany?\nA: Berlin\nQ: What is the capital of France?\nA:",
+    "expected_continuation": " Paris",
+    "split": "exploratory",
+    "status": "candidate_requires_tokenizer_and_prediction_check"
+  },
+  "input_token_ids": [
+    2,
+    235368,
+    235292,
+    2439,
+    603,
+    573,
+    6037,
+    576,
+    9066,
+    235336,
+    108,
+    235280,
+    235292,
+    12514,
+    108,
+    235368,
+    235292,
+    2439,
+    603,
+    573,
+    6037,
+    576,
+    6081,
+    235336,
+    108,
+    235280,
+    235292
+  ],
+  "answer_id": 7127,
+  "answer_token": " Paris",
+  "target_position": 26,
+  "top_predictions": [
+    {
+      "id": 7127,
+      "text": " Paris",
+      "logit": 19.5,
+      "probability": 0.9721998572349548
+    },
+    {
+      "id": 6081,
+      "text": " France",
+      "logit": 14.25,
+      "probability": 0.00510163651779294
+    },
+    {
+      "id": 20731,
+      "text": " paris",
+      "logit": 13.875,
+      "probability": 0.0035063002724200487
+    },
+    {
+      "id": 29437,
+      "text": "Paris",
+      "logit": 13.25,
+      "probability": 0.001876787282526493
+    },
+    {
+      "id": 109,
+      "text": "\n\n",
+      "logit": 12.9375,
+      "probability": 0.0013730869395658374
+    },
+    {
+      "id": 108,
+      "text": "\n",
+      "logit": 12.9375,
+      "probability": 0.0013730869395658374
+    },
+    {
+      "id": 89344,
+      "text": " PARIS",
+      "logit": 12.6875,
+      "probability": 0.0010693611111491919
+    },
+    {
+      "id": 637,
+      "text": " E",
+      "logit": 12.0,
+      "probability": 0.0005377085180953145
+    },
+    {
+      "id": 61390,
+      "text": " Pari",
+      "logit": 11.875,
+      "probability": 0.00047452616854570806
+    },
+    {
+      "id": 714,
+      "text": " The",
+      "logit": 11.8125,
+      "probability": 0.00044577603694051504
+    }
+  ]
+}

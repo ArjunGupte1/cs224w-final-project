@@ -1,0 +1,23 @@
+{
+  "graphs": [
+    {
+      "slug": "antonym-en-happy-sad-001",
+      "scan": "mntss/gemma-scope-transcoders@9250a2d4860ce5ed5c96c14d5882b7d8162809a3",
+      "transcoder_list": [],
+      "prompt_tokens": [
+        "<bos>",
+        "The",
+        " opposite",
+        " of",
+        " \"",
+        "happy",
+        "\"",
+        " is",
+        " \""
+      ],
+      "prompt": "<bos>The opposite of \"happy\" is \"",
+      "node_threshold": 0.8,
+      "schema_version": 1
+    }
+  ]
+}

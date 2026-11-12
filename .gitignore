@@ -9,8 +9,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
-# Generated run artifacts (directory instructions remain tracked)
-artifacts/first-graph/*/
 # Model weights and generated tensors
 *.pt
 *.pth
@@ -18,14 +16,9 @@ artifacts/first-graph/*/
 # Machine/editor files
 .DS_Store
 .ipynb_checkpoints/
-artifacts/environment/*/
-artifacts/environment/slurm-*.log
-artifacts/environment/checkpoint-cache.log
-artifacts/environment/checkpoint-cache.json
-artifacts/first-knockouts/*/
-artifacts/first-joint-mask/*/
-artifacts/runs/
-artifacts/provenance/
-artifacts/analysis/
-artifacts/milestone/
-artifacts/milestone-overleaf.zip
+
+# Version experiment artifacts, including graph and measurement tensors.
+# Model caches and virtual environments stay outside the repository.
+!artifacts/**/*.pt
+!artifacts/**/*.pth
+!artifacts/**/*.safetensors
