@@ -2,7 +2,7 @@
 
 Owner: Mridul. This is a **separate protocol** from the Gemma-2-2B pipeline in `src/ag_pruning`
 (see [FIRST_KNOCKOUT_PROTOCOL.md](FIRST_KNOCKOUT_PROTOCOL.md)); nothing in that pipeline was changed.
-Numbers quoted here are filled in from `artifacts/gemma3-1b-counterfactual/measurements.json`.
+Per-family numbers are in `artifacts/gemma3-1b-counterfactual/measurements.json` and `families.tex`.
 
 ## What differs from the Gemma-2-2B pipeline
 
@@ -66,8 +66,7 @@ Checks recorded per prompt in `records.jsonl`:
 edges of every feature node and of the margin node (`edge_rows`, `edge_src`, `edge_w`). Node order is
 circuit-tracer's: features, error nodes (`n_layers * n_pos`), token nodes (`n_pos`), margin node.
 
-Hosted at `https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts` (private until the team
-decides to release).
+Hosted at https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts (public).
 
 ## Reproduce
 
@@ -81,3 +80,16 @@ python scripts/family_charts.py --data out/full/data --out artifacts/gemma3-1b-c
 ```
 
 `family_charts.py` needs only CPU, `torch`, `matplotlib` and the tokenizer.
+
+## Run record (2026-11-12 UTC)
+
+- 4,752 task-family prompts and 500 FineWeb prompts labelled; none skipped. 4,735,296 node labels in the five families.
+- Hardware: one H100, two shards, about 1.9 s per prompt for attribution plus knockouts.
+- Knockout forward passes unembed only the last position (all-position logits ran out of GPU memory on long prompts).
+- circuit-tracer cross-check on 191 prompts: largest deviation 2.6e-5 of the margin.
+- Float64 rerun on 470 prompts: Spearman with the float32 labels at least 0.99999; median absolute difference
+  1.1e-5 logits against a median effect of 0.017 logits; a median of 0.5% of nodes per prompt differ by more than 10%.
+- Model weights were loaded from the ungated mirror `unsloth/gemma-3-1b-pt`; its `model.safetensors` SHA-256 equals
+  `google/gemma-3-1b-pt`'s, and the two tokenizers agree on every pool prompt.
+- Median per-prompt Spearman between |effect| and circuit-tracer influence: sva 0.55, ioi 0.49, facts 0.60,
+  antonyms 0.58, multihop 0.62, fineweb 0.50.
