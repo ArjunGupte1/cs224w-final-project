@@ -8,7 +8,7 @@
 - **Progress and session handoffs:** [PROGRESS_TRACKER.md](PROGRESS_TRACKER.md)
 - **Proposal:** `../cs224w_project_final.pdf` relative to this document (read-only reference in the FarmShare project root).
 - **Original local repository:** `/Users/arjun/Documents/Stanford/Year 1/Autumn Quarter/CS 224W/Final Project/cs224w-final-project`
-- **FarmShare project directory (code and saved results):** `/home/users/arjgupte/year1/autumn/cs224w/final-project/`
+- **FarmShare project directory (code and saved results):** `/home/users/arjgupte/year1/autumn/cs224w/cs224w-final-project/` (current checkout; earlier runs used `final-project`)
 - **FarmShare scratch directory (environment, caches, temporary files):** `/scratch/users/arjgupte/year1/autumn/cs224w/final-project/`
 
 This document is the main implementation guide for the whole project. It preserves the final proposal's intended experiment while making unresolved decisions explicit. The progress tracker records what actually happened. Neither an unchecked plan item nor an intended experiment is evidence of completed work.
@@ -250,6 +250,60 @@ Individual-knockout execution contract: [FIRST_KNOCKOUT_PROTOCOL.md](../docs/FIR
 <!-- knockout-result:artifacts/first-knockouts/20261110T091101.511533Z-france -->
 
 | 2026-11-10 | D02–D04 individual-knockout result | Validated for one prompt | Job 1967895: 16 sampled decoder knockouts passed declared no-op/repeat/independent-patch/restoration checks. Fixed target 7127 versus competitor 6081; signed raw and normalized effects plus magnitude targets saved in `artifacts/first-knockouts/20261110T091101.511533Z-france`. D07 and full Phase 1 remain open. |
+
+### Collection consolidation — 2026-11-10
+
+User authorized consolidating runners and reducing redundant measurements/files.
+`scripts/collect.py` now dispatches extraction, individual knockouts, and joint masks;
+one Slurm wrapper uses the submission directory. Compatibility wrappers remain.
+JSONL is the canonical resumable label table, with optional CSV export. Batch manifests
+reference shared source/environment snapshots. Full knockout vocabulary vectors are
+opt-in for diagnostics; baseline vectors and per-node target/competitor logits are retained.
+The first 16 selected nodes per prompt receive full repeat/independent/restoration checks
+by default, with explicit `primary_only` status elsewhere; users can expand check coverage.
+The intervention, fixed-competitor margin, and magnitude-label formula are unchanged.
+This implements the user-authorized operational simplification; it does not settle the
+remaining dataset sampling/schema decisions or complete Phase 1. Original experiment
+artifacts remain intact. Current commands and retention rules are in the root README.
+
+### Exploratory ranking comparison — 2026-11-11
+
+User authorized adding the circuit-tracer influence ranking alongside direct
+attribution. Analysis now compares both against measured knockout magnitude on
+the same labeled features. The circuit-tracer baseline currently means
+`compute_node_influence` ranking, not the full threshold/edge-pruning procedure.
+The one-prompt 16-node comparison remains descriptive: scores target a logit,
+labels target a fixed competitor margin, and selection is nonuniform. This does
+not finalize D06/D10, demonstrate GNN improvement, or complete circuit evaluation.
+
+### D06 exploratory metric alignment — 2026-11-11
+
+User authorized implementing fixed-competitor margin alignment. The collector now
+computes an output-softcap-aware target-minus-competitor attribution row before
+knockout labeling, preserving the original graph candidates and internal edges.
+A standalone `align` operation is available. The margin-specific influence baseline
+replaces the output row with the signed difference before absolute normalization
+and path propagation; it is an explicitly named adaptation of node influence,
+not subtraction of separately normalized influences or full threshold pruning.
+Analysis validates graph/prompt/metric/identity provenance before joining scores.
+Original target-only references remain separate. This settles the implementation
+choice for the exploratory comparison; GPU row-reproduction/linearity checks and
+actual aligned results remain pending. Final dataset schema and D10 remain open.
+
+### FP32 collection and teammate handoff — 2026-11-11
+
+Accepted user instruction: change precision only; leave counterfactual construction
+to the teammate supplying their dataset. New collection loads model/transcoders and
+computes logits in float32, disables TF32/autocast, and rejects lower-precision
+outputs and historical BF16 graph configs. Require fresh graphs/baselines and output
+directories. Keep zero ablation, fixed runner-up, normalization floor, and label
+formula unchanged. Defaults reduce backward batch size to 16 for memory headroom.
+FP32 checks use 1e-4 logit absolute tolerance and 1e-4 row absolute/relative tolerance.
+Runtime metadata records precision; historical results and reports retain their
+original meaning. The source handoff passes 29 CPU tests and actual-model FP32 smoke job
+1974596 completed on L40S (64 fresh feature labels; 16 full validation nodes).
+No dataset-scale capacity is claimed. The default host RAM request is 48 GB
+following the smoke run's approximately 32 GB RSS peak. The root README contains teammate setup and custom JSONL commands.
 
 When a D-item is settled, update its status above and append a dated decision here with rationale and consequences. Preserve superseded decisions in the log.
 

@@ -1,5 +1,9 @@
 # One-prompt individual-knockout protocol
 
+> Historical experiment record: author paths and old commands below describe the
+> original run. For portable setup and current FP32 commands, use the root
+> [README](../README.md) and [environment guide](ENVIRONMENT.md).
+
 Authorized by the user on 2026-11-10 after discussing the next step. This finishes
 the proposed individual-knockout sanity checks and small effect table; it does
 not complete the POR's joint circuit-mask requirement or multi-prompt pilot.
@@ -107,3 +111,70 @@ D07 joint masking is still open. Non-feature node feature definitions, threshold
 distance, final edge sparsification, prompt splits, full label coverage, and
 pilot evaluation remain open. Do not infer whole-circuit faithfulness from the
 individual table or mark full Phase 1 complete.
+
+## FP32 revision for new collection (2026-11-11)
+
+The user authorized a precision-only revision. New model and transcoder loads,
+activations, graph extraction, and measurement logits use float32; TF32 and
+autocast are disabled. Measurement guards reject native lower-precision logits
+before conversion. Runtime manifests and baseline/alignment summaries record
+precision. New cross-run and alignment checks use FP32 tolerances (logit atol
+1e-4, alignment row atol/rtol 1e-4); historical BF16 tolerances above describe
+the original experiment only. FP32 GPU smoke job 1974596 completed successfully
+on L40S with fresh extraction, alignment, 64 labels, and 16 full validation nodes.
+
+The zero-removal operation, strongest-baseline-runner-up competitor, normalization
+floor, and label formula are unchanged. Counterfactual generation/metric changes
+are deferred to the dataset owner. Fresh FP32 graphs/baselines and new output
+directories are required; existing BF16 labels are preserved, not reinterpreted.
+
+## Literature review: counterfactual foils (2026-11-11)
+
+This section is a recommendation for the next protocol revision, not an
+implemented change to the existing runner-up/zero-ablation measurements.
+
+Primary sources reviewed:
+
+- Zhang and Nanda, *Towards Best Practices of Activation Patching in Language
+  Models: Metrics and Methods*, Sections 2.1 and 6:
+  https://arxiv.org/html/2309.16042v2 . Their token-replacement setup uses a
+  clean answer and a counterfactual answer for logit difference. Patching from
+  clean to corrupted runs is distinct from measuring a zero knockout. Their
+  normalized recovery uses the clean-to-corrupted metric gap, not just the clean
+  margin; values are not mathematically constrained to [0,1].
+- Hanna et al., *Have Faith in Faithfulness*, Section 2 and Appendix A:
+  https://arxiv.org/html/2403.17806v1 . Task-defined clean/corrupt inputs and
+  answer contrasts are explicit. Counterfactual activations are used for edge
+  replacement; metrics include task logit/probability differences and KL.
+- Wang et al., *Interpretability in the Wild*, Sections 2 and 3:
+  https://arxiv.org/html/2211.00593v1 . The IOI readout compares the correct
+  indirect object with the subject name; it is not chosen as a model runner-up.
+- Anthropic, *Circuit Tracing*, Appendix G.1 and Section 3.5:
+  https://transformer-circuits.pub/2025/attribution-graphs/methods.html . The
+  node-to-output validation measures full-distribution KL after feature ablation
+  with constrained patching/frozen attention. Our nonlinear full-recomputation,
+  runner-up-margin experiment is not a direct replication of that validation.
+
+Separate decisions are required for (1) output metric and foil, (2) zero versus
+counterfactual/resampled activation replacement, (3) frozen versus recomputed
+attention/downstream state, and (4) numeric readout precision. The literature
+does not imply that changing any one of these changes the others automatically.
+
+Recommended next pilot: use a task-defined foil for the primary antonym contrast,
+validated with a minimally changed counterfactual prompt. Proposed pairs are
+opposite(hot)->cold versus opposite(cold)->hot, and opposite(happy)->sad versus
+opposite(sad)->happy. Counterfactual model performance/token alignment have NOT
+been tested. Compute both answer logits on the same clean input, before and
+after the intervention. Initially keep zero removal to isolate the metric
+change; treat resample patching as a separately named experiment. Preserve
+runner-up effects as diagnostics. Fix numeric measurement precision in the same
+pilot, with explicit baselines and dtype metadata.
+
+The current POR specifies runner-up margins, so adoption requires an explicit
+scientific-protocol revision. Keep raw signed effects and versioned metric IDs;
+do not relabel previous values as counterfactual effects. Existing graphs and
+feature identities can be reused. Most consolidated labels saved only target
+and runner-up logits, so new foil scores generally require rerunning inference.
+Foil changes do not recover changes already lost to bfloat16 rounding. The
+original attribution-vs-knockout correlations remain exploratory and should not
+be presented as reproducing the cited papers' results.

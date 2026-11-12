@@ -1,5 +1,9 @@
 # Run the first graph
 
+> Historical experiment record: author paths and old commands below describe the
+> original run. For portable setup and current FP32 commands, use the root
+> [README](../README.md) and [environment guide](ENVIRONMENT.md).
+
 Job **1967796 completed successfully** on oat-02/L40S. The raw graph and
 visualization exports are saved at:
 

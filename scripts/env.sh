@@ -1,7 +1,8 @@
 # Source from Bash: source scripts/env.sh
 # Sets paths only; does not install packages, download weights, or launch jobs.
 export AG_PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-export AG_SCRATCH_ROOT="${AG_SCRATCH_ROOT:-/scratch/users/arjgupte/year1/autumn/cs224w/final-project}"
+# Override this on clusters to use your allocated scratch filesystem.
+export AG_SCRATCH_ROOT="${AG_SCRATCH_ROOT:-${XDG_CACHE_HOME:-$HOME/.cache}/ag-pruning}"
 export AG_VENV_PATH="$AG_SCRATCH_ROOT/envs/circuit-tracer"
 export HF_HOME="$AG_SCRATCH_ROOT/cache/huggingface"
 export HF_HUB_CACHE="$HF_HOME/hub"

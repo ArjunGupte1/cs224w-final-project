@@ -23,3 +23,9 @@ artifacts/environment/slurm-*.log
 artifacts/environment/checkpoint-cache.log
 artifacts/environment/checkpoint-cache.json
 artifacts/first-knockouts/*/
+artifacts/first-joint-mask/*/
+artifacts/runs/
+artifacts/provenance/
+artifacts/analysis/
+artifacts/milestone/
+artifacts/milestone-overleaf.zip

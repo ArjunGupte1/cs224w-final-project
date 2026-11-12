@@ -5,3 +5,5 @@ transformers==4.57.3
 numpy==1.26.4
 # PyArrow 26 imports require NumPy 2, incompatible with TransformerLens 2.16.1.
 pyarrow==21.0.0
+# Explicit dependency for the analysis/report commands and their tests.
+matplotlib==3.11.2

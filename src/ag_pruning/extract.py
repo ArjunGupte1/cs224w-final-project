@@ -1,6 +1,6 @@
 """Baseline capture, attribution, and raw/viewable graph serialization."""
 import time
-from .runtime import write_json
+from .runtime import write_json, require_fp32, precision_metadata
 from .inspect_graph import inspect_graph
 
 
@@ -19,11 +19,11 @@ def extract(model, config, prompt, out):
     input_ids = model.ensure_tokenized(text)
     with torch.no_grad():
         logits, _ = model.get_activations(input_ids)
-    last_logits = logits.squeeze(0)[-1].float()
+    last_logits = require_fp32(logits).squeeze(0)[-1]
     values, indices = last_logits.topk(10)
     probs = last_logits.softmax(-1)
     baseline = {'prompt': prompt, 'input_token_ids': input_ids.flatten().tolist(),
-                'answer_id': answer_id, 'answer_token': tokenizer.decode([answer_id]),
+                'precision': precision_metadata(), 'answer_id': answer_id, 'answer_token': tokenizer.decode([answer_id]),
                 'target_position': int(input_ids.numel() - 1),
                 'top_predictions': [{'id': i, 'text': tokenizer.decode([i]), 'logit': v,
                                      'probability': float(probs[i])} for i, v in zip(indices.tolist(), values.tolist())]}
@@ -43,6 +43,9 @@ def extract(model, config, prompt, out):
     del graph
     graph = Graph.from_pt(str(out / 'graph.pt'))
     checks = inspect_graph(graph, answer_id, input_ids)
+    if not config.get('export_viewer', True):
+        return {'graph_checks': checks, 'extraction_seconds': elapsed, 'peak_extraction_cuda_bytes': peak,
+                'raw_graph_bytes': (out / 'graph.pt').stat().st_size}
     visual = config['visualization']
     create_graph_files(graph_or_path=out / 'graph.pt', slug=visual['slug'],
                        output_path=str(out / 'graph_files'), node_threshold=visual['node_threshold'],

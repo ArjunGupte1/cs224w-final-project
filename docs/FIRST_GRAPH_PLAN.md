@@ -1,5 +1,9 @@
 # First attribution graph implementation plan
 
+> Historical experiment record: author paths and old commands below describe the
+> original run. For portable setup and current FP32 commands, use the root
+> [README](../README.md) and [environment guide](ENVIRONMENT.md).
+
 Status: job 1967796 completed. The raw graph and visualization export are saved;
 save/reload and structural checks passed. User opened the viewer and inspected
 a feature; individual-knockout validation is now the current milestone.

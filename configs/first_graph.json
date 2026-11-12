@@ -1,5 +1,5 @@
 {
-  "status": "validated_first_graph_job_1967796",
+  "status": "fp32_default_requires_fresh_extraction",
   "run_name": "gemma2-2b-france-first-graph",
   "seed": 0,
   "circuit_tracer_commit": "255d989e93be1299d53d67b59e9fd76a0e274b14",
@@ -7,7 +7,7 @@
     "repo_id": "google/gemma-2-2b",
     "revision": "c5ebcd40d208330abc697524c919956e692655cf",
     "backend": "transformerlens",
-    "dtype": "bfloat16",
+    "dtype": "float32",
     "device": "cuda"
   },
   "transcoders": {
@@ -20,7 +20,7 @@
   "attribution": {
     "target_mode": "explicit_answer_token_id",
     "target_position": "last_prompt_token",
-    "batch_size": 64,
+    "batch_size": 16,
     "max_feature_nodes": 1024,
     "offload": "cpu"
   },

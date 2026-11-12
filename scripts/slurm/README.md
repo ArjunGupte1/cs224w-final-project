@@ -1,5 +1,5 @@
-# GPU execution
+# GPU submission
 
-`first_graph.sbatch` requests one GPU, four CPUs, 32 GB host RAM, and two hours.
-It checks CUDA/access before running extraction. It passed scheduler test-only
-validation; no real job has been submitted. See `docs/FIRST_GRAPH_RUNBOOK.md`.
+Submit `collect.sbatch` from the project root, passing the collector operation and flags.
+See the root [README](../../README.md) for examples and resource settings.
+The three `first_*.sbatch` files delegate to the shared wrapper for compatibility.

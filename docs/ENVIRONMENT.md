@@ -45,5 +45,12 @@ source scripts/env.sh
 "$AG_VENV_PATH/bin/python" scripts/preflight.py --require-cuda
 ```
 
-This additionally checks CUDA availability, GPU identity/VRAM, and bfloat16
-support. It does not load Gemma or generate a graph.
+This additionally checks CUDA availability and GPU identity/VRAM. Current
+collection is FP32; preflight records the dtype and full-precision matmul policy.
+It does not load Gemma or generate a graph.
+
+Set `AG_SCRATCH_ROOT` to your own absolute storage path before setup and before
+sourcing `scripts/env.sh` in a new shell. Without an override the default is
+`${XDG_CACHE_HOME:-$HOME/.cache}/ag-pruning`. Choose your own cluster scratch
+location explicitly to avoid filling your home quota. The venv and model cache live under that
+scratch root. Shared Slurm scripts must be submitted from the checkout root.

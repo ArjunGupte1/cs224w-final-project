@@ -20,7 +20,9 @@ def main():
     parser.add_argument('--config', type=Path, default=ROOT / 'configs/first_graph.json')
     parser.add_argument('--require-cuda', action='store_true')
     args = parser.parse_args()
-    config = json.loads(args.config.read_text())
+    sys.path.insert(0, str(ROOT / 'src'))
+    from ag_pruning.runtime import read_config, configure_fp32, precision_metadata
+    config = read_config(args.config)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     out = ROOT / 'artifacts/environment' / f'preflight-{stamp}'
     out.mkdir(parents=True, exist_ok=False)
@@ -51,6 +53,8 @@ def main():
             report['storage'][var] = {'path': value, 'free_bytes': shutil.disk_usage(value).free}
     try:
         import torch
+        configure_fp32()
+        report['precision'] = precision_metadata()
         import circuit_tracer
         from circuit_tracer.replacement_model.replacement_model_transformerlens import TransformerLensReplacementModel
         from circuit_tracer.utils import create_graph_files
@@ -63,9 +67,6 @@ def main():
             else:
                 report['gpu'] = torch.cuda.get_device_name(0)
                 report['gpu_memory_bytes'] = torch.cuda.get_device_properties(0).total_memory
-                report['bfloat16_supported'] = torch.cuda.is_bf16_supported()
-                if not report['bfloat16_supported']:
-                    report['errors'].append('Configured bfloat16 is unsupported by allocated GPU')
     except Exception as exc:
         report['errors'].append(f'Package import failed: {type(exc).__name__}: {exc}')
     try:

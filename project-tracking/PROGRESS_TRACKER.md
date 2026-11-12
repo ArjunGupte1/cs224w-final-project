@@ -17,9 +17,9 @@
 
 ## Current snapshot
 
-**Last updated:** 2026-11-10T01:12:34-08:00 (automatic experiment handoff)  
-**Current activity:** Individual-knockout job 1967895 completed: 16 features validated; no-op, repeat, independent-patch, restoration, and hook-cleanup checks passed. Results: `artifacts/first-knockouts/20261110T091101.511533Z-france/REPORT.md`. Joint circuit masking remains pending.  
-**Current milestone:** Finish one-prompt individual-knockout sanity checks and a small effect table. The earlier first-graph milestone is complete; joint circuit masking and the pilot remain later work.  
+**Last updated:** 2026-11-10 (collection consolidation)
+**Current activity:** FP32 precision-only revision ready for GitHub source handoff: 29 tests pass and actual-model GPU smoke job 1974596 completed. Historical BF16 results are preserved; runner-up/zero-ablation semantics unchanged.
+**Current milestone:** Validate new FP32 collection on GPU before bulk datasets; preserve completed BF16 prototype evidence and joint-mask result.
 **Implementation performed:** Environment setup and preflight, pinned checkpoint configuration, first-graph extraction/validation/viewer code, and Slurm wrapper. Five synthetic graph checks pass. Pinned model/transcoder weights cached and actual-tokenizer smoke check passed. Real-model graph extraction completed in job 1967796. Individual knockouts validated on one exploratory prompt; joint masking, pilot collection, and training remain pending.  
 **Ownership:** Initial work is shared; later workstream assignments remain unassigned.
 
@@ -293,6 +293,168 @@ Continuation of the Nov 9 evening across midnight Pacific.
 - **Submitted:** Slurm job **1967953**, currently **PENDING (Priority)**. No experiment output is available yet. No duplicate job submitted.
 - **Phase status:** Phase 1 remains in progress until all-kept baseline check and selected-mask inference both complete with persisted results. Even after that, it validates only this explicitly scoped graph-selected intervention.
 - **Exact next step:** Monitor job 1967953 and inspect its saved checks/report. If it passes, record its measured retained-margin behavior in both this tracker and the POR; if it fails, preserve diagnostics and debug without marking D07 complete.
+
+### Session 10 addendum — launch path failure and corrected submission
+
+- **Job 1967953:** FAILED (exit 1, elapsed 4 seconds, oat-02) before preflight. Its log states `scripts/env.sh: No such file or directory`. The batch file had a stale `--chdir`/output path under `.../cs224w/final-project`, while the code is in `.../cs224w/cs224w-final-project`.
+- **Correction:** Updated `scripts/slurm/first_joint_mask.sbatch` to use the actual code directory. Bash syntax and Slurm `--test-only` passed.
+- **Replacement job:** **1972061**, currently PENDING (Priority). No inference has run; do not treat the failed launch as D07 evidence.
+- **Next step:** Inspect job 1972061 and its log/results. Update D07/Phase 1 only after a successful all-kept check and recorded selected-mask inference.
+
+### Session 10 addendum — file and measurement inventory
+
+- **User request:** Keep project files and measurements manageable before scaling.
+- **Completed:** Rewrote the root README as the main navigation page, corrected its stale milestone/checkout descriptions, documented each active entry point, and added a proposed minimal collection/retention design. Added joint-mask run directories to Git ignore rules. No measurement files were removed or relocated; pending job 1972061 retains its paths.
+- **Proposed next cleanup:** Shared collector/submission wrapper, one canonical resumable label table, shared immutable provenance, and full-vocabulary logits plus repeated intervention validation on a declared sample. Preserve original one-prompt validation evidence. These runtime/storage changes are not implemented or finalized by this documentation edit.
+- **Verification:** Documentation/ignore changes only; no GPU execution or scientific protocol change.
+
+## 2026-11-10 — Session 11: Consolidate collection and reduce repeated storage
+
+- **Authorization:** User requested implementation of the shared collection pipeline and simpler measurement/file layout.
+- **Implemented:** One CLI (`scripts/collect.py`) and shared Slurm wrapper for graph, knockouts, joint-mask, and multi-prompt graph-plus-label collection. Model loads once per batch; old entry points delegate. Removed the unused milestone-specific record updater; completion is recorded in batch manifests, with scientific milestones still reviewed through POR/tracker.
+- **Retention:** Canonical resumable `labels.jsonl`; CSV and viewer exports optional. Full baseline vector plus two measured logits per node by default; full knockout vectors opt-in for checked nodes. Source/environment snapshots shared by content hash. Reports show at most 16 rows; measurements remain in JSONL. Original successful and failed experiment artifacts were preserved.
+- **Recovery:** Exclusive batch lock, atomic metadata writes, per-node flush/checkpoint, torn-tail recovery, changed-contract rejection, and completed-node/prompt skipping. Label rows explicitly distinguish full validation from primary-only inference; default full check coverage is first 16 selected nodes per prompt.
+- **Correctness fix:** Joint-mask operation derives the strongest alternative from live baseline logits; the old script assumed a competitor ID in graph baseline metadata that was not present. CPU integration coverage exercises this case.
+- **Verification:** 17 CPU tests passed, including existing graph/knockout checks, sampled validation/resume integration, joint mask, interrupted-write recovery, contract protection, writer locking, and provenance deduplication. Python compilation, CLI help, Bash syntax, and Slurm `--test-only` passed. Test-only did not submit a job.
+- **GPU status:** Existing joint-mask job 1972061 remains PENDING (Priority). Consolidated code has not yet been validated on an actual GPU. No extra collection job submitted; no new labels claimed.
+- **Exact next step:** Review the pending joint-mask job's consolidated-run manifest/log when it executes, then run a small graph-plus-label smoke collection before scaling. Phase 1 remains in progress.
+
+## 2026-11-10 — Session 12: Full France-feature labeling submitted
+
+- **User instruction:** Execute the proposed tasks one at a time and pause after each. This step covers only submission of all-feature individual labeling; analysis/metric alignment/antonym preparation remain pending.
+- **Duplicate check:** Only joint-mask job 1972061 was active before submission; no other individual-labeling job found.
+- **Submitted job:** **1972087**, name `france-all-knockouts`, one GPU, four CPUs, 32 GB host RAM, 15-minute limit.
+- **Exact command:** `sbatch --job-name=france-all-knockouts scripts/slurm/collect.sbatch knockouts --all-features --validate-nodes 16 --out artifacts/runs/france-all-features`
+- **Scope:** All 1,024 selected feature candidates in the existing France graph, each individually removed in the original model with full downstream recomputation. Preserve fixed target/competitor margin and signed/magnitude labels. First 16 candidates receive full repeat/independent/restoration checks; remaining rows explicitly record primary-only validation. No new extraction or joint masks in this job.
+- **Output:** Batch manifest/log under `artifacts/runs/france-all-features/`; canonical `labels.jsonl`, baseline/checks/summary inside its prompt subdirectory. Slurm log: `artifacts/environment/slurm-1972087.log`. Original 16-node experiment remains unchanged.
+- **State:** Submission accepted; no inference or completion claimed. Monitor scheduler and inspect persisted results before using this as complete labeling evidence. Phase 1 joint-mask requirement remains pending.
+- **Handoff:** Pause after this submission as requested; next proposed implementation task is analysis tooling when the user asks to continue.
+
+## 2026-11-10 — Session 13: Attribution-versus-knockout analysis tooling
+
+- **User authorization:** Do one additional task, then pause. Implemented analysis only; metric alignment and antonym preparation remain separate pending tasks.
+- **Implemented:** CPU CLI `scripts/analyze.py`, numerical helpers in `src/ag_pruning/analysis.py`, and two focused tests. Accepts original and consolidated JSONL field names, checks unique nodes and consistent margin arithmetic, reports magnitude Spearman and top-k overlap with explicit tie policies, and saves signed/magnitude scatterplots. Source measurements are read-only and fingerprinted in the output.
+- **Validation:** Both analysis tests pass, covering tied Spearman ranks, undefined correlations, deterministic top-k ties, insufficient coverage, duplicate nodes, and inconsistent effects. Ran the CLI on all 16 original saved rows and visually inspected the generated scatterplot.
+- **Artifacts:** `artifacts/analysis/france-16/{metrics.json,REPORT.md,comparison.png}`. Among the 16 labeled nodes only: magnitude Spearman 0.754518; top-5 overlap 3/5; top-10 overlap 7/10. k=25/50 unavailable. These values are descriptive, not full-candidate or matched-metric benchmark results.
+- **Limits:** Nonuniform 16/1,024 feature subset; graph score is direct target-logit attribution while effects are fixed target-minus-competitor margin changes. The report/plot explicitly state the mismatch; no inference about GNN improvement or joint circuit quality.
+- **Handoff:** Pause as requested. No new GPU job submitted and no additional labels generated by this task. Next proposed task is aligning the attribution output metric before making a benchmark comparison.
+
+## 2026-11-11 — Queue scheduling review
+
+- **User request:** Investigate whether queued jobs can receive higher priority.
+- **Observed:** Both jobs already use `gpu`, the highest-priority QoS available to this account (configured priority 500). Both are PENDING (Priority). No higher permitted QoS identified. Previous knockout job 1967895 completed in 1m52s including startup/preflight.
+- **Action:** Updated the existing pending jobs in place: joint-mask 1972061 time limit reduced from 15 to 5 minutes; all-feature labeling 1972087 from 15 to 10 minutes. Job IDs and submission times preserved; no cancellation or duplicate submission. CPU/memory/GPU requests unchanged.
+- **Rationale:** Shorter walltime requests may fit backfill scheduling gaps; this does not directly raise the numerical priority or guarantee an earlier start. Limits include startup; the larger labeling job retains more headroom.
+- **Status:** Both remain pending; no new model measurements. Scheduler start-time estimates are provisional. Source: FarmShare scheduling documentation, https://docs.farmshare.stanford.edu/docs/slurm/.
+
+## 2026-11-11 — Direct attribution and circuit-tracer influence comparison
+
+- **User authorization:** Add the circuit-tracer ranking comparison discussed in the preceding exchange; pause afterward under the one-task-at-a-time instruction.
+- **Implemented:** Extended the existing CPU analysis, report, and plot to compare absolute direct target-logit attribution and stored `graph_abs_influence` against knockout magnitude on exactly the same labeled candidate set. Metrics schema v2 groups results by baseline; no extra analysis directory or measurement copies created. GNN scores remain pending training.
+- **Definition:** Audited pinned circuit-tracer `compute_node_influence`: incoming-normalized absolute adjacency propagated backward along paths. Saved scores use a unit weight on the sole output; probability weighting rescales scores equally and preserves ranking. This is the node-influence ranking component, not an evaluation of the full threshold/edge-pruning procedure.
+- **Verification:** Three analysis tests pass, including independently differing direct/influence rankings, invalid/missing influence coverage, ties, and insufficient k. Recomputed saved influence from the actual graph: max absolute difference 3.72529e-9 (within declared audit atol 1e-7 / rtol 1e-5), identical rank order for all 16 nodes. An initial exact-equality audit was too strict for CPU floating-point reductions; tolerance-based audit and ranking checks passed. CLI ran successfully; updated three-panel plot visually inspected; compilation and diff checks passed.
+- **Descriptive results:** For the original 16/1,024 nonuniform sample, direct magnitude Spearman 0.754518 and top-10 overlap 7/10; graph influence Spearman 0.821487 and top-10 overlap 8/10. Both top-5 overlaps 3/5. No conclusion about general superiority: attribution targets the Paris logit while labels measure the Paris-versus-France margin, and sampled coverage remains limited.
+- **Artifacts:** Updated existing `artifacts/analysis/france-16/{metrics.json,REPORT.md,comparison.png}`; source label file and its SHA256 unchanged. No new GPU job or measurements.
+- **Handoff:** Pause. Next separate task remains output-metric alignment; full baseline circuit faithfulness and GNN training are not implemented by this comparison.
+
+## 2026-11-11 — Fixed-candidate margin alignment implemented
+
+- **Authorization:** User explicitly requested metric alignment, with existing one-task-at-a-time/pause workflow.
+- **Implemented:** `src/ag_pruning/margin.py` computes target/competitor and margin output rows with the pinned attribution context, including the derivative of Gemma's output soft cap. It preserves the original feature candidates and internal graph edges. Runtime guards check live graph activations, baseline reproduction, soft-cap reconstruction, original-output-row reproduction, signed-margin linearity, and hook cleanup. Row checks declare atol 0.0625 / rtol 0.02 for bfloat16; actual GPU outcomes are pending.
+- **Influence definition:** Replace only the output row by signed target-minus-competitor attribution, then normalize absolute edges and propagate influence. Cancellation precedes absolute values. This is a margin-specific node-influence adaptation; candidates remain selected for the original target graph.
+- **Integration:** Added `align` operation and default margin extraction before knockout collection (`--no-align-margin` to disable). Existing queued all-feature job 1972087 will therefore compute alignment first when it starts; no cancellation/resubmission or third GPU job. Joint-mask job behavior unchanged.
+- **Storage/analysis:** `alignment/{margin_scores.jsonl,alignment.json}` stores one fixed-candidate score table with graph hash, target/competitor/input IDs, checks, definitions, and table checksum. `scripts/analyze.py --alignment ...` validates provenance and joins existing or new labels by stable identity. Schema v3 separates aligned baselines from target-only references; old labels/results are untouched.
+- **Verification:** Full 23-test CPU suite passed after implementation. After checksum/CLI integration changes, all three margin tests passed again, including synthetic end-to-end CLI/report/plot generation. Tests cover capped/uncapped derivatives against autograd, cancellation before abs, preservation of internal edges, selected-feature mapping, wrong graph/prompt/competitor/margin rejection, and aligned analysis. Original 16-label CLI also ran successfully with unchanged unaligned metrics. Compilation/diff checks pass.
+- **Status:** Both existing jobs remain PENDING (Priority). No real aligned Gemma scores, correlations, or runtime validation claimed. Original 16-node report remains explicitly unaligned.
+- **Exact next step:** When job 1972087 starts, inspect alignment checks and the completed score table, then regenerate analysis with `--alignment` for the existing 16 labels and/or complete 1,024 labels. Pause here; no antonym work or GNN training.
+
+## 2026-11-11 — Prepare three antonym milestone candidates and backups
+
+- **User authorization:** Prepare/check antonym prompt inputs, then pause under the one-task-at-a-time workflow. No GPU submission in this step.
+- **Files:** `data/prompts/antonyms_milestone.jsonl` contains three primary records: hot→cold, small→big, happy→sad. `data/prompts/antonyms_backups.jsonl` contains day→night, up→down, early→late. Both files use the collector's existing JSONL schema; records include stable IDs, family/language, source, exploratory split, pair-group identity, primary/backup role, and explicit unverified model-prediction status.
+- **Tokenizer evidence:** Loaded only the cached pinned Gemma tokenizer (`google/gemma-2-2b@c5ebcd40d208330abc697524c919956e692655cf`). Every exact prompt has 8 tokens before special tokens; each expected continuation preserves the prompt prefix and adds exactly one token. Answer IDs: cold 41132, big 7773, sad 37968; backups night 6735, down 3704, late 6334. Six unique prompt IDs and pair groups verified. Per-record tokenizer revision and check results saved in the files.
+- **Scientific limits:** Handwritten exploratory examples with Anthropic-style opposite-word prompt formatting. Some inputs have plausible alternate answers, recorded explicitly. Tokenization success is not model correctness. No final dataset quota/split choices are settled by this small set.
+- **Current deliverable:** Three prepared candidate inputs plus three backups; **zero antonym graphs or knockout-labeled samples** produced so far. No model inference performed and no new GPU job submitted.
+- **Exact next step:** GPU-screen primary predictions, retain failure records, then collect graphs/aligned scores/knockout labels for three accepted examples. Use backup records if needed and document selection. Pause after this preparation step.
+
+## 2026-11-11 — Antonym milestone batch queued
+
+- **User authorization:** Queue collection for the prepared antonym examples. Checked the queue first; only joint-mask 1972061 and France all-feature 1972087 were present, with no antonym duplicate.
+- **Submitted:** **1972186**, name `antonyms-milestone`, one GPU, four requested CPUs, 32 GB RAM, 10-minute limit, using the shared wrapper.
+- **Exact command:** `sbatch --job-name=antonyms-milestone --time=00:10:00 scripts/slurm/collect.sbatch collect --prompts data/prompts/antonyms_milestone.jsonl --all-features --validate-nodes 16 --viewer --out artifacts/runs/antonyms-milestone`
+- **Scope:** Three primary prompts only (hot/cold, small/big, happy/sad). Load model once; require expected answer as top prediction; extract up to 1,024 feature candidates per prompt; export viewer; compute margin alignment; label all selected features with additional full validation on first 16 per prompt. Backups are not queued. Wrong answers or runtime failures are recorded, not silently accepted as completed samples.
+- **Small execution fix:** Viewer slugs now use prompt IDs so antonym exports do not inherit the old France slug. Python compilation passed.
+- **Outputs:** `artifacts/runs/antonyms-milestone/manifest.json` and per-prompt subdirectories; Slurm log `artifacts/environment/slurm-1972186.log`.
+- **State:** Submission accepted, PENDING (Priority). No antonym inference, graph, or label completion claimed yet. Existing two jobs retained. Next step: inspect job results and coverage, resolve failures, and select backups explicitly if needed. Pause after submission.
+
+## 2026-11-11 — Milestone report, slides, plots, and colored graph package
+
+- **Authorization:** User requested polished analysis/presentation code and Overleaf-ready figures/tables for the milestone.
+- **Implemented:** One CPU generator, `scripts/milestone.py`, reuses the existing validated analysis CLI. It discovers completed batch/sample outputs, excludes failed/incomplete labels, verifies sanity checks and graph/source hashes, prefers more complete versions of the same prompt, and records input hashes/exclusions. Pending inputs are shown as uncollected. Completed joint-mask results are discovered separately.
+- **Generated deliverable:** `artifacts/milestone-overleaf.zip` containing `main.tex` (two-column report), `slides.tex` (16:9 Beamer), standalone LaTeX coverage/ranking/timing/antonym/joint-mask tables, vector PDF and high-resolution PNG workflow/rank/effect/graph figures, and standalone graph SVG/HTML with measured-effect hover details. All generated files are Git-ignored. Refresh with the same command after GPU collection.
+- **Graph semantics:** Node colors show signed individual knockout margin drops; gray means unmeasured. Original signed attribution edges are retained only for a declared 24-feature display subset with at most three incoming displayed edges per target. Error/other nodes and edges are omitted. The display is not claimed as a faithful selected circuit or safe joint-removal mask. Interactive graph supplements rather than modifies original viewer exports.
+- **Current evidence included:** Exactly one France prompt, 16 measured labels, original unaligned direct/influence diagnostics, and three tokenizer-verified but uncollected antonym candidates. No aligned Gemma, completed antonym, joint-mask, or GNN results invented. Existing queued jobs remain separate.
+- **Verification:** Two presentation tests pass (unverified/torn label exclusion and LaTeX escaping). Executed generator on actual saved measurements and refreshed successfully. Visually inspected workflow/effect/graph figures; checked LaTeX environment balance, figure/table references, count consistency, embedded SVG, and ZIP integrity. Initial reference-check helper incorrectly appended `.tex` to references already ending in `.tex`; corrected helper passed. Local `pdflatex`/`tectonic` are unavailable: report/deck TeX compilation and final float layout still require Overleaf review. Standalone plot PDFs are generated successfully.
+- **Exact next step:** Upload ZIP to Overleaf and compile `main.tex` or `slides.tex`; rerun generator after GPU jobs finish, inspect new data checks/figures, and review milestone claims before submission. No publishing or external submission performed.
+
+## 2026-11-11 — GPU results observed: two complete antonym samples
+
+- **Scheduler:** No remaining active jobs among 1972061, 1972087, and 1972186. Inspected Slurm accounting and persisted batch manifests.
+- **Joint-mask 1972061:** COMPLETED, 1m08s on oat-01. Batch `artifacts/runs/20261111T140720.791026Z/`. All-kept full-logit error 0. Top-64 graph-selected mask retained the Paris-versus-France margin at 5.25 (ratio 1), while target and competitor logits both shifted; full-logit max difference 11.40625. This preserves one margin, not the complete output distribution or all-network faithfulness.
+- **France labeling 1972087:** FAILED, 45s. Runtime alignment guard rejected unembedding/soft-cap baseline reconstruction before new knockout labels were collected. Error preserved in `artifacts/runs/france-all-features/manifest.json` and Slurm log. Requires diagnosis; do not suppress the guard or claim aligned France results.
+- **Antonym batch 1972186:** Job exit FAILED after 2m12s because one prompt failed; batch retained two successful examples. Hot/cold and happy/sad each have a graph, viewer export, validated alignment metadata, and 1,024 individual labels (16 fully repeated/independent/restoration checks per prompt, all passed; remaining rows primary-only). Measurement loops 37.51s and 38.40s respectively. Total new labels: 2,048.
+- **Missing third sample:** small/big was rejected because expected `big` was not the top prediction. Baseline and failed state preserved. Need an explicitly selected backup or a documented prompt revision; no replacement submitted in this status check.
+- **Next work:** Obtain third accepted antonym sample, diagnose France alignment guard, then refresh/review milestone bundle using actual new data. Current bundle still reflects the earlier snapshot until regenerated. No scientific phase completion inferred from scheduler exit alone.
+
+## 2026-11-11 — Explain graphs and refresh milestone from completed GPU data
+
+- **User request:** Explain each generated graph. Inspected original France graph plus hot/cold and happy/sad metadata and measured effects; small/big has no graph because extraction stopped at the tied baseline predictions.
+- **Presentation refresh:** Ran the already-authorized milestone generator. Bundle now includes three measured prompts, 2,064 total labels (2,048 new antonym + 16 original France), two aligned antonym examples, and the completed joint-mask sanity result. Failed France expansion and small/big are explicitly excluded. Current figure order: graph_1 happy/sad, graph_2 hot/cold, graph_3 France/Paris. No new GPU jobs or measurements in this step.
+- **Aligned descriptive ranking results:** Hot/cold direct-margin Spearman 0.046 and margin-influence 0.066; happy/sad 0.245 and 0.328 respectively. These are single-prompt, fixed-candidate results with many tied effects at bfloat16 precision, not GNN-performance or dataset-generalization evidence. Original France comparison remains 16-node/nonuniform and unaligned.
+- **Explanatory limits:** Raw graphs contain input/error/feature/output nodes; presentation diagrams display only 24 feature nodes and selected edges. Node colors are measured individual margin drops, not semantic feature names or proof of safe joint removal. Antonym alternatives include legitimate completions (`un` may begin `unhappy`), so margins measure preference for a specific token rather than semantic correctness of all alternatives.
+- **Pending:** Third antonym sample and France alignment diagnosis remain unresolved. Refreshed Overleaf source still needs actual TeX compilation/layout review.
+
+## 2026-11-11 — Literature audit of counterfactual versus runner-up measurements
+
+- **User request:** Research primary online papers before deciding whether the knockout metric should use a counterfactual answer rather than the runner-up.
+- **Findings:** Zhang/Nanda activation-patching best practices and Hanna et al. EAP-IG support task-defined clean/counterfactual answer contrasts; IOI uses correct-name versus subject-name logits. These are not a universal knockout definition: Anthropic's Circuit Tracing Appendix G.1 validates node-to-logit influence against full-distribution ablation KL under constrained/frozen-attention interventions. Current project measurements differ in readout and intervention semantics.
+- **Recommendation, not implementation:** Pilot task-defined antonym foils with validated counterfactual prompts, keep zero removal initially to isolate metric choice, preserve runner-up effects as diagnostics, and separately test numeric precision. Resample activation patching and clean-corrupt recovery normalization are separate scientific decisions. Existing labels are not rewritten or silently reinterpreted.
+- **Durable review:** Added primary-source links, distinctions, proposed prompt pairs, and migration limitations to `docs/FIRST_KNOCKOUT_PROTOCOL.md`. Original POR runner-up contract remains the currently implemented definition. Counterfactual performance has not been screened; no GPU experiment or job submitted for this audit.
+- **Next step:** Agree/version the next experimental contract, then run a small precision-and-foil comparison on existing candidates before expanding labels. Avoid attributing observed low correlations solely to graph inadequacy while precision/readout choices remain unresolved.
+
+## 2026-11-11 — FP32 precision-only revision and source handoff
+
+- **User instruction:** Switch to FP32 and prepare code for GitHub sharing. Counterfactual generation/metric design is delegated to the teammate supplying prompts; no counterfactual implementation requested.
+- **Implemented:** Default model config, pinned model/transcoder loading, native-logit guards, precision metadata, CUDA preflight, and alignment checks updated for FP32. TF32/autocast disabled. Historical BF16 graph configs are rejected for new collection with an explicit fresh-extraction message; archival data remains readable by analysis/viewer. New logit and row tolerances are 1e-4 rather than BF16-scale tolerances. Backward batch reduced from 64 to 16. No change to zero removal, fixed runner-up, normalization floor, or label formula.
+- **Handoff:** Added teammate quick start, exact prompt JSONL schema/example, custom scratch setup, Slurm collection command, fresh-run requirements, and memory/validation limits to the root README. Default scratch path now uses the current username. No Git push performed. Required new pipeline files must be included in the commit; generated runs/tensors/caches/reports remain ignored.
+- **Verification:** Existing 25 tests passed with FP32 changes, followed by precision tests for default config/BF16 rejection, preservation of sub-BF16 output differences, TF32/autocast policy, and both loader dtype arguments plus mixed-precision parameter rejection. Syntax, CLI help, Bash syntax, Git diff checks, and source-only handoff inventory passed. Full suite is rerun for final review below; no FP32 actual-model output claimed.
+- **GPU smoke:** Submitted **1974596**, `fp32-readiness`, one GPU, 32 GB host RAM, five-minute cap. Uses the hot/cold prompt, fresh FP32 extraction (64 selected features, backward batch 8), alignment, 64 primary labels and 16 full validation checks. Exact config and prompt records staged under scratch tmp and embedded in the run contract. Output: `artifacts/runs/fp32-readiness/`; log `artifacts/environment/slurm-1974596.log`. Current status PENDING (Priority); source code is ready for sharing/review, not certified by this pending GPU check.
+- **Next step:** Review the FP32 smoke outcome before bulk collection; teammate can prepare their prompt file and perform a small GPU acceptance run. Counterfactual work remains assigned outside this change.
+
+### FP32 handoff acceptance — actual GPU smoke completed
+
+- **Final tests:** All 29 CPU tests passed, including four precision-specific tests. Compilation, CLI help, Bash syntax, Git whitespace checks, and exclusion of run tensors/caches from the source handoff passed. Matplotlib is now an explicit pinned setup dependency so a fresh teammate environment can run analysis/report tests.
+- **Actual GPU evidence:** Job **1974596 COMPLETED**, exit 0, **1m32s**, oat-01/L40S. Batch `artifacts/runs/fp32-readiness/` completed fresh FP32 graph extraction (64 selected features), soft-cap-aware margin alignment, and all 64 individual labels; first 16 received repeated/independent/restoration checks. All recorded checks passed; maximum within-run full-logit discrepancy 0.
+- **Precision results:** Model/transcoder/logit dtype float32, TF32 off, autocast off. Baseline margin 2.203184127807617. All 64 measured effects are distinct; examples include +0.006824, +0.052023, and -0.034603. This is a high-influence 64-node smoke sample, not a full-candidate distribution or a comparison proving all previous zeros were rounding artifacts.
+- **Alignment checks:** Soft-cap reconstruction max error 6.29425e-5, original target row max error 1.43051e-6, signed-row linearity max error 2.53320e-7; all within the stricter declared FP32 tolerances.
+- **Resources:** Peak measurement allocation 20,982,775,296 GPU bytes (~19.54 GiB); extraction peak ~19.76 GiB. Slurm MaxRSS 33,529,008 KiB (~31.98 GiB). Increased shared and compatibility wrapper host-RAM defaults from 32 to 48 GB for FP32 headroom. The smoke used backward batch 8 and 64 nodes; production default is batch 16 and up to 1,024 nodes, so start with a small dataset acceptance batch.
+- **Handoff status:** Ready to commit/push/share the source and README quick start. No commit or GitHub push performed. Existing BF16 artifacts remain untouched; collection on teammates' new data uses FP32 and fresh output directories. Counterfactual design is left to the teammate as instructed.
+
+## 2026-11-11 — Teammate path-portability audit
+
+- **User request:** Check README/source for dependencies on the original author's paths before sharing.
+- **Runtime fixes:** `scripts/env.sh` now defaults to `${XDG_CACHE_HOME:-$HOME/.cache}/ag-pruning`, with `AG_SCRATCH_ROOT` override for cluster scratch. Checkout root remains detected from the script location. Removed the historical France run and explicit Berlin feature from the default knockout profile; standalone knockout/align/joint-mask operations now require an explicit `--graph-run` (or caller-provided config reference). Fresh multi-prompt collection requires no existing author artifacts.
+- **Documentation:** Removed author-specific filesystem locations from active README instructions, updated standalone command examples and stale job status, and documented cluster partition/QoS overrides, Slurm requirement, own Hugging Face credentials, non-shipped ignored artifacts, and explicit report input roots. Historical docs and POR/tracker retain old paths as provenance and are marked historical; those paths are not used for a fresh run.
+- **Verification:** All 32 tests pass. New portability checks source a moved checkout with spaces from another working directory and no username variable, verify generic/default/XDG/explicit scratch roots, verify generic knockout defaults, and scan executable sources/configs for original-author absolute paths. Bash syntax and diff checks pass. No model/metric change or GPU rerun needed for these path/config-default changes.
+- **Local operational note:** Existing local cached weights/venv remain under the original scratch root, untouched. To keep using them locally, explicitly export `AG_SCRATCH_ROOT=/scratch/users/arjgupte/year1/autumn/cs224w/final-project` before sourcing env.sh. Teammates should set their own location.
+- **Handoff:** Ready for source commit/push/share with the README quick start. No GitHub push performed in this audit.
+
+## 2026-11-11 — Agent setup handoff document
+
+- **User request:** Create a Markdown guide in docs for a teammate's agent to adapt setup.
+- **Created:** `docs/AGENT_SETUP_HANDOFF.md`, linked from the README. Covers environment/path inspection, portable scratch setup, pinned dependencies and own credentials, Slurm/site adaptations, prompt schema, small FP32 acceptance run, validation evidence, full collection/resume, and analysis commands.
+- **Scope boundaries:** Preserve FP32 and current zero-ablation/fixed-runner-up semantics; leave counterfactual design to the dataset owner. Distinguish historical paths from runtime dependencies and retain failed-example/measurement records. Require a separate agreed launcher adaptation if Slurm is absent.
+- **Verification:** Checked referenced scripts/config keys and current resource defaults; Markdown local links resolve. Documentation only; no additional job, dependency installation, or measurement change.
 
 ## Template for the next session
 
