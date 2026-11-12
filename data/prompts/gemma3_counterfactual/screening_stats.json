@@ -1,0 +1,229 @@
+{
+ "args": {
+  "pool": "data/pool_v2.jsonl",
+  "out": "data/prompts_v2",
+  "model": "unsloth/gemma-3-1b-pt",
+  "min_margin": 1.0,
+  "caps": "sva=1500,ioi=1500,facts=1000,antonyms=500,multihop=500",
+  "device": "cuda",
+  "batch": 256
+ },
+ "families": {
+  "sva": {
+   "pool": 2600,
+   "passed": 2504,
+   "pass_rate": 0.963,
+   "chosen": 1500,
+   "drop_reasons": {
+    "margin_below_min": 39,
+    "counterfactual_check_failed": 57
+   },
+   "pass_rate_by_subfamily": {
+    "across_pp": "935/1000",
+    "across_rc": "969/1000",
+    "simple": "600/600"
+   },
+   "chosen_by_subfamily": {
+    "across_pp": 500,
+    "across_rc": 500,
+    "simple": 500
+   },
+   "median_m": 4.649957656860352,
+   "answer_is_top1": 0.434,
+   "answer_foil_pairs": {
+    " are| is": 475,
+    " is| are": 393,
+    " was| were": 323,
+    " were| was": 292,
+    " has| have": 13,
+    " have| has": 4
+   }
+  },
+  "ioi": {
+   "pool": 2400,
+   "passed": 2368,
+   "pass_rate": 0.987,
+   "chosen": 1500,
+   "drop_reasons": {
+    "margin_below_min": 14,
+    "counterfactual_check_failed": 18
+   },
+   "pass_rate_by_subfamily": {
+    "after_went": "288/300",
+    "decided": "299/300",
+    "friends": "300/300",
+    "fun_at": "300/300",
+    "said_to": "299/300",
+    "then_went": "293/300",
+    "when_went": "297/300",
+    "while_working": "292/300"
+   },
+   "chosen_by_subfamily": {
+    "after_went": 188,
+    "decided": 188,
+    "friends": 188,
+    "fun_at": 188,
+    "said_to": 187,
+    "then_went": 187,
+    "when_went": 187,
+    "while_working": 187
+   },
+   "median_m": 5.707826614379883,
+   "answer_is_top1": 0.819,
+   "answer_foil_pairs": {
+    " Lucy| Ruth": 5,
+    " Emily| Robert": 5,
+    " Alice| Henry": 5,
+    " Jane| Henry": 4,
+    " Simon| Lisa": 4,
+    " Robert| Adam": 4,
+    " Tom| John": 4,
+    " John| Frank": 4,
+    " Grace| Susan": 4,
+    " Lucy| Tom": 4,
+    " Laura| Anna": 4,
+    " Ruth| Tom": 4
+   }
+  },
+  "facts": {
+   "pool": 1115,
+   "passed": 1022,
+   "pass_rate": 0.917,
+   "chosen": 1000,
+   "drop_reasons": {
+    "not_single_token": 55,
+    "margin_below_min": 38
+   },
+   "pass_rate_by_subfamily": {
+    "capital/capital_city_of": "78/85",
+    "capital/capital_of": "78/85",
+    "capital/is_named": "78/85",
+    "capital/possessive": "76/85",
+    "capital/qa": "78/85",
+    "continent/continent_of": "51/51",
+    "continent/located_in": "51/51",
+    "continent/qa": "49/51",
+    "country_of_capital/city_in": "75/77",
+    "country_of_capital/is_capital_of": "77/77",
+    "country_of_capital/qa": "77/77",
+    "currency/currency_of": "29/39",
+    "currency/money_called": "26/39",
+    "language/main_spoken": "57/57",
+    "language/official": "57/57",
+    "language/people_speak": "30/57",
+    "language/qa": "55/57"
+   },
+   "chosen_by_subfamily": {
+    "capital/capital_city_of": 75,
+    "capital/capital_of": 75,
+    "capital/is_named": 75,
+    "capital/possessive": 74,
+    "capital/qa": 74,
+    "continent/continent_of": 51,
+    "continent/located_in": 51,
+    "continent/qa": 49,
+    "country_of_capital/city_in": 74,
+    "country_of_capital/is_capital_of": 74,
+    "country_of_capital/qa": 74,
+    "currency/currency_of": 29,
+    "currency/money_called": 26,
+    "language/main_spoken": 57,
+    "language/official": 57,
+    "language/people_speak": 30,
+    "language/qa": 55
+   },
+   "median_m": 5.468493461608887,
+   "answer_is_top1": 0.771,
+   "answer_foil_pairs": {
+    " Africa| Asia": 42,
+    " Europe| Asia": 42,
+    " Asia| Africa": 25,
+    " Spanish| English": 23,
+    " Asia| Europe": 19,
+    " Africa| Europe": 12,
+    " Arabic| English": 11,
+    " Europe| Africa": 11,
+    " peso| dollar": 10,
+    " German| English": 7,
+    " Dublin| London": 5,
+    " Lisbon| Madrid": 5
+   }
+  },
+  "antonyms": {
+   "pool": 900,
+   "passed": 883,
+   "pass_rate": 0.981,
+   "chosen": 500,
+   "drop_reasons": {
+    "margin_below_min": 12,
+    "not_single_token": 5
+   },
+   "pass_rate_by_subfamily": {
+    "antonym_of": "295/300",
+    "arrow": "295/300",
+    "opposite_of": "293/300"
+   },
+   "chosen_by_subfamily": {
+    "antonym_of": 167,
+    "arrow": 167,
+    "opposite_of": 166
+   },
+   "median_m": 6.495206832885742,
+   "answer_is_top1": 0.918,
+   "answer_foil_pairs": {
+    " answer| right": 8,
+    " back| end": 6,
+    " black| dark": 6,
+    " weak| soft": 5,
+    " false| right": 5,
+    "question|reject": 5,
+    " leave| left": 5,
+    " safe| less": 5,
+    " male| strong": 5,
+    "narrow|short": 4,
+    " rich| good": 4,
+    " hate| war": 4
+   }
+  },
+  "multihop": {
+   "pool": 300,
+   "passed": 252,
+   "pass_rate": 0.84,
+   "chosen": 252,
+   "drop_reasons": {
+    "margin_below_min": 38,
+    "not_single_token": 10
+   },
+   "pass_rate_by_subfamily": {
+    "state_capital/city_of": "49/60",
+    "state_capital/containing": "49/60",
+    "state_capital/in_state_whose": "47/60",
+    "state_capital/located": "53/60",
+    "state_capital/qa": "54/60"
+   },
+   "chosen_by_subfamily": {
+    "state_capital/city_of": 49,
+    "state_capital/containing": 49,
+    "state_capital/in_state_whose": 47,
+    "state_capital/located": 53,
+    "state_capital/qa": 54
+   },
+   "median_m": 3.0593013763427734,
+   "answer_is_top1": 0.187,
+   "answer_foil_pairs": {
+    " Tallahassee| Atlanta": 15,
+    " Raleigh| Atlanta": 9,
+    " Phoenix| Denver": 8,
+    " Sacramento| Richmond": 7,
+    " Sacramento| Austin": 7,
+    " Sacramento| Phoenix": 7,
+    " Harrisburg| Albany": 6,
+    " Nashville| Atlanta": 6,
+    " Denver| Lincoln": 6,
+    " Albany| Harrisburg": 6,
+    " Harrisburg| Columbus": 5,
+    " Austin| Atlanta": 5
+   }
+  }
+ }
+}
