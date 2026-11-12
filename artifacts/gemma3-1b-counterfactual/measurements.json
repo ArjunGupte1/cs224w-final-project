@@ -1,0 +1,235 @@
+{
+  "source": "pilot: first 12 screened prompts per family (HF mridulag/gemma3-1b-attribution-knockouts, pilot/)",
+  "families": {
+    "sva": {
+      "n_prompts": 12,
+      "median": {
+        "spearman_influence": 0.5113890278423862,
+        "spearman_direct": 0.4190153695814226,
+        "p10_influence": 0.3,
+        "p10_direct": 0.5,
+        "p50_influence": 0.38,
+        "p50_direct": 0.45,
+        "n_features": 1000.0,
+        "n_unique_effects": 995.0,
+        "margin": 5.089351177215576,
+        "top10_share": 0.18864895403385162,
+        "frac_rel_lt_0.01": 0.862
+      },
+      "quartiles_spearman_influence": [
+        0.48033259969324216,
+        0.5113890278423862,
+        0.5819081595790012
+      ],
+      "representative": {
+        "id": "sva_00000",
+        "prompt": "The local painting that the critic mentioned",
+        "answer": " is",
+        "foil": " are",
+        "counterfactual_prompt": "The local paintings that the critic mentioned",
+        "stats": {
+          "spearman_influence": 0.50635141306101,
+          "spearman_direct": 0.43217795043982304,
+          "p10_influence": 0.6,
+          "p10_direct": 0.5,
+          "p50_influence": 0.4,
+          "p50_direct": 0.46,
+          "n_features": 1000,
+          "n_unique_effects": 997,
+          "margin": 5.533437728881836,
+          "top10_share": 0.23824341595172882,
+          "frac_rel_lt_0.01": 0.921
+        },
+        "graph_display": {
+          "features": 24,
+          "edges": 68
+        },
+        "sha256": "c9e4d926599cfd28881cefa8b6104af4ef2148c3fd567eb9ca7ea0740011d58b"
+      }
+    },
+    "ioi": {
+      "n_prompts": 12,
+      "median": {
+        "spearman_influence": 0.5081177241127783,
+        "spearman_direct": 0.3084744753560672,
+        "p10_influence": 0.45,
+        "p10_direct": 0.4,
+        "p50_influence": 0.35,
+        "p50_direct": 0.32,
+        "n_features": 1000.0,
+        "n_unique_effects": 996.0,
+        "margin": 5.384810924530029,
+        "top10_share": 0.15741855651140213,
+        "frac_rel_lt_0.01": 0.8174999999999999
+      },
+      "quartiles_spearman_influence": [
+        0.4827930473199263,
+        0.5081177241127783,
+        0.5427677057037077
+      ],
+      "representative": {
+        "id": "ioi_00002",
+        "prompt": "After Henry and Jane went to the garden, Henry gave a book to",
+        "answer": " Jane",
+        "foil": " Henry",
+        "counterfactual_prompt": "After Henry and Jane went to the garden, Jane gave a book to",
+        "stats": {
+          "spearman_influence": 0.5066971484583376,
+          "spearman_direct": 0.3160786484057159,
+          "p10_influence": 0.4,
+          "p10_direct": 0.6,
+          "p50_influence": 0.62,
+          "p50_direct": 0.54,
+          "n_features": 1000,
+          "n_unique_effects": 997,
+          "margin": 3.1334228515625,
+          "top10_share": 0.16001446545124054,
+          "frac_rel_lt_0.01": 0.701
+        },
+        "graph_display": {
+          "features": 24,
+          "edges": 68
+        },
+        "sha256": "908b3d7f13bf376901bb88583baa1e7301bc0a7d6931c00f2834a13659a9ec5c"
+      }
+    },
+    "facts": {
+      "n_prompts": 12,
+      "median": {
+        "spearman_influence": 0.6059464205986308,
+        "spearman_direct": 0.4557760422767253,
+        "p10_influence": 0.35,
+        "p10_direct": 0.5,
+        "p50_influence": 0.42,
+        "p50_direct": 0.41000000000000003,
+        "n_features": 1000.0,
+        "n_unique_effects": 996.0,
+        "margin": 5.327661991119385,
+        "top10_share": 0.14271388947963715,
+        "frac_rel_lt_0.01": 0.7835000000000001
+      },
+      "quartiles_spearman_influence": [
+        0.5802473846196491,
+        0.6059464205986308,
+        0.6375510783929673
+      ],
+      "representative": {
+        "id": "facts_00011",
+        "prompt": "The capital city of Armenia is",
+        "answer": " Yerevan",
+        "foil": " Baku",
+        "counterfactual_prompt": "The capital city of Azerbaijan is",
+        "stats": {
+          "spearman_influence": 0.5978725598087369,
+          "spearman_direct": 0.4301414510456948,
+          "p10_influence": 0.2,
+          "p10_direct": 0.2,
+          "p50_influence": 0.34,
+          "p50_direct": 0.22,
+          "n_features": 1000,
+          "n_unique_effects": 995,
+          "margin": 5.3327531814575195,
+          "top10_share": 0.11070825159549713,
+          "frac_rel_lt_0.01": 0.788
+        },
+        "graph_display": {
+          "features": 24,
+          "edges": 73
+        },
+        "sha256": "e6681ef0f2a830f667bf9dd0c16cb86544c9d8dfbde2e0ba86aa15ef1e1038ae"
+      }
+    },
+    "antonyms": {
+      "n_prompts": 12,
+      "median": {
+        "spearman_influence": 0.6062330984165379,
+        "spearman_direct": 0.45570919870308074,
+        "p10_influence": 0.4,
+        "p10_direct": 0.35,
+        "p50_influence": 0.48,
+        "p50_direct": 0.4,
+        "n_features": 1000.0,
+        "n_unique_effects": 997.0,
+        "margin": 5.424788475036621,
+        "top10_share": 0.1655229553580284,
+        "frac_rel_lt_0.01": 0.7575000000000001
+      },
+      "quartiles_spearman_influence": [
+        0.5805945411631244,
+        0.6062330984165379,
+        0.611439961903312
+      ],
+      "representative": {
+        "id": "antonyms_00010",
+        "prompt": "sharp -> dull\nminimum -> maximum\nbig -> small\nwide ->",
+        "answer": " narrow",
+        "foil": " thin",
+        "counterfactual_prompt": "sharp -> dull\nminimum -> maximum\nbig -> small\nthick ->",
+        "stats": {
+          "spearman_influence": 0.6059821036128166,
+          "spearman_direct": 0.4870137360787263,
+          "p10_influence": 0.5,
+          "p10_direct": 0.3,
+          "p50_influence": 0.54,
+          "p50_direct": 0.4,
+          "n_features": 1000,
+          "n_unique_effects": 985,
+          "margin": 2.2529830932617188,
+          "top10_share": 0.14961479604244232,
+          "frac_rel_lt_0.01": 0.626
+        },
+        "graph_display": {
+          "features": 24,
+          "edges": 72
+        },
+        "sha256": "e990c55914cfc7f6ff4e51a651009d2d326c9e571234d7e9cfb45ad29029a6bf"
+      }
+    },
+    "multihop": {
+      "n_prompts": 12,
+      "median": {
+        "spearman_influence": 0.6017518121945702,
+        "spearman_direct": 0.4677722352829722,
+        "p10_influence": 0.4,
+        "p10_direct": 0.5,
+        "p50_influence": 0.47,
+        "p50_direct": 0.48,
+        "n_features": 1000.0,
+        "n_unique_effects": 995.0,
+        "margin": 3.0153045654296875,
+        "top10_share": 0.17191249132156372,
+        "frac_rel_lt_0.01": 0.688
+      },
+      "quartiles_spearman_influence": [
+        0.591815060971935,
+        0.6017518121945702,
+        0.6177570366448689
+      ],
+      "representative": {
+        "id": "multihop_00005",
+        "prompt": "Q: What is the capital of the state that Dallas is in?\nA:",
+        "answer": " Austin",
+        "foil": " Atlanta",
+        "counterfactual_prompt": "Q: What is the capital of the state that Savannah is in?\nA:",
+        "stats": {
+          "spearman_influence": 0.6016327564621462,
+          "spearman_direct": 0.4638801822300256,
+          "p10_influence": 0.6,
+          "p10_direct": 0.7,
+          "p50_influence": 0.58,
+          "p50_direct": 0.62,
+          "n_features": 1000,
+          "n_unique_effects": 995,
+          "margin": 4.217556953430176,
+          "top10_share": 0.19798865914344788,
+          "frac_rel_lt_0.01": 0.716
+        },
+        "graph_display": {
+          "features": 24,
+          "edges": 65
+        },
+        "sha256": "924bdf762c0594534430efe9335ea45f017550bccda5595922083e7a96d04dd4"
+      }
+    }
+  }
+}
