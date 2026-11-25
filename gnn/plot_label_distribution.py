@@ -51,10 +51,10 @@ def main():
         h, e = np.histogram(np.log10(a), bins=bins)
         ax[1].plot(0.5 * (e[1:] + e[:-1]), h / len(D[f]) / np.diff(e), color=COLORS[f], lw=1.2,
                    ls='--' if f == 'fineweb' else '-', label=f"{NAMES[f]}: median {np.median(np.abs(D[f])):.4f}")
-    ax[1].set_xticks(range(-6, 2), ['0.0001%', '0.001%', '0.01%', '0.1%', '1%', '10%', '100%', '1000%'])
+    ax[1].set_xticks(range(-6, 2, 2), ['0.0001%', '0.01%', '1%', '100%'])
     ax[1].set(xlabel='|Δ| = |knockout effect| / logit gap (log scale)', ylabel='Density (per decade)')
     ax[1].set_title(f"Size of the label by family  ({100 * (main5 > 0).mean():.0f}% of nodes positive)", loc='left', fontweight='bold', fontsize=9)
-    ax[1].legend(frameon=False, fontsize=6.5, loc='upper right')
+    ax[1].set_ylim(0, 1.12); ax[1].legend(frameon=False, fontsize=6.5, loc='upper left', ncol=2)
 
     xs = np.logspace(-5, 0.6, 200)
     for f in ORDER:
