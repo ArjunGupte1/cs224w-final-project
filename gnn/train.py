@@ -105,19 +105,26 @@ def main():
     ap.add_argument('--max-train', type=int, default=0, help='subsample training graphs (0 = all)')
     ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--baselines', action='store_true')
+    ap.add_argument('--families', default='', help='comma list: train/validate/test on these families only')
+    ap.add_argument('--clip-target', type=float, default=0, help='clip the training target t at this value (0 = off)')
+    ap.add_argument('--cosine', action='store_true', help='cosine learning-rate decay over --epochs')
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     blob = torch.load(args.data, weights_only=False)
     fams, split = blob['families'], blob['split']
     sets = {s: [g for g in blob['graphs'] if split[g.pid] == s] for s in ('train', 'val', 'test', 'test_ood')}
+    if args.families:
+        keep = set(args.families.split(','))
+        sets = {k: [g for g in v if fams[g.family] in keep] for k, v in sets.items()}
     if args.max_train:
         rng = np.random.default_rng(args.seed)
         sets['train'] = [sets['train'][i] for i in sorted(rng.choice(len(sets['train']), args.max_train, replace=False))]
     print({k: len(v) for k, v in sets.items()}, flush=True)
     xs = torch.cat([g.x for g in sets['train']])
     norm = (xs.mean(0), xs.std(0).clamp_min(1e-6))
-    t_all = torch.cat([g.target[g.label_mask] for g in sets['train']])
+    clip = (lambda t: t.clamp(max=args.clip_target)) if args.clip_target else (lambda t: t)
+    t_all = clip(torch.cat([g.target[g.label_mask] for g in sets['train']]))
     reg_const = float(t_all.var())
 
     if args.baselines:
@@ -130,8 +137,10 @@ def main():
         print(json.dumps({n: r['test']['all'] for n, r in res.items()}, indent=1))
         return
 
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     model = Scorer(len(blob['features']), sets['train'][0].edge_attr.shape[1], args.dim, args.layers, graph=args.model == 'dirgine')
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.epochs) if args.cosine else None
     gen = torch.Generator().manual_seed(args.seed)
     history, best, best_state, bad = [], -1.0, None, 0
     for epoch in range(args.epochs):
@@ -141,15 +150,18 @@ def main():
                                 generator=torch.Generator().manual_seed(args.seed * 1000 + epoch)):
             s = model((batch.x - norm[0]) / norm[1], batch.edge_index, batch.edge_attr)
             mk = batch.label_mask
-            reg = F.mse_loss(s[mk], batch.target[mk]) / reg_const
-            rk = rank_loss(s, batch.target, batch, args.pairs, gen) / np.log(2)
+            tgt = clip(batch.target)
+            reg = F.mse_loss(s[mk], tgt[mk]) / reg_const
+            rk = rank_loss(s, tgt, batch, args.pairs, gen) / np.log(2)
             loss = (1 - args.lam) * reg + args.lam * rk
             opt.zero_grad()
             loss.backward()
             opt.step()
             for k, v in (('reg', reg), ('rank', rk), ('loss', loss)):
-                tot[k] += float(v)
+                tot[k] += float(v.detach())
             tot['n'] += 1
+        if sched:
+            sched.step()
         model.eval()
         val = evaluate(model, sets['val'], fams, norm)['all']
         row = {'epoch': epoch, 'sec': time.time() - t0, **{k: tot[k] / tot['n'] for k in ('reg', 'rank', 'loss')},
@@ -159,6 +171,7 @@ def main():
         if val['spearman'] > best:
             best, bad = val['spearman'], 0
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
+            torch.save({'state_dict': best_state, 'norm': norm, 'args': vars(args), 'epoch': epoch}, args.out.with_suffix('.best.pt'))
         else:
             bad += 1
             if bad >= args.patience:
@@ -172,7 +185,9 @@ def main():
         result['mix_a'] = [float(torch.sigmoid(l.mix)) for l in model.layers]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=1))
-    torch.save(model.state_dict(), args.out.with_suffix('.pt'))
+    torch.save({'state_dict': model.state_dict(), 'norm': norm, 'args': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}},
+               args.out.with_suffix('.pt'))
+    args.out.with_suffix('.best.pt').unlink(missing_ok=True)
     print('TEST', json.dumps({k: round(v, 4) for k, v in result['test']['all'].items()}), flush=True)
 
 

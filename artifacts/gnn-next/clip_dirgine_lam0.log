@@ -1,0 +1,15 @@
+/home/mridulag/attrgnn/.venv/lib/python3.11/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+{'train': 3326, 'val': 712, 'test': 714, 'test_ood': 500}
+{"epoch": 0, "sec": 232.9241, "reg": 0.6817, "rank": 0.8291, "loss": 0.6817, "val_spearman": 0.5878, "val_p@10": 0.4472, "val_p@20": 0.4805, "val_p@50": 0.4848, "val_r2": 0.4275}
+{"epoch": 1, "sec": 235.9113, "reg": 0.5156, "rank": 0.778, "loss": 0.5156, "val_spearman": 0.6045, "val_p@10": 0.481, "val_p@20": 0.5147, "val_p@50": 0.508, "val_r2": 0.4538}
+{"epoch": 2, "sec": 234.9077, "reg": 0.497, "rank": 0.7718, "loss": 0.497, "val_spearman": 0.6087, "val_p@10": 0.4994, "val_p@20": 0.5214, "val_p@50": 0.5155, "val_r2": 0.4614}
+{"epoch": 3, "sec": 235.607, "reg": 0.4861, "rank": 0.7682, "loss": 0.4861, "val_spearman": 0.6165, "val_p@10": 0.4996, "val_p@20": 0.5206, "val_p@50": 0.5173, "val_r2": 0.4846}
+{"epoch": 4, "sec": 226.9357, "reg": 0.4819, "rank": 0.7659, "loss": 0.4819, "val_spearman": 0.6182, "val_p@10": 0.4958, "val_p@20": 0.5218, "val_p@50": 0.5207, "val_r2": 0.4894}
+{"epoch": 5, "sec": 239.2005, "reg": 0.474, "rank": 0.7634, "loss": 0.474, "val_spearman": 0.6182, "val_p@10": 0.5301, "val_p@20": 0.5407, "val_p@50": 0.5317, "val_r2": 0.4938}
+{"epoch": 6, "sec": 234.4556, "reg": 0.4691, "rank": 0.7622, "loss": 0.4691, "val_spearman": 0.6212, "val_p@10": 0.5077, "val_p@20": 0.5279, "val_p@50": 0.5224, "val_r2": 0.4928}
+{"epoch": 7, "sec": 235.3007, "reg": 0.4677, "rank": 0.7611, "loss": 0.4677, "val_spearman": 0.6232, "val_p@10": 0.5059, "val_p@20": 0.5249, "val_p@50": 0.5227, "val_r2": 0.4881}
+/home/mridulag/cs224w-final-project/gnn/train.py:185: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  result['mix_a'] = [float(torch.sigmoid(l.mix)) for l in model.layers]
+TEST {"spearman": 0.6245, "p@10": 0.4944, "p@20": 0.5188, "p@50": 0.5196, "r2": 0.4848, "n": 714}
