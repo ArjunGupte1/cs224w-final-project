@@ -182,7 +182,8 @@ def graph_plot(e, fam, out, tokens):
         p = node - token_start
         ax.annotate(f'p{p} {tokens[p]!r}', pos[node], xytext=(0, -14), textcoords='offset points', ha='center', fontsize=7, color=NAVY)
     ax.scatter(*pos[output], s=230, marker='D', c=NAVY, edgecolors='white', zorder=4)
-    ax.annotate(f'Margin: logit({label(e).replace(" vs ", ") - logit(")})', pos[output], xytext=(0, 12), textcoords='offset points',
+    answer, foil = e['record']['answer'].strip(), e['record']['foil'].strip()
+    ax.annotate(f'Margin: logit({answer}) - ' + (f'logit({foil})' if foil else 'mean logit'), pos[output], xytext=(0, 12), textcoords='offset points',
                 ha='center', fontsize=9, color=NAVY, fontweight='bold')
     ax.set(xlim=(-.08, 1.08), ylim=(-.65, len(layers) + 1.8), xticks=[], yticks=[0] + list(ymap.values()) + [len(layers) + 1],
            yticklabels=['Input'] + [f'L{l}' for l in layers] + ['Output'])

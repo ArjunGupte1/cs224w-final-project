@@ -1,0 +1,15 @@
+/home/mridulag/attrgnn/.venv/lib/python3.11/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+{'train': 3326, 'val': 712, 'test': 714, 'test_ood': 500}
+/home/mridulag/cs224w-final-project/gnn/train.py:151: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  tot[k] += float(v)
+{"epoch": 0, "sec": 21.094, "reg": 0.573, "rank": 0.7635, "loss": 0.6207, "val_spearman": 0.5964, "val_p@10": 0.5074, "val_p@20": 0.504, "val_p@50": 0.4947, "val_r2": 0.4079}
+{"epoch": 1, "sec": 21.4808, "reg": 0.4958, "rank": 0.7489, "loss": 0.5591, "val_spearman": 0.6037, "val_p@10": 0.5221, "val_p@20": 0.5176, "val_p@50": 0.5025, "val_r2": 0.4684}
+{"epoch": 2, "sec": 21.4372, "reg": 0.4877, "rank": 0.7466, "loss": 0.5524, "val_spearman": 0.606, "val_p@10": 0.5287, "val_p@20": 0.5265, "val_p@50": 0.5083, "val_r2": 0.4688}
+{"epoch": 3, "sec": 21.1389, "reg": 0.4818, "rank": 0.7452, "loss": 0.5476, "val_spearman": 0.6101, "val_p@10": 0.5309, "val_p@20": 0.5282, "val_p@50": 0.5107, "val_r2": 0.4767}
+{"epoch": 4, "sec": 21.9452, "reg": 0.4778, "rank": 0.7439, "loss": 0.5443, "val_spearman": 0.6078, "val_p@10": 0.5333, "val_p@20": 0.5308, "val_p@50": 0.5079, "val_r2": 0.4802}
+{"epoch": 5, "sec": 21.5357, "reg": 0.4765, "rank": 0.7431, "loss": 0.5431, "val_spearman": 0.6056, "val_p@10": 0.5445, "val_p@20": 0.5365, "val_p@50": 0.5121, "val_r2": 0.4766}
+{"epoch": 6, "sec": 20.6009, "reg": 0.4727, "rank": 0.7426, "loss": 0.5402, "val_spearman": 0.6108, "val_p@10": 0.5395, "val_p@20": 0.5306, "val_p@50": 0.5108, "val_r2": 0.4842}
+{"epoch": 7, "sec": 20.8907, "reg": 0.4709, "rank": 0.7417, "loss": 0.5386, "val_spearman": 0.6109, "val_p@10": 0.5322, "val_p@20": 0.5312, "val_p@50": 0.5133, "val_r2": 0.4781}
+TEST {"spearman": 0.611, "p@10": 0.5238, "p@20": 0.5279, "p@50": 0.5099, "r2": 0.475, "n": 714}
