@@ -1,4 +1,4 @@
-# GNN: predicting knockout effects from attribution graphs
+# GNN knockout-effect prediction
 
 Trains a directed, edge-aware GINE (the model in the proposal) to score every feature node of a Gemma-3-1B
 attribution graph by its knockout effect, and compares it with the attribution baselines and a node MLP that sees
@@ -7,18 +7,77 @@ the same node features but no edges. Data: https://huggingface.co/datasets/mridu
 
 | File | Purpose |
 |---|---|
-| `build_dataset.py` | per-prompt `.pt` files -> PyG graphs (node/edge features, labels) + fixed split |
+| `build_dataset.py` | Per-prompt `.pt` files and optional conditional labels to PyG graphs and a fixed split |
 | `model.py` | `Scorer`: encoder -> 4 Directed-GINE layers (or node-only layers) -> linear head |
-| `train.py` | training with `L = (1 - lam) * regression + lam * ranking`, evaluation, `--baselines` |
-| `run_ablation.sh` | the loss-weight grid, 2 runs at a time on CPU, resumable |
-| `summarize_ablation.py` | table (`ablation.md`) and figure (`loss_weight.pdf`) |
+| `train.py` | Individual knockout MSE with optional conditional weighting, evaluation, and `--baselines` |
+| `run_ablation.sh` | Matched individual-only and conditional DirGINE runs, two at a time on CPU |
+| `plot_conditional_ablation.py` | Validates the saved run settings and plots the 30-epoch comparison |
+| `summarize_ablation.py` | Reads the archived ranking-weight ablation results |
+
+## Conditional knockout loss
+
+For each retained feature edge \(U \to A\), measure the logit margin with \(U\) knocked out and with
+both \(U\) and \(A\) knocked out. The signed conditional effect is \(m_{-U} - m_{-U,-A}\). The second row
+zeros A's live feature contribution after U is removed. Both measurements use FP32 with downstream Gemma
+computation enabled. The full collector puts the two measurements in one forward batch and reuses the
+upstream-only row for pairs with the same upstream feature. With `--engine cached`, a joint row starts from
+the upstream-only activations at A's layer, applies the decoder patch, and runs through the remaining layers.
+The cached engine keeps at most `32 * --pair-batch` pairs' hidden states on the device at once. Reducing
+`--pair-batch` reduces that bound as well as the forward batch size. Edge selection uses the same top-`k`
+nonzero incoming edges as the GNN, with one intervention per feature-node predecessor. Token, error, and
+output nodes serve as graph context.
+
+For each A, average the signed effects over its incoming feature edges, divide by the clean reference margin,
+and apply `log1p(100 * abs(delta))`, the same transform used for the individual knockout target. This gives a
+nonnegative conditional weight \(c_i\). Opposite signed effects can cancel in the mean. Nodes with no
+incoming feature edge use \(c_i=0\).
+
+The score \(\hat y_i\) predicts the individual knockout target \(y_i\). The conditional objective adds
+\(c_i(\hat y_i-y_i)^2\) to the ordinary squared error, giving a total loss of
+\(\operatorname{mean}_i[(1+c_i)(\hat y_i-y_i)^2]\) across feature nodes. Larger conditional effects put
+more weight on the individual prediction error. Both terms reach zero when the score matches the individual
+target. The control uses ordinary MSE.
+
+## Prepare the data and run the ablation
+
+Use the original [Gemma-3 dataset environment](../docs/GEMMA3_COUNTERFACTUAL_DATASET.md#reproduce) for
+collection and `torch-geometric` for building and training. `GEMMA3_GRAPH_DIR` points to the existing
+per-prompt graph files. `AG_SCRATCH_ROOT` points to your scratch project directory.
 
 ```bash
-python gnn/build_dataset.py --data <dir of data/*.pt> --out graphs_k16.pt --k 16
-bash gnn/run_ablation.sh graphs_k16.pt runs "0 1" "0 0.1 0.25 0.5 0.75 0.9 1" --dim 32 --epochs 8 --patience 3
+out="$AG_SCRATCH_ROOT/conditional-knockout-loss-ablation"
+python scripts/gemma3/collect_conditional_knockouts.py --data "$GEMMA3_GRAPH_DIR" \
+    --out "$out/labels-k16" --k 16
+python gnn/build_dataset.py --data "$GEMMA3_GRAPH_DIR" --conditional-dir "$out/labels-k16" \
+    --out "$out/graphs-k16.pt" --k 16
 ```
 
-## Setup used for the loss-weight ablation (2026-11-24)
+The collector writes `provenance.json` into the label directory. It resolves Hub checkpoints to immutable
+revisions and hashes local model files. Before skipping a completed sidecar, it verifies that the checkpoint
+identities, prompt tokens, answer and foil, activations, reference margin, and measured pairs still match.
+The dataset builder applies the same checks when joining labels. Use a new label directory for changed
+checkpoints or graph inputs. A trusted pre-provenance archive can be rebuilt with
+`--allow-legacy-conditional-labels`; its checkpoints and original graph inputs cannot be reverified. Existing
+packed datasets can be used directly for training.
+
+Use `--ids` with a newline-delimited prompt ID file to collect on the training split only. Use `--shard i/n`
+for disjoint shards with a shared output directory. The `--check-pairs` option compares sampled pairs with
+Circuit Tracer. Training with the conditional objective requires complete labels for the selected training
+graphs. Evaluation uses the original individual knockout metrics and validation Spearman for checkpoint
+selection.
+
+When ready to start training, use the same architecture and schedule in both arms.
+
+```bash
+bash gnn/run_ablation.sh "$out/graphs-k16.pt" "$out/runs" "0 1" \
+    --dim 32 --epochs 30 --patience 6 --cosine
+```
+
+The launcher sets the dataset, output, model, objective, seed, and thread count. Pass shared settings such
+as width and epoch budget as extra options. The comparison plotter checks the saved run settings before
+applying its model, loss, and architecture labels.
+
+## Archived ranking-weight ablation (2026-11-24)
 
 - **Split:** by prompt within each family, 70/15/15: 3,326 train, 712 validation, 714 test graphs.
   The 500 FineWeb graphs are test-only (out of distribution).

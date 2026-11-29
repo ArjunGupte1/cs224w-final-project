@@ -315,5 +315,20 @@ largest file 69,653,001 bytes. No current file exceeds GitHub's 100 MiB regular-
 file limit. Model caches and venvs are outside the repository. No commit/push was
 performed as part of the ignore-rule update.
 
+### Conditional knockout loss ablation — 2026-11-27
+
+User authorized preparing an ablation on a separate branch and pausing before training.
+For each retained Gemma-3 attribution edge between feature nodes, compare the upstream-only
+knockout with the upstream-plus-target knockout. Average the signed margin differences over
+each target's incoming feature edges and apply the existing normalized magnitude transform.
+The experimental loss adds MSE on this target to individual knockout MSE on the same node
+score. The matched control uses individual knockout MSE. The graph architecture and original
+evaluation stay in scope for comparison. [Experiment setup](../gnn/README.md#conditional-knockout-loss)
+
+**Follow-up clarification.** The score should predict the individual knockout target. The conditional
+measurement now weights the squared error on that target by `1 + c_i`, where `c_i` is the existing
+transformed conditional label, with zero for nodes without incoming feature edges. This replaces the
+two-target objective above. The matched control uses unit weights.
+
 When a D-item is settled, update its status above and append a dated decision here with rationale and consequences. Preserve superseded decisions in the log.
 

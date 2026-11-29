@@ -463,6 +463,66 @@ Continuation of the Nov 9 evening across midnight Pacific.
 - **Inventory/checks:** All 279 existing artifact files are eligible for Git; total 126,938,407 bytes (~121 MiB), largest 69,653,001 bytes (~66 MiB). No sensitive-named credential files found under artifacts; no model cache copied into the repository. GitHub documents 50 MiB warnings and a 100 MiB per-file block, so current files fit regular Git. Updated README, handoff guide, environment-artifact README, and POR storage policy.
 - **Handoff:** Artifacts are now visible as untracked files and can be staged normally with `git add -A`. No files deleted, no LFS required for current sizes, and no commit/push performed by this task.
 
+## 2026-11-27 — Set up the conditional knockout loss ablation
+
+- **Branch** `conditional-knockout-loss-ablation`, based on Mridul's `gnn-loss-ablation` at `0299d37`.
+- **Implemented** A Gemma-3 collector measures upstream-only and upstream-plus-target margins for each incoming feature edge retained by the GNN. It saves signed pair effects in separate files keyed by prompt. The dataset builder checks feature and edge alignment, averages signed effects per target, and applies the individual knockout target transform.
+- **Training setup** `gnn/train.py` sums individual and conditional MSE on the same scalar prediction. The ablation runner pairs this objective with individual-only MSE using the same DirGINE architecture, seeds, dataset split, and schedule. The existing individual knockout evaluation remains the reference.
+- **Verification** All 34 CPU tests passed. A tiny randomly initialized Gemma-3 model matched an independent two-intervention calculation. The dataset CLI loaded synthetic conditional labels, and the trainer rejected a dataset missing them before optimization.
+- **Pause point** Ready for a small paired-knockout collection check on saved Gemma-3 graphs. No pretrained Gemma-3 conditional labels were collected and no training was started. Commands are in [the GNN README](../gnn/README.md#prepare-the-data-and-run-the-ablation).
+
+### Follow-up — Preserve the individual knockout prediction target
+
+- **Clarification** The score should predict the individual knockout effect. Conditional measurements should affect the loss on that prediction.
+- **Revised objective** The conditioned arm minimizes `mean((1 + c_i) * (score_i - target_i)^2)` over feature nodes. The existing transformed conditional label provides `c_i`, with zero for nodes without incoming feature edges. The ordinary MSE arm uses the same labels and architecture.
+- **Verification and pause** Tests check zero error and gradients at the individual target and the expected gradient scaling away from it. Collection and training remain paused.
+
+### Collection launch — 2026-11-27
+
+- **Scope** Collect conditional effects for the 3,326 training graphs. Build all 5,252 graphs into one dataset with the original validation, test, and FineWeb splits. Training remains manual.
+- **Inputs** All 5,252 published Gemma-3 graphs and the pinned model and transcoder snapshots are staged under scratch. The verified split plan contains 33,823,822 nonzero incoming feature edges across the 3,326 training graphs of the `k=16` graph, using the same split code as the dataset builder.
+- **Jobs** Graph staging `2032293`, split and sharding `2032298`, GPU validation pilot `2032299`, 12 collection shards `2032300`, and dataset build and verification `2032301`. The pilot compares three measurements per prompt to Circuit Tracer. An independent CPU preflight is `2032303`.
+- **Batching** Group edges by upstream feature and reuse its upstream-only margin within the same FP32 batch. Each pair still gets its own joint intervention. All 34 CPU tests passed after this change.
+- **CPU preflight** On pretrained Gemma-3, three paired removals on `antonyms_00000` matched Circuit Tracer within `7.63e-6` logits. This does not measure GPU throughput.
+- **GPU pilot** Completed on an L40S. It saved 33,195 effects for three train prompts in 31.44 seconds of measurement. The maximum discrepancy across nine independent Circuit Tracer checks was `4.11e-5` logits. The extrapolation is about 10 GPU-hours before queue time.
+- **Production** Shard `2032300_0` started on `oat-06` at 18:27 Pacific and is adding label files. Remaining shards are queued for GPU capacity. The final build is still waiting for the array.
+- **Recovery** The final job checks coverage after the collection array finishes. It can resubmit incomplete shards after a recoverable Slurm failure. Training remains pending until the verified output is published.
+- **Output** `graphs-k16.pt` and `setup/ready.json` under the scratch `conditional-knockout-loss-ablation` directory are published after all training labels and split membership are verified.
+
+### Faster FP32 collection — 2026-11-27
+
+- **Implementation** Added an optional cached engine. Joint rows branch from the upstream-only activations at the target's layer. The original Gemma masks, positional embeddings, and residual addition order are used. All 35 CPU tests passed.
+- **Benchmark** Tested both engines at 64, 128, and 256 pairs per batch on an L40S. Across 8,192 edges, full-64 took 12.42 seconds and cached-256 took 5.83 seconds, a 2.13× speedup. The largest FP32 label difference was `6.97e-5` logits. A full-length production canary saved 9,062 labels with a maximum independent-check difference of `3.44e-5` logits.
+- **Rollout** Enabled cached-256 for queued collection shards at 19:08 Pacific. Reduced their walltime requests to 45 minutes. The active shards were already running the previous collector. The benchmark and deployment configuration are under `setup/optimization/` in scratch.
+
+### Collection and dataset build complete — 2026-11-27
+
+- **Slurm** All 12 collection shards completed successfully. The two original shards took 47–48 minutes each. The ten cached shards took 17–19 minutes each. The final collector exited at 21:14 Pacific, and build job `2032301` completed at 21:15 Pacific.
+- **Verified coverage** All 3,326 training prompts have conditional labels, covering 33,823,822 pair interventions across 3,197,626 feature nodes. The packed dataset also contains 712 validation, 714 task test, and 500 FineWeb graphs. The finalizer checked coverage, finite effects, edge alignment, and split membership.
+- **Handoff** The scratch directory `conditional-knockout-loss-ablation` contains `graphs-k16.pt` and `setup/ready.json`. Training is ready to start manually.
+
+### Matched CPU training launched — 2026-11-27
+
+- **Runs** Slurm array `2033307` contains a DirGINE run for each combination of ordinary MSE or conditional-weighted MSE and seed 0 or 1. All use two CPU threads, four layers, width 32, batches of four graphs, 30 epochs with cosine decay, and patience six.
+- **Preflight** Fixed an epoch logging reference to the retired regression and ranking keys. Both objectives completed a synthetic one-epoch CLI check and wrote metrics and checkpoints before submission.
+- **Artifacts** Training loads the verified scratch dataset. Logs are under `logs/train-2033307_*.log`, and the four metrics files and checkpoints are written under `runs/`. The submitted code and launcher are under `setup/training/`.
+
+### Matched CPU ablation complete — 2026-11-28
+
+- **Completion** All four runs completed 30 epochs and wrote metrics and checkpoints. The final job ended at 00:45 Pacific. Checkpoints were selected by validation Spearman.
+- **Task test** Averaged across both seeds, ordinary MSE and conditional-weighted MSE respectively reached Precision@10 of 56.68% and 58.37%, Precision@20 of 57.28% and 58.64%, Precision@50 of 55.90% and 56.42%, Spearman of 0.6337 and 0.6305, and R² of 0.5402 and 0.5148. The Precision@10 gain was 1.75 and 1.62 percentage points for the two matched seeds.
+- **FineWeb** Ordinary MSE and conditional-weighted MSE respectively reached Precision@10 of 48.17% and 47.57% and Spearman of 0.5662 and 0.5557.
+
+### Comparison figures — 2026-11-28
+
+- Saved separate task test and FineWeb bar charts in `artifacts/conditional-knockout-loss-ablation/` as PNG and PDF. Each compares the two new DirGINE losses with the archived 30-epoch mixed-loss DirGINE and node MLP from `artifacts/gnn-next/`. Bars show two-seed means, and dots show saved seed values. The plotting script is `gnn/plot_conditional_ablation.py`. The new run JSON files and checkpoints are in the scratch `runs/` directory.
+
+### Conditional ablation review fixes — 2026-11-28
+
+- New conditional label directories pin checkpoints in a shared manifest and hash each graph's measurement inputs. The collector and builder validate those records before reusing sidecars. A trusted pre-manifest archive needs explicit opt-in to rebuild. The packed dataset remains directly usable.
+- Cached execution bounds its resident pair states by `32 * --pair-batch`. The ablation runner rejects overrides of launcher-controlled arguments, including argparse abbreviations. The plotter checks the saved model, objective, architecture, and epoch budget before applying labels.
+- Both existing PNGs regenerated byte-for-byte. A collector and builder smoke check exercised publishing, resuming, rejecting changed inputs, joining new labels, and rebuilding one archived prompt with explicit opt-in. The completed experiment was not rerun.
+
 ## Template for the next session
 
 Copy this template into a new dated section; do not overwrite completed entries.
