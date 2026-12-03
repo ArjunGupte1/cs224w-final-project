@@ -59,6 +59,29 @@ for group in $GROUPS_; do case $group in
       for n in 100 300 1000; do add "curve_${m}_n${n}" --model $m --dim $DIM --max-train $n; done
       add "arch_${m}" --model $m --dim $DIM   # all training graphs = the archs run, shared
     done ;;
+  sweep)
+    # scaling sweep: find where the Directed GINE stops underfitting. Longer budget than COMMON's 40/6 so big models
+    # converge; SWEEP_SEEDS (default "0 1") for the capacity grid, seed 0 for the one-off probes.
+    # DATA_K32 (optional) = graphs built with --k 32 for the context probes.
+    LONG="--epochs ${SWEEP_EPOCHS:-80} --patience ${SWEEP_PATIENCE:-12}"
+    SEEDS_SAVE=$SEEDS; SEEDS=${SWEEP_SEEDS:-"0 1"}
+    for d in 128 256 512; do for l in 4 6 8; do add "sweep_dirgine_d${d}_l${l}" --model dirgine --dim $d --layers $l $LONG; done; done
+    for d in 256 512; do add "sweep_mlp_d${d}_l4" --model mlp --dim $d --layers 4 $LONG; done
+    SEEDS=0
+    for lr in 3e-4 1e-3 3e-3; do for b in 8 16; do
+      [ "$lr" = 1e-3 ] && [ "$b" = 8 ] && continue   # = sweep_dirgine_d256_l6 seed 0
+      add "sweep_opt_d256_l6_lr${lr}_b${b}" --model dirgine --dim 256 --layers 6 --lr $lr $LONG --batch-size $b; done; done
+    for dp in 0 0.1 0.2; do for wd in 0 1e-4; do
+      [ "$dp" = 0 ] && [ "$wd" = 0 ] && continue   # = sweep_dirgine_d512_l8 seed 0
+      add "sweep_reg_d512_l8_dp${dp}_wd${wd}" --model dirgine --dim 512 --layers 8 --dropout $dp --wd $wd $LONG; done; done
+    add "sweep_pairs16k_d256_l6" --model dirgine --dim 256 --layers 6 --pairs 16384 $LONG
+    if [ -n "${DATA_K32:-}" ]; then
+      DATA_SAVE=$DATA; DATA=$DATA_K32
+      add "sweep_k32_d256_l6" --model dirgine --dim 256 --layers 6 $LONG
+      add "sweep_k32_d512_l8" --model dirgine --dim 512 --layers 8 $LONG
+      DATA=$DATA_SAVE
+    fi
+    SEEDS=$SEEDS_SAVE ;;
   *) echo "unknown group $group" >&2; exit 1 ;;
 esac; done
 

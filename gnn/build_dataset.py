@@ -20,6 +20,8 @@ Split: by prompt, stratified by family, 70/15/15 with a fixed seed. FineWeb grap
 """
 import argparse
 import random
+from functools import partial
+from multiprocessing import Pool
 from pathlib import Path
 
 import torch
@@ -106,19 +108,32 @@ def convert(d, k):
                 margin=torch.tensor([m]), family=FAMILIES.index(r['family']), pid=r['id'], num_nodes=N)
 
 
+def load_convert(f, k):
+    return convert(torch.load(f, map_location='cpu', weights_only=False), k)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data', type=Path, required=True, help='directory of <id>.pt files')
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--k', type=int, default=32, help='incoming edges kept per node (proposal: 32)')
     ap.add_argument('--seed', type=int, default=0)
+    ap.add_argument('--workers', type=int, default=1, help='parallel processes for the per-file conversion')
     args = ap.parse_args()
-    graphs = []
     files = sorted(args.data.glob('*.pt'))
-    for i, f in enumerate(files):
-        graphs.append(convert(torch.load(f, map_location='cpu', weights_only=False), args.k))
-        if i % 500 == 0:
-            print(i, len(files), flush=True)
+    if args.workers > 1:
+        torch.set_num_threads(1)
+        # tensors come back from workers via shared memory; the default fd-passing strategy exhausts file
+        # descriptors on thousands of graphs ("received 0 items of ancdata")
+        torch.multiprocessing.set_sharing_strategy('file_system')
+        with Pool(args.workers) as pool:  # imap keeps file order, so the output matches a serial build
+            graphs = list(pool.imap(partial(load_convert, k=args.k), files, chunksize=16))
+    else:
+        graphs = []
+        for i, f in enumerate(files):
+            graphs.append(load_convert(f, args.k))
+            if i % 500 == 0:
+                print(i, len(files), flush=True)
     rng = random.Random(args.seed)
     split = {}
     for fam in FAMILIES:

@@ -206,6 +206,8 @@ def main():
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs) if args.cosine else None
     ev = dict(device=device, keep=keep, batch_size=max(8, args.batch_size))
     gen = torch.Generator().manual_seed(args.seed)
+    # fixed probe of training graphs, scored like val each epoch: train vs val Spearman separates under- from overfitting
+    train_probe = sets['train'][::max(1, len(sets['train']) // 300)][:300]
     history, best, best_state, bad = [], -1.0, None, 0
     for epoch in range(args.epochs):
         model.train()
@@ -222,13 +224,15 @@ def main():
             loss.backward()
             opt.step()
             for k, v in (('reg', reg), ('rank', rk), ('loss', loss)):
-                tot[k] += float(v)
+                tot[k] += float(v.detach())
             tot['n'] += 1
         if sched is not None:
             sched.step()
         model.eval()
         val = evaluate(model, sets['val'], fams, norm, **ev)['all']
+        trn = evaluate(model, train_probe, fams, norm, **ev)['all']
         row = {'epoch': epoch, 'sec': time.time() - t0, **{k: tot[k] / tot['n'] for k in ('reg', 'rank', 'loss')},
+               **{f'train_{k}': trn[k] for k in ('spearman', 'p@10', 'p@50')},
                **{f'val_{k}': v for k, v in val.items() if k != 'n'}}
         history.append(row)
         print(json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in row.items()}), flush=True)

@@ -83,6 +83,22 @@ ACCOUNT=<account> PARTITION=<partition> SETUP='source ~/envs/attrgnn/bin/activat
   bash gnn/slurm_suite.sh /abs/path/graphs_k16.pt /abs/path/runs/suite scale lofo only curve
 ```
 
+If the cluster caps *jobs* per account rather than GPUs (Negishi's gpu QOS allows 2 running jobs), use
+`slurm_pool.sh` instead: a few multi-GPU jobs, `SLOTS` runs per GPU, every slot pulling the next command from one
+shared queue, so no GPU idles behind a slow chunk. Submit all pool jobs in one call (re-running it resets the queue).
+
+```bash
+ACCOUNT=<account> PARTITION=gpu QOS=normal JOBS=2 GPUS=2 SLOTS=5 BASELINES=1 DATA_K32=/abs/graphs_k32.pt \
+  SETUP='source /abs/venv/bin/activate' bash gnn/slurm_pool.sh /abs/graphs_k16.pt /abs/runs sweep archs feat
+python gnn/summarize_sweep.py --runs /abs/runs   # sweep.md, sweep_capacity.png, sweep_curves.png
+```
+
+The `sweep` group is the scaling study: Directed GINE width {128, 256, 512} x depth {4, 6, 8} (2 seeds), node MLP
+width {256, 512}, lr x batch size at 256x6, dropout x weight decay at 512x8, 16k ranking pairs, and k = 32 edges
+(with `DATA_K32`), all with up to 80 epochs / patience 12. Training now logs Spearman on a fixed 300-graph probe of
+the training set every epoch (`train_spearman` in `history`), so under- and overfitting can be told apart.
+`build_dataset.py --workers N` converts files in parallel (identical output). AMD GPUs need the ROCm torch wheel.
+
 Each array task runs `PER_TASK` (default 4) queue entries in parallel on one GPU, with `MEM` (default 8G) of RAM
 per run, since every run loads the whole dataset. Resubmitting the same command queues only the runs without a
 results JSON. Copy the `*.json` files from several machines into one directory and `summarize_suite.py` merges them.

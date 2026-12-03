@@ -38,6 +38,11 @@ def per_graph_mean(rows, split_ids=None):
     return {p: float(np.mean(v)) for p, v in acc.items() if split_ids is None or p in split_ids}
 
 
+def in_dist(pg):
+    """Drop the out-of-distribution FineWeb prompts: train.py stores test and test_ood per-graph rows together."""
+    return {p: v for p, v in pg.items() if not p.startswith('fineweb')}
+
+
 def wilcoxon(a, b):
     """Paired test on shared prompt ids; returns (mean difference a - b, p-value) or None."""
     ids = sorted(set(a) & set(b))
@@ -66,7 +71,7 @@ def main():
     runs = load(args.runs)
     bfile = args.runs / 'baselines.json'
     base = json.loads(bfile.read_text()) if bfile.exists() else None
-    infl = {p: m['spearman'] for p, m in base.get('per_graph', {}).get('influence', {}).items()} if base else {}
+    infl = in_dist({p: m['spearman'] for p, m in base.get('per_graph', {}).get('influence', {}).items()}) if base else {}
     lines = ['# Experiment suite', '',
              'Test metrics are means over test graphs, then mean +- std over seeds. "vs influence" and "vs MLP" are',
              'paired Wilcoxon tests on per-graph test Spearman (difference of means, p-value).', '']
@@ -78,10 +83,10 @@ def main():
             lines.append(f"| {name} | - | - | {t['spearman']:.3f} | {t['p@10']:.3f} | {t['p@50']:.3f} | {o['spearman']:.3f} | - | - |")
     for name, rows in runs.items():
         g = lambda split, key: [r[split]['all'][key] for r in rows if 'all' in r.get(split, {})]
-        mine = per_graph_mean(rows)  # 'mlp' runs are the no-graph control
+        mine = in_dist(per_graph_mean(rows))  # 'mlp' runs are the no-graph control
         vs_infl = wilcoxon(mine, infl) if infl else None
         mlp_name = re.sub(r'(?<=_)(dirgine_in|dirgine_out|gine_undirected|dirgine|gcn|sage|gatv2)(?=_|$)', 'mlp', name)
-        vs_mlp = wilcoxon(mine, per_graph_mean(runs[mlp_name])) if mlp_name != name and mlp_name in runs else None
+        vs_mlp = wilcoxon(mine, in_dist(per_graph_mean(runs[mlp_name]))) if mlp_name != name and mlp_name in runs else None
         lines.append(f"| {name} | {len(rows)} | {rows[0].get('n_params', '-')} | {ms(g('test', 'spearman'))} | "
                      f"{ms(g('test', 'p@10'))} | {ms(g('test', 'p@50'))} | {ms(g('test_ood', 'spearman'))} | "
                      f"{fmt_test(vs_infl)} | {fmt_test(vs_mlp)} |")
