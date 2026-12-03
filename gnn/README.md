@@ -12,6 +12,9 @@ the same node features but no edges. Data: https://huggingface.co/datasets/mridu
 | `train.py` | training with `L = (1 - lam) * regression + lam * ranking`, evaluation, `--baselines` |
 | `run_ablation.sh` | the loss-weight grid, 2 runs at a time on CPU, resumable |
 | `summarize_ablation.py` | table (`ablation.md`) and figure (`loss_weight.pdf`) |
+| `run_suite.sh` | the final-report experiment suite (below), parallel, resumable |
+| `slurm_suite.sh` | submits suite groups as a SLURM job array, several runs per GPU |
+| `summarize_suite.py` | suite table with paired Wilcoxon tests (`suite.md`) and transfer heatmaps (`transfer_*.png`) |
 
 ```bash
 python gnn/build_dataset.py --data <dir of data/*.pt> --out graphs_k16.pt --k 16
@@ -39,3 +42,47 @@ bash gnn/run_ablation.sh graphs_k16.pt runs "0 1" "0 0.1 0.25 0.5 0.75 0.9 1" --
   Spearman(score, |delta|); P@k = overlap of the top-k nodes by score and by |delta|.
 
 Results: `artifacts/gnn-loss-ablation/ablation.md` and `loss_weight.png`.
+
+## Experiment suite for the final report
+
+All runs use the ranking weight settled by the loss ablation (lambda = 0.9), width 128 unless the group varies it,
+up to 40 epochs with cosine decay and early stopping on validation Spearman, and 3 seeds. Every learned
+configuration is also trained as a node MLP, so each graph model has a same-settings no-edge control.
+
+```bash
+python gnn/build_dataset.py --data <dir of data/*.pt> --out graphs_k16.pt --k 16
+bash gnn/run_suite.sh graphs_k16.pt runs/suite baselines archs feat     # start with these
+JOBS=4 DEVICE=cuda bash gnn/run_suite.sh graphs_k16.pt runs/suite scale lofo only curve
+```
+
+| Group | Runs (x 3 seeds) | Question |
+|---|---|---|
+| `baselines` | influence, \|direct effect\|, random | the floor to beat |
+| `scale` | width 32/64/128/256 at 4 layers; depth 2/6/8 at width 128 (GINE and MLP) | does capacity help? |
+| `archs` | `dirgine`, `dirgine_in`, `dirgine_out`, `gine_undirected`, `gcn`, `sage`, `gatv2`, `mlp` | does the directed, edge-aware design matter? |
+| `lofo` | leave each family out of train + val (GINE and MLP) | does it transfer to an unseen family? |
+| `only` | train on one family (170 graphs each, equal sizes), test on all | the train-family x test-family grid |
+| `feat` | all features vs. no attribution features (`--drop-features attribution`) | can message passing recover what attribution encodes? |
+| `curve` | 100 / 300 / 1000 / all training graphs | how many labelled graphs are needed? |
+
+`feat` and `curve` reuse the `arch_dirgine` / `arch_mlp` runs for their "all" settings. Outputs land in
+`<runs_dir>/<name>__seed<k>.{json,log,pt}`; `summarize_suite.py` writes `suite.md`. Each results JSON carries
+per-graph test metrics (`per_graph`) so any two runs can be compared with a paired test.
+
+Environment knobs: `SEEDS`, `JOBS` (parallel runs), `THREADS`, `DEVICE` (auto picks cuda, then mps, then cpu),
+`DIM`, `COMMON` (extra `train.py` arguments for every run), `ONLY_MAX_TRAIN`.
+
+Cost: the loss-ablation runs (width 32) took about 4 minutes per epoch on 2 CPU threads. Width 128 is several
+times slower on CPU, so the full suite (about 150 runs) wants a GPU; `baselines archs feat` alone is 30 runs.
+To try k = 32 edges per node (the proposal's setting), rebuild with `--k 32` and point the suite at that file.
+
+### On a SLURM cluster
+
+```bash
+ACCOUNT=<account> PARTITION=<partition> SETUP='source ~/envs/attrgnn/bin/activate' \
+  bash gnn/slurm_suite.sh /abs/path/graphs_k16.pt /abs/path/runs/suite scale lofo only curve
+```
+
+Each array task runs `PER_TASK` (default 4) queue entries in parallel on one GPU, with `MEM` (default 8G) of RAM
+per run, since every run loads the whole dataset. Resubmitting the same command queues only the runs without a
+results JSON. Copy the `*.json` files from several machines into one directory and `summarize_suite.py` merges them.
