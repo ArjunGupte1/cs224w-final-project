@@ -79,6 +79,22 @@ def example_labels(graph):
 
 
 class ConditionalKnockoutTests(unittest.TestCase):
+    def test_joint_mask_sums_live_contributions_and_preserves_clean_rows(self):
+        from evaluate_joint_pruning import JointFeatureMask
+
+        raw = example_graph()
+        raw['features'] = torch.cat((raw['features'], torch.tensor([[0, 1, 1]])))
+        hf = ToyGemma()
+        runner = JointFeatureMask(hf, ToyTranscoders())
+        keep = {'all-kept': [0, 1, 2, 3], 'all-removed': [], 'late': [1, 2], 'late-repeat': [2, 1]}
+        clean, measured = runner.margins(raw, keep)
+        self.assertEqual(clean, 24.)
+        self.assertEqual(measured, {'all-kept': 24., 'all-removed': 0., 'late': -12., 'late-repeat': -12.})
+        raw['foil_id'] = None
+        clean, measured = runner.margins(raw, keep)
+        self.assertEqual(clean, 12.)
+        self.assertEqual(measured['late'], -6.)
+
     def test_paired_forward_removes_live_target_and_releases_hooks(self):
         graph = example_graph()
         src, dst = feature_edge_pairs(graph, 2)

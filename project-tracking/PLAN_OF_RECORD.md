@@ -330,5 +330,20 @@ measurement now weights the squared error on that target by `1 + c_i`, where `c_
 transformed conditional label, with zero for nodes without incoming feature edges. This replaces the
 two-target objective above. The matched control uses unit weights.
 
+### D07 Gemma-3 top-10 joint pruning evaluation — 2026-11-28
+
+Evaluate the saved Gemma-3 DirGINE checkpoints at a budget of ten saved feature candidates per
+prompt. For each selection, zero the other saved candidates' live decoder contributions in a single
+FP32 Gemma forward pass. Measure absolute error against the clean answer margin. Use the saved foil
+for task prompts and the mean vocabulary logit for FineWeb. Run Circuit Tracer influence, individual
+knockout magnitude, and all-candidates-removed controls on the same prompts. The scope of the
+intervention is the saved graph's feature candidates.
+
+The primary comparison pairs the unweighted and conditional-weighted checkpoints by seed and prompt.
+The analysis aggregates prompt-level errors within each split and resamples prompt groups within each
+family. This experiment fixes the budget at ten. See the
+[progress tracker](PROGRESS_TRACKER.md#top-10-joint-pruning-evaluation--2026-11-28)
+for runtime checks, measured results, and reproduction artifacts.
+
 When a D-item is settled, update its status above and append a dated decision here with rationale and consequences. Preserve superseded decisions in the log.
 
