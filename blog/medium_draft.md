@@ -4,7 +4,7 @@
 
 > **Dataset (public):** [mridulag/gemma3-1b-attribution-knockouts](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts) (5,252 attribution graphs, 4.7M+ FP32 knockout labels)
 > **Code:** [ArjunGupte1/cs224w-final-project](https://github.com/ArjunGupte1/cs224w-final-project)
-> **Reproducible Google Colab:** `[INSERT GOOGLE COLAB LINK BEFORE SUBMISSION]`
+> **Reproducible Google Colab:** [Open in Google Colab](https://colab.research.google.com/gist/mridulagarwal03/d5712d04bd83f152504724c67668510d/cs224w_gnn_attribution_pruning.ipynb)
 
 ---
 
