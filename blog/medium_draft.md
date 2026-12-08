@@ -63,7 +63,7 @@ Three neighborhood interactions routinely cause linear attribution scores to dis
 </details>
 
 ![Why linear attribution misranks nodes and our GNN pipeline](/home/mridulag/cs224w-final-project/blog/figures/fig1_concept_pipeline.png)
-*Figure 1. (a) Because feature B activates only above threshold 1.0, linear attribution ranks parent A₁ three times above A₂, even though knocking out either parent alone drops B's input below 1.0 and switches it off. (b) Our pipeline: we pay the cost of real knockouts once to build a training dataset, then train a Directed GNN that scores all 1,000 nodes of any new prompt in milliseconds.*
+*Figure 1. Three neighborhood interactions that cause linear attribution to disagree with true knockouts: (a) activation thresholds — knocking out either A₁ (+0.9) or A₂ (+0.3) drops B below threshold 1.0 and switches it off; (b) backups — removing A₁ (+1.3) leaves B active because A₂ (+1.2) covers for it; (c) cancellations — removing an inhibitory feature A₂ (−1.8) raises the logit gap from +0.2 to +2.0. (d) Our pipeline: pay the cost of real FP32 knockouts once to train a Directed GNN that scores all 1,000 candidate nodes of any new prompt in milliseconds.*
 
 <details>
 <summary><strong>What does "causally responsible" mean, and what is a knockout?</strong></summary>
