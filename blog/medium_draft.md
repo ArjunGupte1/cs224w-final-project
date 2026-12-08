@@ -104,7 +104,7 @@ For each prompt $x$, we define the model's preference as the **logit gap** betwe
 
 $$m(x) = z_a(x) - z_f(x)$$
 
-For factual and antonym prompts, picking a random wrong answer yields huge margins (~15 logits) where almost no single feature makes a dent. Instead, we pick the **confusable foil**: the wrong answer of the same relation that the clean model ranks highest (for example, *Riga* vs. *Vilnius*, not *Riga* vs. *Tokyo*). Every prompt passes three strict filters: (i) answer and foil are distinct single tokens, (ii) clean margin $m(x) \ge 1.0$, and (iii) the model flips to prefer the foil by $\ge 1.0$ logit on the counterfactual prompt.
+How $f$ is chosen spans three standard interpretability regimes across our benchmark. On **SVA** and **IOI** (3,000 graphs), $f$ is the exact canonical binary contrast from the circuit literature (`is` vs. `are`, indirect object vs. repeated subject [12, 13]), while our 500 **FineWeb** test prompts use `circuit-tracer`'s native **foil-free demeaned logit** $z_a(x) - \frac{1}{|V|}\sum_w z_w(x)$ [1]. On **Facts**, **Antonyms**, and **Multi-hop**, where a random same-relation foil yields ~15-logit margins insensitive to single-feature ablations, we select the highest-logit valid same-relation competitor (*confusable foil*, e.g., *Riga* vs. *Vilnius*); because clean-logit selection can occasionally favor near-synonyms on antonyms or frequent hub cities on multi-hop, evaluating SVA/IOI and foil-free FineWeb separately serves as an important check. Every task prompt passes three strict filters: (i) answer and foil are distinct single tokens, (ii) clean margin $m(x) \ge 1.0$, and (iii) the model flips to prefer the foil by $\ge 1.0$ logit on the counterfactual prompt.
 
 | Prompt Family | Screened Graphs | Example Prompt | Answer vs. Foil | Clean Gap $m$ (med.) | Influence $\rho$ (med.) |
 |---|---:|---|---|---:|---:|
@@ -489,3 +489,7 @@ We hope our public FP32 dataset ([mridulag/gemma3-1b-attribution-knockouts](http
 [10] A. Arora, Z. Wu, J. Steinhardt, and S. Schwettmann. *Language Model Circuits are Sparse in the Neuron Basis.* ICML, 2026.
 
 [11] A. Geiger, D. Ibeling, A. Zur, M. Chaudhary, S. Chauhan, J. Huang, A. Arora, Z. Wu, N. Goodman, C. Potts, and T. Icard. *Causal Abstraction: A Theoretical Foundation for Mechanistic Interpretability.* Journal of Machine Learning Research (JMLR), 26:1–64, 2025.
+
+[12] K. Wang, A. Variengien, A. Conmy, B. Shlegeris, and J. Steinhardt. *Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small.* ICLR, 2023.
+
+[13] F. Zhang and N. Nanda. *Towards Best Practices of Activation Patching in Language Models: Metrics and Methods.* ICLR, 2024.
