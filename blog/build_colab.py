@@ -1,0 +1,811 @@
+#!/usr/bin/env python3
+"""Generate the reproducible CS224W Google Colab notebook (blog/cs224w_gnn_attribution_pruning.ipynb)."""
+from pathlib import Path
+import nbformat as nbf
+
+nb = nbf.v4.new_notebook()
+nb.metadata = {
+    "colab": {"provenance": [], "toc_visible": True},
+    "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+    "language_info": {"name": "python", "version": "3.11"},
+}
+
+cells = []
+
+
+def md(text):
+    cells.append(nbf.v4.new_markdown_cell(text.strip()))
+
+
+def code(text):
+    cells.append(nbf.v4.new_code_cell(text.strip()))
+
+
+md(r'''
+# Learning to Prune Language Model Circuits with Graph Neural Networks
+
+**Authors:** Arjun Gupte, Mridul Agarwal, and Sarthak Mangla (Stanford CS224W)
+**Public Dataset:** [`mridulag/gemma3-1b-attribution-knockouts`](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts) (5,252 FP32 attribution graphs, 4.74M+ node knockout labels)
+**Repository:** [`ArjunGupte1/cs224w-final-project`](https://github.com/ArjunGupte1/cs224w-final-project)
+
+---
+
+### High-Level Summary & Task Overview
+
+When a language model answers a prompt (e.g., *"When John and Mary went to the store, John gave a drink to ___"* $\to$ *"Mary"*), `circuit-tracer` + Gemma Scope 2 transcoders produce an **attribution graph** of ~1,000 active features connected by linear edge estimates. Linear attribution scores (`influence`, `|direct effect|`) are fast, but can misrank nodes because real features interact nonlinearly through **activation thresholds, backups, and cancellations**.
+
+True causal importance is measured by **feature knockouts** (zeroing a feature in Gemma-3-1B and measuring the shift in the correct-vs.-counterfactual logit gap $m(x)$), which costs ~1,000 forward passes per prompt.
+
+This notebook reproduces our full **PyTorch Geometric (PyG)** pipeline:
+1. **Load & inspect** FP32 knockout-labeled attribution graphs directly from our public Hugging Face dataset.
+2. **Preprocess** each prompt's DAG into a PyG `Data` object (17 leak-free node features, 2 signed edge features, top-$k$ incoming edges, stratified 70/15/15 split + FineWeb OOD).
+3. **Implement & compare** our **Directed, Edge-Aware GINE (`DirGINE`)**, standard PyG baselines (`GraphSAGE`, `GATv2`, `GCN`), a no-edges **Node MLP** control, and linear attribution baselines (`Influence`, `|Direct effect|`, `Random`).
+4. **Train** with a normalized combined **MSE regression + RankNet pairwise ranking** loss (`L = (1 - λ) * MSE + λ * RankNet`), reproducing the loss-weight ablation.
+5. **Visualize** label distributions, model comparisons, a qualitative top-10 circuit overlay, and **wall-clock inference speedup** vs. sequential/batched knockouts.
+6. **Optional GPU cell:** Full dynamic FP32 **joint circuit-pruning faithfulness** evaluator in Gemma-3-1B.
+
+> **Runtime tip:** Set `MODE = "quick"` (default) to run end-to-end on a stratified subset (240 prompts) in ~1–2 minutes on a free Colab GPU (or ~2 minutes on CPU). Switch to `MODE = "full"` with `DIM = 256`, `EPOCHS = 80` on a GPU to reproduce our full 5,252-graph numbers.
+''')
+
+md("## 1. Environment Setup & Configuration")
+
+code(r'''
+# Install PyTorch Geometric and Hugging Face Hub automatically if running in a fresh Google Colab runtime.
+import importlib, subprocess, sys
+
+for pkg in ("torch_geometric", "huggingface_hub", "scipy", "matplotlib"):
+    if importlib.util.find_spec(pkg) is None:
+        print(f"Installing {pkg}...")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
+
+import json
+import os
+import random
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+import torch.nn.functional as F
+from torch import nn
+from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
+from torch_geometric.nn import GATv2Conv, GCNConv, SAGEConv
+
+# Project visual palette (matches the blog post figures)
+NAVY, TEAL, ORANGE, GRAY = "#233b53", "#248788", "#c9653e", "#b9c2cb"
+plt.rcParams.update({
+    "font.family": "DejaVu Sans", "font.size": 9, "axes.edgecolor": GRAY,
+    "text.color": NAVY, "axes.labelcolor": NAVY, "xtick.color": NAVY, "ytick.color": NAVY,
+})
+
+# ---- Experiment configuration ----
+CONFIG = {
+    "mode": "quick",             # "quick" (240 stratified prompts, ~1-2 min) or "full" (all 5,252 prompts)
+    "hf_repo": "mridulag/gemma3-1b-attribution-knockouts",
+    "local_raw_dir": os.environ.get("ATTRGNN_RAW_DIR", "/home/mridulag/attrgnn/hub/data"),
+    "download_dir": "/tmp/cs224w_attr_data",
+    "per_family_quick": 40,      # 40 * 5 task families + 40 FineWeb OOD = 240 graphs in quick mode
+    "k_edges": 16,               # strongest incoming edges kept per node
+    "dim": 32,                   # hidden width (set 256 or 512 on GPU for scaled results)
+    "layers": 4,                 # message-passing layers
+    "epochs": 8,                 # epochs per model (set 30-80 on GPU)
+    "batch_size": 4,
+    "lr": 1e-3,
+    "pairs_per_graph": 2048,     # same-graph pairs sampled per step for RankNet
+    "seed": 0,
+}
+
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+torch.manual_seed(CONFIG["seed"])
+np.random.seed(CONFIG["seed"])
+random.seed(CONFIG["seed"])
+print(f"PyTorch {torch.__version__} | Device: {DEVICE} | Mode: {CONFIG['mode']}")
+''')
+
+md(r'''
+## 2. Downloading & Inspecting the Public FP32 Knockout Dataset
+
+Each `.pt` file in [`mridulag/gemma3-1b-attribution-knockouts`](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts) stores one prompt's Gemma-3-1B attribution graph (`features`, `acts`, `edge_src`, `edge_w`, `logit_row`, `influence`, `direct`) alongside its **strict FP32 single-feature knockout labels** (`effect`, `delta = effect / m`, `dlogprob`).
+
+The cell below uses a local cache if available; otherwise it downloads a stratified subset directly from Hugging Face (no authentication token required because the dataset is public).
+''')
+
+code(r'''
+FAMILIES = ["sva", "ioi", "facts", "antonyms", "multihop", "fineweb"]
+
+
+def fetch_dataset_files(cfg: dict) -> list[Path]:
+    """Return a stratified list of local .pt prompt files, downloading from HF if needed."""
+    local_dir = Path(cfg["local_raw_dir"])
+    n_per = cfg["per_family_quick"] if cfg["mode"] == "quick" else 10_000
+
+    # Fast path: use pre-downloaded local directory if present
+    if local_dir.is_dir() and any(local_dir.glob("*.pt")):
+        chosen = []
+        for fam in FAMILIES:
+            fam_files = sorted(local_dir.glob(f"{fam}_*.pt"))[:n_per]
+            chosen.extend(fam_files)
+        print(f"Using {len(chosen)} local .pt files from {local_dir}")
+        return chosen
+
+    # Otherwise download directly from the public Hugging Face dataset
+    from huggingface_hub import HfApi
+
+    out_dir = Path(cfg["download_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    all_remote = [f for f in HfApi().list_repo_files(cfg["hf_repo"], repo_type="dataset") if f.startswith("data/")]
+    wanted = []
+    for fam in FAMILIES:
+        fam_remote = sorted(f for f in all_remote if Path(f).name.startswith(f"{fam}_"))[:n_per]
+        wanted.extend(fam_remote)
+
+    base_url = f"https://huggingface.co/datasets/{cfg['hf_repo']}/resolve/main/"
+
+    def _download_one(rel_path: str) -> Path:
+        dst = out_dir / Path(rel_path).name
+        if dst.exists():
+            return dst
+        for attempt in range(5):
+            try:
+                data = urllib.request.urlopen(base_url + rel_path, timeout=60).read()
+                dst.write_bytes(data)
+                return dst
+            except Exception:
+                time.sleep(3 * (attempt + 1))
+        raise RuntimeError(f"Failed to download {rel_path}")
+
+    print(f"Downloading {len(wanted)} files from Hugging Face ({cfg['hf_repo']})...")
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        paths = list(pool.map(_download_one, wanted))
+    print(f"Downloaded {len(paths)} files to {out_dir}")
+    return sorted(paths)
+
+
+raw_files = fetch_dataset_files(CONFIG)
+
+# Inspect one example file to verify FP32 precision and schema
+sample = torch.load(raw_files[0], map_location="cpu", weights_only=False)
+rec = sample["record"]
+print("\n--- Sample Prompt Inspection ---")
+print(f"ID / Family      : {rec['id']} ({rec['family']})")
+print(f"Prompt           : {rec['prompt']!r}")
+print(f"Answer vs. Foil  : {rec['answer']!r} vs. {rec['foil']!r}  (clean margin m = {sample['m']:.3f} logits)")
+print(f"Feature nodes    : {len(sample['effect'])}  | Total graph nodes: {sample['n_nodes']}")
+print(f"Label dtype      : {sample['effect'].dtype}  | Distinct values: {sample['effect'].unique().numel()}/{len(sample['effect'])}")
+assert sample["effect"].dtype == torch.float32, "Expected FP32 knockout labels!"
+''')
+
+code(r'''
+# Plot the heavy-tailed knockout label distribution across the loaded prompts
+deltas_by_fam = {f: [] for f in FAMILIES}
+for fp in raw_files:
+    d = torch.load(fp, map_location="cpu", weights_only=False)
+    deltas_by_fam[d["record"]["family"]].append(d["delta"].float().numpy())
+deltas_by_fam = {f: np.concatenate(v) for f, v in deltas_by_fam.items() if v}
+
+main5 = np.concatenate([deltas_by_fam[f] for f in FAMILIES[:5] if f in deltas_by_fam])
+target_t = np.log1p(100.0 * np.abs(main5))
+
+fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.3))
+axes[0].hist(target_t, bins=np.linspace(0, 5.5, 50), color=TEAL, alpha=0.85)
+for pct, ls in [(50, "-"), (90, "--"), (99, ":")]:
+    val = np.percentile(target_t, pct)
+    axes[0].axvline(val, color=ORANGE, ls=ls, lw=1.2, label=f"{pct}th pct: {val:.2f}")
+axes[0].set_yscale("log")
+axes[0].set(xlabel=r"Training target $t = \log(1 + 100|\Delta_v|)$", ylabel="Feature nodes (log scale)")
+axes[0].set_title(f"Heavy-tailed target distribution ({len(main5):,} nodes)", loc="left", fontweight="bold")
+axes[0].legend(frameon=False, fontsize=8)
+
+xs = np.logspace(-5, 0.5, 160)
+for fam, col in zip(FAMILIES, [NAVY, TEAL, ORANGE, "#8a6bb1", "#5b9f4a", GRAY]):
+    if fam not in deltas_by_fam:
+        continue
+    a = np.sort(np.abs(deltas_by_fam[fam]))
+    axes[1].plot(xs, 1.0 - np.searchsorted(a, xs, side="right") / len(a), color=col, lw=1.4,
+                 ls="--" if fam == "fineweb" else "-", label=fam)
+axes[1].set_xscale("log"); axes[1].set_yscale("log"); axes[1].set_ylim(1e-5, 1.2)
+axes[1].set(xlabel=r"$|\Delta_v|$ (fraction of logit gap)", ylabel=r"Fraction of nodes with $|\Delta_v| > x$")
+axes[1].set_title("Share of nodes above each effect size", loc="left", fontweight="bold")
+axes[1].legend(frameon=False, fontsize=7.5)
+for ax in axes:
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", color="#e7ebee", lw=0.5)
+fig.tight_layout()
+plt.show()
+''')
+
+md(r'''
+## 3. Preprocessing: Building PyTorch Geometric `Data` Graphs
+
+Each prompt's attribution DAG is converted into a PyG `Data` object with:
+- **17 leak-free node features (`x`)** computed strictly from the attribution graph (node type, normalized layer & position, activation, signed direct effect + rank, influence + rank, in/out degrees and incoming/outgoing attribution weight sums).
+- **2 directed edge features (`edge_attr`)** on the `k=16` strongest incoming edges per node: `symlog(weight)` and the edge's signed share of the target node's total incoming `|weight|`.
+- **`label_mask`** marking only the ~1,000 feature nodes (error, token, and output nodes stay in the graph for message passing, but never enter the loss).
+- **Stratified 70 / 15 / 15 by-prompt split** across the five task families, plus **FineWeb** held out exclusively as an out-of-distribution test split (`test_ood`).
+''')
+
+code(r'''
+NODE_FEATURES = [
+    "is_feature", "is_error", "is_token", "is_output",
+    "layer", "position", "is_last_position", "log_activation",
+    "direct_symlog", "direct_rank", "log_influence", "influence_rank",
+    "log_in_degree", "in_sum_symlog", "in_abs_sum_symlog",
+    "log_out_degree", "out_abs_sum_symlog",
+]
+
+
+def symlog(x: torch.Tensor) -> torch.Tensor:
+    """Signed log transform: preserves sign while compressing heavy tails."""
+    return torch.sign(x) * torch.log1p(x.abs())
+
+
+def rank01(v: torch.Tensor) -> torch.Tensor:
+    """Within-graph percentile rank in [0, 1]."""
+    r = torch.empty_like(v)
+    r[v.argsort()] = torch.linspace(0.0, 1.0, len(v))
+    return r
+
+
+def attribution_graph_to_pyg(d: dict, k: int = 16) -> Data:
+    """Convert one saved prompt dictionary into a PyTorch Geometric Data object."""
+    nF, N, T, L = len(d["effect"]), int(d["n_nodes"]), int(d["n_pos"]), int(d["n_layers"])
+    n_err = L * T
+    assert N == nF + n_err + T + 1, f"Unexpected node layout: {N} vs {nF}+{n_err}+{T}+1"
+    m = float(d["m"])
+
+    # ---- Directed edges: top-k incoming edges per feature node and the output node ----
+    rows = d["edge_rows"].long()
+    src = d["edge_src"][:, :k].long()
+    w = d["edge_w"][:, :k].float()
+    dst = rows[:, None].expand_as(src)
+    keep = w != 0
+    src, dst, w = src[keep], dst[keep], w[keep]
+
+    in_abs = torch.zeros(N)
+    in_abs[rows] = d["in_abs_sum"].float()
+    share = w / in_abs[dst].clamp_min(1e-12)
+    edge_attr = torch.stack([symlog(w), share], dim=1)
+
+    # ---- 17 leak-free node features (all from the attribution graph) ----
+    x = torch.zeros(N, len(NODE_FEATURES))
+    col = {name: i for i, name in enumerate(NODE_FEATURES)}
+    fe, er, tk, out = slice(0, nF), slice(nF, nF + n_err), slice(nF + n_err, nF + n_err + T), N - 1
+    x[fe, col["is_feature"]] = 1.0
+    x[er, col["is_error"]] = 1.0
+    x[tk, col["is_token"]] = 1.0
+    x[out, col["is_output"]] = 1.0
+
+    layer, pos = torch.zeros(N), torch.zeros(N)
+    layer[fe], pos[fe] = d["features"][:, 0].float(), d["features"][:, 1].float()
+    layer[er] = torch.arange(L).repeat_interleave(T).float()
+    pos[er] = torch.arange(T).repeat(L).float()
+    pos[tk] = torch.arange(T).float()
+    layer[out], pos[out] = float(L), float(T - 1)
+
+    x[:, col["layer"]] = layer / L
+    x[:, col["position"]] = pos / max(T - 1, 1)
+    x[:, col["is_last_position"]] = (pos == T - 1).float()
+    x[fe, col["log_activation"]] = torch.log1p(d["acts"].float().clamp_min(0))
+
+    direct_rel = d["logit_row"].float() / abs(m)
+    x[:, col["direct_symlog"]] = symlog(100.0 * direct_rel)
+    x[out, col["direct_symlog"]] = 0.0
+    x[fe, col["direct_rank"]] = rank01(d["direct"].float().abs())
+
+    infl = d["influence"].float()
+    x[fe, col["log_influence"]] = torch.log10(infl.clamp_min(1e-8)) / 8.0 + 1.0
+    x[fe, col["influence_rank"]] = rank01(infl)
+
+    in_deg = torch.zeros(N).index_add_(0, dst, torch.ones(len(dst)))
+    out_deg = torch.zeros(N).index_add_(0, src, torch.ones(len(src)))
+    out_abs = torch.zeros(N).index_add_(0, src, w.abs())
+    in_sum = torch.zeros(N)
+    in_sum[rows] = d["in_sum"].float()
+
+    x[:, col["log_in_degree"]] = torch.log1p(in_deg)
+    x[:, col["in_sum_symlog"]] = symlog(in_sum)
+    x[:, col["in_abs_sum_symlog"]] = symlog(in_abs)
+    x[:, col["log_out_degree"]] = torch.log1p(out_deg)
+    x[:, col["out_abs_sum_symlog"]] = symlog(out_abs)
+
+    # ---- Knockout ground truth (only on feature nodes) ----
+    delta = torch.zeros(N)
+    delta[fe] = d["delta"].float()
+    mask = torch.zeros(N, dtype=torch.bool)
+    mask[fe] = True
+
+    return Data(
+        x=x,
+        edge_index=torch.stack([src, dst], dim=0),
+        edge_attr=edge_attr,
+        delta=delta,
+        target=torch.log1p(100.0 * delta.abs()),
+        label_mask=mask,
+        influence=torch.cat([infl, torch.zeros(N - nF)]),
+        direct=torch.cat([d["direct"].float(), torch.zeros(N - nF)]),
+        family=FAMILIES.index(d["record"]["family"]),
+        pid=d["record"]["id"],
+        num_nodes=N,
+    )
+
+
+# Convert all loaded prompt files into PyG Data objects and build a stratified 70/15/15 split
+graphs = [attribution_graph_to_pyg(torch.load(fp, map_location="cpu", weights_only=False), k=CONFIG["k_edges"])
+          for fp in raw_files]
+
+rng = random.Random(CONFIG["seed"])
+split = {}
+for fam in FAMILIES:
+    ids = sorted(g.pid for g in graphs if FAMILIES[g.family] == fam)
+    rng.shuffle(ids)
+    if fam == "fineweb":
+        split.update({p: "test_ood" for p in ids})
+    else:
+        n_tr, n_va = int(0.70 * len(ids)), int(0.15 * len(ids))
+        split.update({p: "train" for p in ids[:n_tr]})
+        split.update({p: "val" for p in ids[n_tr:n_tr + n_va]})
+        split.update({p: "test" for p in ids[n_tr + n_va:]})
+
+sets = {s: [g for g in graphs if split[g.pid] == s] for s in ("train", "val", "test", "test_ood")}
+
+# Compute feature standardization statistics strictly on the training split (zero test leakage)
+x_train = torch.cat([g.x for g in sets["train"]], dim=0)
+X_NORM = (x_train.mean(0), x_train.std(0).clamp_min(1e-6))
+TARGET_VAR = float(torch.cat([g.target[g.label_mask] for g in sets["train"]]).var())
+
+assert all(torch.isfinite(g.x).all() and torch.isfinite(g.edge_attr).all() for g in graphs)
+print("Split sizes:", {k: len(v) for k, v in sets.items()})
+print(f"Mean nodes/graph: {np.mean([g.num_nodes for g in graphs]):.0f} | "
+      f"Mean edges/graph (k={CONFIG['k_edges']}): {np.mean([g.edge_index.shape[1] for g in graphs]):.0f}")
+''')
+
+md(r'''
+## 4. Model Definitions: Directed GINE, Standard PyG Baselines, and Node MLP
+
+Every architecture shares the exact same skeleton (`Node Encoder -> L × (Message Layer + Residual + LayerNorm) -> Linear Head`) so comparisons isolate what message passing and edge directionality contribute:
+- **`DirGINELayer` (`model="dirgine"`):** Separate edge-conditioned sums over upstream (`u -> v`) and downstream (`v -> w`) neighbors with a learned mixing balance $\alpha = \sigma(\text{mix})$ (Rossi et al., 2023).
+- **`PygBaselineLayer` (`"sage"`, `"gatv2"`, `"gcn"`):** Standard PyG message-passing layers (`SAGEConv`, `GATv2Conv`, `GCNConv`) wrapped in the identical residual + LayerNorm block.
+- **`NoGraphLayer` (`"mlp"`):** No-edges control baseline that updates each node solely from its own feature vector.
+''')
+
+code(r'''
+def mlp_block(dim: int) -> nn.Sequential:
+    """Two-layer ReLU MLP used as the update block inside every GNN and MLP layer."""
+    return nn.Sequential(nn.Linear(dim, dim), nn.ReLU(), nn.Linear(dim, dim))
+
+
+class DirGINELayer(nn.Module):
+    """Directed, edge-aware GINE layer aggregating upstream and downstream edges separately."""
+
+    def __init__(self, dim: int, edge_dim: int):
+        super().__init__()
+        self.edge_in = nn.Linear(edge_dim, dim)
+        self.edge_out = nn.Linear(edge_dim, dim)
+        self.update = mlp_block(dim)
+        self.norm = nn.LayerNorm(dim)
+        self.eps = nn.Parameter(torch.zeros(1))
+        self.mix = nn.Parameter(torch.zeros(1))  # alpha = sigmoid(mix), initialized at 0.5
+
+    def forward(self, h: torch.Tensor, edge_index: torch.Tensor, edge_attr: torch.Tensor) -> torch.Tensor:
+        src, dst = edge_index
+        # Upstream messages (u -> v) delivered to target v = dst
+        msg_in = torch.relu(h[src] + self.edge_in(edge_attr))
+        agg_in = torch.zeros_like(h).index_add_(0, dst, msg_in)
+
+        # Downstream messages (v -> w) delivered back to source v = src
+        msg_out = torch.relu(h[dst] + self.edge_out(edge_attr))
+        agg_out = torch.zeros_like(h).index_add_(0, src, msg_out)
+
+        alpha = torch.sigmoid(self.mix)
+        agg = (1.0 + self.eps) * h + alpha * agg_in + (1.0 - alpha) * agg_out
+        return self.norm(h + self.update(agg))
+
+
+class PygBaselineLayer(nn.Module):
+    """Standard PyG conv (SAGEConv, GATv2Conv, or GCNConv) on the undirected graph with residual + LayerNorm."""
+
+    def __init__(self, kind: str, dim: int, edge_dim: int):
+        super().__init__()
+        self.kind = kind
+        if kind == "sage":
+            self.conv = SAGEConv(dim, dim)
+        elif kind == "gatv2":
+            self.conv = GATv2Conv(dim, dim // 4, heads=4, edge_dim=edge_dim)
+        elif kind == "gcn":
+            self.conv = GCNConv(dim, dim)
+        else:
+            raise ValueError(f"Unknown PyG layer kind: {kind}")
+        self.update = mlp_block(dim)
+        self.norm = nn.LayerNorm(dim)
+
+    def forward(self, h: torch.Tensor, edge_index: torch.Tensor, edge_attr: torch.Tensor) -> torch.Tensor:
+        undir_ei = torch.cat([edge_index, edge_index.flip(0)], dim=1)
+        if self.kind == "gatv2":
+            m = self.conv(h, undir_ei, torch.cat([edge_attr, edge_attr], dim=0))
+        else:
+            m = self.conv(h, undir_ei)
+        return self.norm(h + self.update(torch.relu(m)))
+
+
+class NoGraphLayer(nn.Module):
+    """No-edges control layer: ignores edge_index and edge_attr completely."""
+
+    def __init__(self, dim: int):
+        super().__init__()
+        self.update = mlp_block(dim)
+        self.norm = nn.LayerNorm(dim)
+
+    def forward(self, h: torch.Tensor, edge_index=None, edge_attr=None) -> torch.Tensor:
+        return self.norm(h + self.update(h))
+
+
+class AttributionScorer(nn.Module):
+    """Unified node scorer: Encoder -> L message-passing (or MLP) layers -> Linear readout."""
+
+    def __init__(self, in_dim: int, edge_dim: int, dim: int = 32, layers: int = 4, model: str = "dirgine"):
+        super().__init__()
+        self.model_name = model
+        self.encode = nn.Sequential(nn.Linear(in_dim, dim), nn.ReLU(), nn.Linear(dim, dim))
+        if model == "dirgine":
+            self.layers = nn.ModuleList(DirGINELayer(dim, edge_dim) for _ in range(layers))
+        elif model == "mlp":
+            self.layers = nn.ModuleList(NoGraphLayer(dim) for _ in range(layers))
+        elif model in ("sage", "gatv2", "gcn"):
+            self.layers = nn.ModuleList(PygBaselineLayer(model, dim, edge_dim) for _ in range(layers))
+        else:
+            raise ValueError(f"Unknown model: {model}")
+        self.head = nn.Linear(dim, 1)
+
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_attr: torch.Tensor) -> torch.Tensor:
+        h = self.encode(x)
+        for layer in self.layers:
+            h = layer(h, edge_index, edge_attr)
+        return self.head(h).squeeze(-1)
+
+
+for name in ("dirgine", "sage", "gatv2", "gcn", "mlp"):
+    m = AttributionScorer(len(NODE_FEATURES), 2, dim=CONFIG["dim"], layers=CONFIG["layers"], model=name)
+    print(f"{name:8s} parameters: {sum(p.numel() for p in m.parameters()):,}")
+''')
+
+md(r'''
+## 5. Combined Regression + Ranking Loss, Training Loop, and Evaluation
+
+We train with a normalized combination of **MSE regression** on $t_v = \log(1 + 100\,|\Delta_v|)$ and **weighted pairwise RankNet** on random same-graph node pairs:
+
+$$\mathcal{L} = (1 - \lambda)\,\frac{\mathrm{MSE}(s, t)}{\mathrm{Var}(t)} + \lambda\,\frac{\mathrm{RankNet}(s, t)}{\log 2}$$
+
+Validation Spearman selects the best epoch; we evaluate **Spearman $\rho$**, **Precision@10**, **Precision@50**, and **$R^2$** per graph, averaged across the test split and the FineWeb OOD split.
+''')
+
+code(r'''
+def _ranks(v: torch.Tensor) -> torch.Tensor:
+    r = torch.empty_like(v)
+    r[v.argsort()] = torch.arange(len(v), dtype=v.dtype, device=v.device)
+    return r
+
+
+def graph_metrics(score: torch.Tensor, delta: torch.Tensor, target: torch.Tensor) -> dict:
+    """Compute Spearman rho, P@10, P@50, and target R^2 on one graph's feature nodes."""
+    a = delta.abs()
+    rs, ra = _ranks(score.double()), _ranks(a.double())
+    rs, ra = rs - rs.mean(), ra - ra.mean()
+    out = {"spearman": float((rs * ra).sum() / (rs.norm() * ra.norm()).clamp_min(1e-12))}
+    for k in (10, 50):
+        kk = min(k, len(a))
+        out[f"p@{k}"] = len(set(score.topk(kk).indices.tolist()) & set(a.topk(kk).indices.tolist())) / kk
+    out["r2"] = float(1.0 - ((score - target) ** 2).sum() / ((target - target.mean()) ** 2).sum().clamp_min(1e-12))
+    return out
+
+
+@torch.no_grad()
+def evaluate_scorer(model, graph_list, norm, device, score_fn=None) -> dict:
+    """Evaluate a trained model (or baseline score_fn) across a list of PyG graphs."""
+    if not graph_list:
+        return {}
+    if model is not None:
+        model.eval()
+    mean_x, std_x = norm[0].to(device), norm[1].to(device)
+    rows = []
+    for batch in DataLoader(graph_list, batch_size=8):
+        batch = batch.to(device)
+        s = score_fn(batch) if score_fn is not None else model((batch.x - mean_x) / std_x, batch.edge_index, batch.edge_attr)
+        for g in range(batch.num_graphs):
+            sl = slice(int(batch.ptr[g]), int(batch.ptr[g + 1]))
+            mk = batch.label_mask[sl]
+            rows.append(graph_metrics(s[sl][mk].cpu(), batch.delta[sl][mk].cpu(), batch.target[sl][mk].cpu()))
+    return {k: float(np.mean([r[k] for r in rows])) for k in rows[0]} | {"n": len(rows)}
+
+
+def ranknet_loss(scores: torch.Tensor, targets: torch.Tensor, batch, n_pairs: int) -> torch.Tensor:
+    """Vectorized RankNet pairwise logistic loss on random same-graph feature-node pairs."""
+    dev = scores.device
+    nf = torch.zeros(batch.num_graphs, dtype=torch.long, device=dev).index_add_(0, batch.batch, batch.label_mask.long())
+    start = batch.ptr[:-1]
+    g = torch.arange(batch.num_graphs, device=dev).repeat_interleave(n_pairs)
+    i = start[g] + (torch.rand(len(g), device=dev) * nf[g]).long()
+    j = start[g] + (torch.rand(len(g), device=dev) * nf[g]).long()
+    diff = targets[i] - targets[j]
+    w = diff.abs()
+    return (F.softplus(-(scores[i] - scores[j]) * torch.sign(diff)) * w).sum() / w.sum().clamp_min(1e-12)
+
+
+def train_model(model_name: str, lam: float, cfg: dict, sets: dict, norm, target_var: float, device):
+    """Train one AttributionScorer configuration and return (best_model, test_metrics, ood_metrics, history)."""
+    torch.manual_seed(cfg["seed"])
+    model = AttributionScorer(len(NODE_FEATURES), 2, dim=cfg["dim"], layers=cfg["layers"], model=model_name).to(device)
+    opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"])
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, cfg["epochs"])
+    mean_x, std_x = norm[0].to(device), norm[1].to(device)
+
+    best_val, best_state, history = -1.0, None, []
+    for epoch in range(cfg["epochs"]):
+        model.train()
+        t0, tot_loss, steps = time.time(), 0.0, 0
+        for batch in DataLoader(sets["train"], batch_size=cfg["batch_size"], shuffle=True):
+            batch = batch.to(device)
+            s = model((batch.x - mean_x) / std_x, batch.edge_index, batch.edge_attr)
+            mk = batch.label_mask
+            l_reg = F.mse_loss(s[mk], batch.target[mk]) / target_var
+            l_rank = ranknet_loss(s, batch.target, batch, cfg["pairs_per_graph"]) / np.log(2.0)
+            loss = (1.0 - lam) * l_reg + lam * l_rank
+            opt.zero_grad(); loss.backward(); opt.step()
+            tot_loss += float(loss.detach()); steps += 1
+        sched.step()
+        val_m = evaluate_scorer(model, sets["val"], norm, device)
+        history.append({"epoch": epoch, "loss": tot_loss / steps, "val_spearman": val_m["spearman"], "sec": time.time() - t0})
+        if val_m["spearman"] > best_val:
+            best_val = val_m["spearman"]
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+
+    model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
+    test_m = evaluate_scorer(model, sets["test"], norm, device)
+    ood_m = evaluate_scorer(model, sets["test_ood"], norm, device)
+    return model, test_m, ood_m, history
+''')
+
+md(r'''
+## 6. Running Attribution Baselines, Loss-Weight Ablation, and Architecture Comparison
+
+Next we score the attribution baselines (`Random`, `|Direct effect|`, `Influence`), then train:
+- **Directed GINE** across $\lambda \in \{0.0, 0.75, 1.0\}$ (pure regression vs. combined vs. pure ranking)
+- **Node MLP** (no edges, $\lambda = 0.75$)
+- **GraphSAGE** and **GATv2** ($\lambda = 0.75$)
+''')
+
+code(r'''
+# 1. Non-learned attribution baselines
+baseline_fns = {
+    "Random": lambda b: torch.rand(b.num_nodes, device=b.x.device),
+    "|Direct effect|": lambda b: b.direct.abs(),
+    "Influence (circuit-tracer)": lambda b: b.influence,
+}
+results = {}
+for label, fn in baseline_fns.items():
+    results[label] = {
+        "test": evaluate_scorer(None, sets["test"], X_NORM, DEVICE, score_fn=fn),
+        "ood": evaluate_scorer(None, sets["test_ood"], X_NORM, DEVICE, score_fn=fn),
+    }
+
+# 2. Trained models (loss-weight sweep + architecture comparison)
+runs_to_train = [
+    ("Node MLP (λ=0.75)", "mlp", 0.75),
+    ("DirGINE (λ=0.0, pure reg)", "dirgine", 0.0),
+    ("DirGINE (λ=0.75, combined)", "dirgine", 0.75),
+    ("DirGINE (λ=1.0, pure rank)", "dirgine", 1.0),
+    ("GraphSAGE (λ=0.75)", "sage", 0.75),
+    ("GATv2 (λ=0.75)", "gatv2", 0.75),
+]
+trained_models = {}
+for label, mname, lam in runs_to_train:
+    t0 = time.time()
+    m, tm, om, hist = train_model(mname, lam, CONFIG, sets, X_NORM, TARGET_VAR, DEVICE)
+    trained_models[label] = m
+    results[label] = {"test": tm, "ood": om, "history": hist}
+    print(f"{label:28s} | test rho={tm['spearman']:.3f} P@10={tm['p@10']:.3f} P@50={tm['p@50']:.3f} "
+          f"R2={tm['r2']:6.2f} | FineWeb rho={om['spearman']:.3f} ({time.time() - t0:.1f}s)")
+
+# Summary table
+print("\n" + f"{'Method':28s} | {'Spearman':>8s} | {'P@10':>6s} | {'P@50':>6s} | {'FineWeb':>7s}")
+print("-" * 68)
+for label, r in results.items():
+    t, o = r["test"], r["ood"]
+    print(f"{label:28s} | {t['spearman']:8.3f} | {t['p@10']:6.3f} | {t['p@50']:6.3f} | {o['spearman']:7.3f}")
+''')
+
+md(r'''
+## 7. Visualizing Model Performance, One Pruned Circuit, and Wall-Clock Speedup
+
+Below we:
+1. Plot the test-set comparison across baselines and learned architectures.
+2. Visualize one held-out test prompt's **top-10 circuit** side by side under **Ground-Truth Knockouts**, **Attribution Influence**, and our trained **Directed GINE**.
+3. Measure live per-prompt inference latency for our trained GNN and compare it against the measured Gemma-3-1B knockout times (`43.83 s` sequential, `1.64 s` batched-250 on V100-32GB).
+''')
+
+code(r'''
+# Plot 1: Test Spearman and P@10 across methods
+names = list(results.keys())
+sp_vals = [results[n]["test"]["spearman"] for n in names]
+p10_vals = [results[n]["test"]["p@10"] for n in names]
+
+fig, axes = plt.subplots(1, 2, figsize=(11.5, 3.6))
+y = np.arange(len(names))[::-1]
+cols = [TEAL if ("DirGINE" in n or "SAGE" in n or "GAT" in n) else ORANGE if "Influence" in n else NAVY if "MLP" in n else GRAY for n in names]
+
+for ax, vals, title, xl in [(axes[0], sp_vals, "Test Spearman correlation", "Spearman ρ"),
+                            (axes[1], p10_vals, "Test Precision@10 (top-10 overlap)", "P@10")]:
+    ax.barh(y, vals, color=cols, height=0.62)
+    ax.set_yticks(y, names if ax is axes[0] else [""] * len(names), fontsize=8)
+    for yi, v in zip(y, vals):
+        ax.annotate(f"{v:.3f}", (max(v, 0), yi), xytext=(4, 0), textcoords="offset points", va="center", fontsize=8, color=NAVY)
+    ax.set_xlim(0, max(vals) + 0.12)
+    ax.set_xlabel(xl)
+    ax.set_title(title, loc="left", fontweight="bold")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="x", color="#e7ebee", lw=0.5)
+fig.tight_layout()
+plt.show()
+
+# Plot 2: Qualitative top-10 node comparison on one held-out test prompt
+best_gnn = trained_models["DirGINE (λ=0.75, combined)"].eval()
+g_ex = sets["test"][0]
+d_ex = torch.load([fp for fp in raw_files if fp.stem == g_ex.pid][0], map_location="cpu", weights_only=False)
+with torch.no_grad():
+    gx = ((g_ex.x - X_NORM[0]) / X_NORM[1]).to(DEVICE)
+    gnn_scores = best_gnn(gx, g_ex.edge_index.to(DEVICE), g_ex.edge_attr.to(DEVICE)).cpu()[g_ex.label_mask].numpy()
+
+eff = d_ex["effect"].numpy()
+feats = d_ex["features"].numpy()
+top_truth = set(np.argsort(-np.abs(eff))[:10].tolist())
+top_infl = np.argsort(-d_ex["influence"].numpy())[:10].tolist()
+top_gnn = np.argsort(-gnn_scores)[:10].tolist()
+
+fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.8), sharey=True)
+vmax = float(np.abs(eff[list(top_truth)]).max())
+for ax, (title, nodes) in zip(axes, [
+    ("Knockout top-10 (ground truth)", list(top_truth)),
+    (f"Influence top-10 ({len(set(top_infl) & top_truth)}/10 hits)", top_infl),
+    (f"DirGINE top-10 ({len(set(top_gnn) & top_truth)}/10 hits)", top_gnn),
+]):
+    xs_n = [int(feats[i][1]) for i in nodes]
+    ys_n = [int(feats[i][0]) for i in nodes]
+    cs = [ORANGE if eff[i] > 0 else TEAL for i in nodes]
+    lws = [2.2 if i in top_truth else 0.6 for i in nodes]
+    ax.scatter(xs_n, ys_n, s=110, c=cs, edgecolors=NAVY, linewidths=lws, alpha=0.85, zorder=3)
+    ax.set(xlabel="Token position", title=title)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(color="#eef1f4", lw=0.5)
+axes[0].set_ylabel("Layer")
+fig.suptitle(f"Example test prompt ({g_ex.pid}): {d_ex['record']['prompt']!r}  "
+             f"({d_ex['record']['answer'].strip()} vs. {d_ex['record']['foil'].strip()})",
+             fontweight="bold", fontsize=9.5)
+fig.tight_layout()
+plt.show()
+
+# Live wall-clock latency benchmark for our trained Directed GINE
+test_sample = sets["test"][:min(20, len(sets["test"]))]
+with torch.no_grad():
+    for g in test_sample[:2]:  # warmup
+        _ = best_gnn(((g.x - X_NORM[0]) / X_NORM[1]).to(DEVICE), g.edge_index.to(DEVICE), g.edge_attr.to(DEVICE))
+    if DEVICE.type == "cuda":
+        torch.cuda.synchronize()
+    t0 = time.perf_counter()
+    for g in test_sample:
+        _ = best_gnn(((g.x - X_NORM[0]) / X_NORM[1]).to(DEVICE), g.edge_index.to(DEVICE), g.edge_attr.to(DEVICE))
+    if DEVICE.type == "cuda":
+        torch.cuda.synchronize()
+    ms_per_prompt = 1e3 * (time.perf_counter() - t0) / len(test_sample)
+
+print(f"\nLive DirGINE ({CONFIG['dim']}x{CONFIG['layers']}) inference on {DEVICE}: {ms_per_prompt:.2f} ms / prompt")
+print(f"Speedup vs. sequential 1-by-1 Gemma-3-1B knockouts on V100 (43.83 s): {43830.0 / ms_per_prompt:,.0f}x")
+print(f"Speedup vs. batched-250 Gemma-3-1B knockouts on V100 (1.64 s)      : {1640.0 / ms_per_prompt:,.0f}x")
+''')
+
+md(r'''
+## 8. Reference: Joint Circuit-Pruning Faithfulness in Gemma-3-1B (Optional GPU Cell)
+
+To test whether keeping only the GNN's top-$k$ nodes actually preserves the model's answer when the remaining $1{,}000 - k$ candidate features are **zero-ablated simultaneously**, we hook `pre_feedforward_layernorm` and `post_feedforward_layernorm` in Gemma-3-1B (strict FP32, TF32 off), dynamically recomputing JumpReLU transcoder activations at every layer (matching `circuit-tracer`'s `feature_intervention(..., freeze_attention=False, constrained_layers=None)`).
+
+Set `RUN_GEMMA_FAITHFULNESS = True` on a Colab GPU (requires ~10 GB VRAM + downloading ~4 GB of weights) to execute live joint pruning on 5 test prompts directly.
+''')
+
+code(r'''
+RUN_GEMMA_FAITHFULNESS = False  # Set True on a Colab GPU (>=12 GB VRAM) to run live joint knockouts
+
+
+@torch.no_grad()
+def run_joint_pruning_gemma(hf_model, transcoders, tokens, feats, remove_masks, answer_id, foil_id):
+    """Exact batched joint zero-ablation with dynamic JumpReLU recomputation at every layer (FP32)."""
+    dev = next(hf_model.parameters()).device
+    W_enc, W_dec, b_enc, thr = transcoders
+    tokens_d = tokens.long().to(dev)
+    layers_np, pos_np, fid_np = feats[:, 0].numpy(), feats[:, 1].numpy(), feats[:, 2].numpy()
+
+    by_layer = {}
+    for l in sorted(set(layers_np.tolist())):
+        c_idx = np.where(layers_np == l)[0]
+        pos_l = torch.tensor(pos_np[c_idx], dtype=torch.long, device=dev)
+        fid_l = torch.tensor(fid_np[c_idx], dtype=torch.long, device=dev)
+        c_t = torch.tensor(c_idx, dtype=torch.long, device=dev)
+        pos_groups = [
+            (p, torch.tensor(np.where(pos_np[c_idx] == p)[0], dtype=torch.long, device=dev),
+             W_dec[l][fid_l[np.where(pos_np[c_idx] == p)[0]]])
+            for p in sorted(set(pos_np[c_idx].tolist()))
+        ]
+        by_layer[l] = (c_t, pos_l, W_enc[l][fid_l], b_enc[l][fid_l], thr[l][fid_l], pos_groups)
+
+    B = remove_masks.shape[0]
+    rm_d = remove_masks.to(dev, dtype=torch.float32)
+    state, handles = {}, []
+    for l, (c_t, pos_l, we_l, be_l, th_l, pos_groups) in by_layer.items():
+        rm_l = rm_d[:, c_t]
+
+        def pre_hook(mod, inp, out, l=l, pos_l=pos_l, we_l=we_l, be_l=be_l, th_l=th_l, pos_groups=pos_groups, rm_l=rm_l):
+            x_sel = out[:, pos_l, :]
+            pre = (x_sel * we_l).sum(-1) + be_l
+            acts_curr = pre * (pre > th_l)                      # recomputed JumpReLU activations
+            rem_acts = acts_curr[1:] * rm_l                     # zero out removed nodes
+            delta = torch.zeros_like(out)
+            for p, sub_t, wd_lp in pos_groups:
+                delta[1:, p, :] = -(rem_acts[:, sub_t] @ wd_lp)
+            state[l] = delta
+
+        def post_hook(mod, inp, out, l=l):
+            return out + state.pop(l)
+
+        handles.append(hf_model.model.layers[l].pre_feedforward_layernorm.register_forward_hook(pre_hook))
+        handles.append(hf_model.model.layers[l].post_feedforward_layernorm.register_forward_hook(post_hook))
+
+    try:
+        h = hf_model.model(input_ids=tokens_d.unsqueeze(0).expand(B + 1, -1)).last_hidden_state[:, -1]
+        logits = hf_model.lm_head(h)
+    finally:
+        for hd in handles:
+            hd.remove()
+
+    nofoil = foil_id is None or foil_id < 0
+    md = (logits[:, answer_id] - (logits.mean(-1) if nofoil else logits[:, foil_id])).double().cpu().numpy()
+    return float(md[0]), md[1:]
+
+
+if RUN_GEMMA_FAITHFULNESS:
+    from huggingface_hub import snapshot_download
+    from safetensors.torch import load_file
+    from transformers import AutoModelForCausalLM
+
+    torch.backends.cuda.matmul.allow_tf32 = False
+    hf = AutoModelForCausalLM.from_pretrained("unsloth/gemma-3-1b-pt", dtype=torch.float32).to(DEVICE).eval()
+    sub = "transcoder_all/width_16k_l0_small_affine"
+    tc_dir = Path(snapshot_download("mwhanna/gemma-scope-2-1b-pt", allow_patterns=[f"{sub}/layer_*.safetensors"]))
+    W_enc, W_dec, b_enc, thr = [], [], [], []
+    for l in range(hf.config.num_hidden_layers):
+        sd = load_file(str(tc_dir / sub / f"layer_{l}.safetensors"), device="cpu")
+        W_enc.append(sd["W_enc"].float().to(DEVICE)); W_dec.append(sd["W_dec"].float().to(DEVICE))
+        b_enc.append(sd["b_enc"].float().to(DEVICE)); thr.append(sd["activation_function.threshold"].float().to(DEVICE))
+
+    # Run k=50 sufficiency check on 5 test prompts comparing Influence vs. Directed GINE
+    for g in sets["test"][:5]:
+        d = torch.load([fp for fp in raw_files if fp.stem == g.pid][0], map_location="cpu", weights_only=False)
+        nF = len(d["effect"])
+        with torch.no_grad():
+            s_gnn = best_gnn(((g.x - X_NORM[0]) / X_NORM[1]).to(DEVICE), g.edge_index.to(DEVICE), g.edge_attr.to(DEVICE)).cpu()[g.label_mask].numpy()
+        masks = []
+        for scores in (d["influence"].numpy(), s_gnn):
+            rm = torch.ones(nF, dtype=torch.bool)
+            rm[np.argsort(-scores)[:50]] = False
+            masks.append(rm)
+        m_clean, m_kept = run_joint_pruning_gemma(hf, (W_enc, W_dec, b_enc, thr), d["tokens"], d["features"],
+                                                  torch.stack(masks), int(d["answer_id"]), int(d["foil_id"]))
+        print(f"{g.pid}: m_clean={m_clean:.2f} | keep-50 ratio: infl={m_kept[0]/m_clean:.2f}, DirGINE={m_kept[1]/m_clean:.2f}")
+else:
+    print("Skipped live Gemma-3-1B download (RUN_GEMMA_FAITHFULNESS=False). Full 914-prompt FP32 results are in artifacts/gnn-faithfulness/FAITHFULNESS.md.")
+''')
+
+nb.cells = cells
+out_path = Path("/home/mridulag/cs224w-final-project/blog/cs224w_gnn_attribution_pruning.ipynb")
+nbf.write(nb, out_path)
+print("Wrote", out_path, "with", len(cells), "cells")

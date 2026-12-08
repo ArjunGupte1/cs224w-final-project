@@ -1,0 +1,300 @@
+{
+ "checkpoint": "/home/mridulag/attrgnn/gnn/next/long_dirgine_lam0.75_seed0.pt",
+ "examples": [
+  {
+   "id": "antonyms_00223",
+   "prompt": "defeat -> victory\nthick -> thin\npast -> future\nsell ->",
+   "answer": " buy",
+   "foil": " lose",
+   "sets": [
+    {
+     "set": "Knockout top 10 (truth)",
+     "nodes": [
+      987,
+      70,
+      95,
+      191,
+      251,
+      816,
+      420,
+      939,
+      485,
+      708
+     ],
+     "hits": 10,
+     "share_of_true_top_mass": 1.0
+    },
+    {
+     "set": "Attribution top 10 (influence)",
+     "nodes": [
+      987,
+      939,
+      690,
+      95,
+      449,
+      70,
+      827,
+      703,
+      781,
+      816
+     ],
+     "hits": 5,
+     "share_of_true_top_mass": 0.8772691488265991
+    },
+    {
+     "set": "GNN top 10 (predicted)",
+     "nodes": [
+      987,
+      939,
+      703,
+      449,
+      95,
+      827,
+      781,
+      769,
+      816,
+      70
+     ],
+     "hits": 5,
+     "share_of_true_top_mass": 0.8755956292152405
+    }
+   ]
+  },
+  {
+   "id": "facts_00811",
+   "prompt": "The official language of Norway is",
+   "answer": " Norwegian",
+   "foil": " Swedish",
+   "sets": [
+    {
+     "set": "Knockout top 10 (truth)",
+     "nodes": [
+      744,
+      783,
+      704,
+      737,
+      685,
+      919,
+      601,
+      727,
+      738,
+      505
+     ],
+     "hits": 10,
+     "share_of_true_top_mass": 1.0
+    },
+    {
+     "set": "Attribution top 10 (influence)",
+     "nodes": [
+      77,
+      634,
+      744,
+      112,
+      160,
+      685,
+      1,
+      601,
+      203,
+      0
+     ],
+     "hits": 3,
+     "share_of_true_top_mass": 0.5186634063720703
+    },
+    {
+     "set": "GNN top 10 (predicted)",
+     "nodes": [
+      634,
+      919,
+      744,
+      601,
+      783,
+      685,
+      977,
+      758,
+      990,
+      133
+     ],
+     "hits": 5,
+     "share_of_true_top_mass": 0.7544112801551819
+    }
+   ]
+  },
+  {
+   "id": "ioi_00446",
+   "prompt": "Then, Tom and John had a long argument at the store, and afterwards Tom said to",
+   "answer": " John",
+   "foil": " Tom",
+   "sets": [
+    {
+     "set": "Knockout top 10 (truth)",
+     "nodes": [
+      937,
+      122,
+      991,
+      649,
+      994,
+      700,
+      188,
+      704,
+      647,
+      992
+     ],
+     "hits": 10,
+     "share_of_true_top_mass": 1.0
+    },
+    {
+     "set": "Attribution top 10 (influence)",
+     "nodes": [
+      669,
+      122,
+      937,
+      649,
+      20,
+      660,
+      991,
+      188,
+      647,
+      700
+     ],
+     "hits": 7,
+     "share_of_true_top_mass": 0.9103215932846069
+    },
+    {
+     "set": "GNN top 10 (predicted)",
+     "nodes": [
+      991,
+      937,
+      639,
+      669,
+      649,
+      994,
+      739,
+      700,
+      122,
+      550
+     ],
+     "hits": 6,
+     "share_of_true_top_mass": 0.9248814582824707
+    }
+   ]
+  },
+  {
+   "id": "multihop_00219",
+   "prompt": "The capital of the state containing Omaha is the city of",
+   "answer": " Lincoln",
+   "foil": " Columbus",
+   "sets": [
+    {
+     "set": "Knockout top 10 (truth)",
+     "nodes": [
+      953,
+      818,
+      680,
+      831,
+      731,
+      948,
+      858,
+      967,
+      725,
+      60
+     ],
+     "hits": 10,
+     "share_of_true_top_mass": 1.0
+    },
+    {
+     "set": "Attribution top 10 (influence)",
+     "nodes": [
+      60,
+      81,
+      953,
+      507,
+      147,
+      29,
+      680,
+      170,
+      598,
+      818
+     ],
+     "hits": 4,
+     "share_of_true_top_mass": 0.7128174304962158
+    },
+    {
+     "set": "GNN top 10 (predicted)",
+     "nodes": [
+      953,
+      967,
+      818,
+      948,
+      680,
+      507,
+      598,
+      969,
+      987,
+      917
+     ],
+     "hits": 5,
+     "share_of_true_top_mass": 0.7843708395957947
+    }
+   ]
+  },
+  {
+   "id": "sva_00176",
+   "prompt": "The famous bottles that the client liked",
+   "answer": " were",
+   "foil": " was",
+   "sets": [
+    {
+     "set": "Knockout top 10 (truth)",
+     "nodes": [
+      997,
+      221,
+      993,
+      124,
+      689,
+      806,
+      304,
+      853,
+      43,
+      986
+     ],
+     "hits": 10,
+     "share_of_true_top_mass": 1.0
+    },
+    {
+     "set": "Attribution top 10 (influence)",
+     "nodes": [
+      124,
+      33,
+      1,
+      221,
+      304,
+      979,
+      853,
+      158,
+      689,
+      806
+     ],
+     "hits": 6,
+     "share_of_true_top_mass": 0.6294040679931641
+    },
+    {
+     "set": "GNN top 10 (predicted)",
+     "nodes": [
+      997,
+      993,
+      904,
+      853,
+      689,
+      927,
+      986,
+      806,
+      889,
+      304
+     ],
+     "hits": 7,
+     "share_of_true_top_mass": 0.8397786021232605
+    }
+   ]
+  }
+ ]
+}

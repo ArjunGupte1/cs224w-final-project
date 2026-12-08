@@ -1,0 +1,37 @@
+/home/mridulag/attrgnn/.venv/lib/python3.11/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+{'train': 1050, 'val': 225, 'test': 225, 'test_ood': 0}
+{"epoch": 0, "sec": 163.1753, "reg": 0.8616, "rank": 0.8195, "loss": 0.83, "val_spearman": 0.5286, "val_p@10": 0.3382, "val_p@20": 0.3771, "val_p@50": 0.4005, "val_r2": 0.196}
+{"epoch": 1, "sec": 145.8314, "reg": 0.7033, "rank": 0.755, "loss": 0.7421, "val_spearman": 0.5613, "val_p@10": 0.4729, "val_p@20": 0.4567, "val_p@50": 0.4482, "val_r2": 0.1941}
+{"epoch": 2, "sec": 146.0012, "reg": 0.6619, "rank": 0.7389, "loss": 0.7197, "val_spearman": 0.5754, "val_p@10": 0.484, "val_p@20": 0.4727, "val_p@50": 0.4672, "val_r2": 0.2712}
+{"epoch": 3, "sec": 137.1647, "reg": 0.6347, "rank": 0.7268, "loss": 0.7038, "val_spearman": 0.5863, "val_p@10": 0.4973, "val_p@20": 0.4989, "val_p@50": 0.4854, "val_r2": 0.3672}
+{"epoch": 4, "sec": 157.8665, "reg": 0.6205, "rank": 0.7189, "loss": 0.6943, "val_spearman": 0.5869, "val_p@10": 0.5138, "val_p@20": 0.5138, "val_p@50": 0.495, "val_r2": 0.275}
+{"epoch": 5, "sec": 143.4186, "reg": 0.6102, "rank": 0.7134, "loss": 0.6876, "val_spearman": 0.5931, "val_p@10": 0.5018, "val_p@20": 0.5184, "val_p@50": 0.5072, "val_r2": 0.3185}
+{"epoch": 6, "sec": 123.1425, "reg": 0.6009, "rank": 0.7092, "loss": 0.6821, "val_spearman": 0.5972, "val_p@10": 0.504, "val_p@20": 0.5202, "val_p@50": 0.5148, "val_r2": 0.3774}
+{"epoch": 7, "sec": 78.7664, "reg": 0.5984, "rank": 0.7074, "loss": 0.6802, "val_spearman": 0.5985, "val_p@10": 0.5307, "val_p@20": 0.5378, "val_p@50": 0.5213, "val_r2": 0.3829}
+{"epoch": 8, "sec": 76.3624, "reg": 0.5854, "rank": 0.7029, "loss": 0.6735, "val_spearman": 0.6039, "val_p@10": 0.544, "val_p@20": 0.5569, "val_p@50": 0.5289, "val_r2": 0.3729}
+{"epoch": 9, "sec": 76.0148, "reg": 0.5849, "rank": 0.7017, "loss": 0.6725, "val_spearman": 0.6045, "val_p@10": 0.5387, "val_p@20": 0.5571, "val_p@50": 0.5385, "val_r2": 0.4048}
+{"epoch": 10, "sec": 75.6465, "reg": 0.5789, "rank": 0.6989, "loss": 0.6689, "val_spearman": 0.6067, "val_p@10": 0.54, "val_p@20": 0.5633, "val_p@50": 0.5435, "val_r2": 0.3898}
+{"epoch": 11, "sec": 75.0438, "reg": 0.5756, "rank": 0.6976, "loss": 0.6671, "val_spearman": 0.6089, "val_p@10": 0.5564, "val_p@20": 0.5769, "val_p@50": 0.548, "val_r2": 0.3586}
+{"epoch": 12, "sec": 76.4212, "reg": 0.5682, "rank": 0.6948, "loss": 0.6632, "val_spearman": 0.6072, "val_p@10": 0.5338, "val_p@20": 0.5509, "val_p@50": 0.5389, "val_r2": 0.3759}
+{"epoch": 13, "sec": 75.7574, "reg": 0.5662, "rank": 0.6943, "loss": 0.6622, "val_spearman": 0.6087, "val_p@10": 0.5591, "val_p@20": 0.5829, "val_p@50": 0.5515, "val_r2": 0.3892}
+{"epoch": 14, "sec": 76.8404, "reg": 0.5634, "rank": 0.6936, "loss": 0.6611, "val_spearman": 0.6109, "val_p@10": 0.5493, "val_p@20": 0.5764, "val_p@50": 0.5433, "val_r2": 0.386}
+{"epoch": 15, "sec": 76.5442, "reg": 0.5595, "rank": 0.6906, "loss": 0.6578, "val_spearman": 0.6103, "val_p@10": 0.5613, "val_p@20": 0.5776, "val_p@50": 0.551, "val_r2": 0.3073}
+{"epoch": 16, "sec": 77.3135, "reg": 0.5589, "rank": 0.6912, "loss": 0.6582, "val_spearman": 0.6127, "val_p@10": 0.5711, "val_p@20": 0.5884, "val_p@50": 0.5581, "val_r2": 0.3943}
+{"epoch": 17, "sec": 70.143, "reg": 0.5558, "rank": 0.6887, "loss": 0.6555, "val_spearman": 0.6139, "val_p@10": 0.5676, "val_p@20": 0.5902, "val_p@50": 0.5623, "val_r2": 0.3915}
+{"epoch": 18, "sec": 68.693, "reg": 0.5525, "rank": 0.688, "loss": 0.6541, "val_spearman": 0.6144, "val_p@10": 0.5636, "val_p@20": 0.5904, "val_p@50": 0.5588, "val_r2": 0.3856}
+{"epoch": 19, "sec": 75.5132, "reg": 0.55, "rank": 0.6872, "loss": 0.6529, "val_spearman": 0.6152, "val_p@10": 0.5667, "val_p@20": 0.5944, "val_p@50": 0.5662, "val_r2": 0.4157}
+{"epoch": 20, "sec": 75.9107, "reg": 0.547, "rank": 0.6864, "loss": 0.6515, "val_spearman": 0.6154, "val_p@10": 0.5702, "val_p@20": 0.59, "val_p@50": 0.5651, "val_r2": 0.4154}
+{"epoch": 21, "sec": 76.7765, "reg": 0.5464, "rank": 0.6856, "loss": 0.6508, "val_spearman": 0.6164, "val_p@10": 0.5724, "val_p@20": 0.596, "val_p@50": 0.5652, "val_r2": 0.394}
+{"epoch": 22, "sec": 76.643, "reg": 0.5443, "rank": 0.685, "loss": 0.6498, "val_spearman": 0.6165, "val_p@10": 0.5773, "val_p@20": 0.6004, "val_p@50": 0.5676, "val_r2": 0.4036}
+{"epoch": 23, "sec": 77.5719, "reg": 0.5422, "rank": 0.6841, "loss": 0.6486, "val_spearman": 0.6175, "val_p@10": 0.5751, "val_p@20": 0.6002, "val_p@50": 0.5668, "val_r2": 0.4115}
+{"epoch": 24, "sec": 69.9837, "reg": 0.5411, "rank": 0.6837, "loss": 0.648, "val_spearman": 0.6175, "val_p@10": 0.5778, "val_p@20": 0.5978, "val_p@50": 0.5685, "val_r2": 0.4125}
+{"epoch": 25, "sec": 76.2233, "reg": 0.5395, "rank": 0.6834, "loss": 0.6474, "val_spearman": 0.6179, "val_p@10": 0.5724, "val_p@20": 0.5958, "val_p@50": 0.5676, "val_r2": 0.4135}
+{"epoch": 26, "sec": 75.8709, "reg": 0.5389, "rank": 0.6834, "loss": 0.6473, "val_spearman": 0.6168, "val_p@10": 0.5827, "val_p@20": 0.6078, "val_p@50": 0.5668, "val_r2": 0.3774}
+{"epoch": 27, "sec": 75.1215, "reg": 0.5383, "rank": 0.6837, "loss": 0.6474, "val_spearman": 0.6176, "val_p@10": 0.5778, "val_p@20": 0.6053, "val_p@50": 0.5702, "val_r2": 0.3841}
+{"epoch": 28, "sec": 72.7483, "reg": 0.5385, "rank": 0.683, "loss": 0.6468, "val_spearman": 0.6181, "val_p@10": 0.5769, "val_p@20": 0.6018, "val_p@50": 0.5702, "val_r2": 0.4076}
+{"epoch": 29, "sec": 68.429, "reg": 0.536, "rank": 0.6834, "loss": 0.6465, "val_spearman": 0.6181, "val_p@10": 0.5756, "val_p@20": 0.6024, "val_p@50": 0.5698, "val_r2": 0.4021}
+/home/mridulag/cs224w-final-project/gnn/train.py:185: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  result['mix_a'] = [float(torch.sigmoid(l.mix)) for l in model.layers]
+TEST {"spearman": 0.6165, "p@10": 0.5964, "p@20": 0.5911, "p@50": 0.5611, "r2": 0.3989, "n": 225}
