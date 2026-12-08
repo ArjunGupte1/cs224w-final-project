@@ -16,7 +16,7 @@ Suppose you hand a language model like **Gemma-3-1B** the prompt:
 
 > *"When John and Mary went to the store, John gave a drink to ___"*
 
-The model confidently predicts **"Mary"** over **"John"**. Mechanistic interpretability asks a concrete question: **which small subset of internal features inside the model actually caused that decision?**
+The model confidently predicts **"Mary"** over **"John"**. Mechanistic interpretability seeks to reverse-engineer the model's internal computation as a **causal subgraph (circuit)** $$\mathcal{C} \subseteq \mathcal{G}$$ of its computational graph $$\mathcal{G}$$ [1, 5, 11]: specifically, a **minimal** subset of internal features and pathways that is **causally faithful** to the full model on a target behavior metric $$m(x)$$ — meaning ablating its complement $$\mathcal{G} \setminus \mathcal{C}$$ preserves $$m(x)$$ (**sufficiency**), while ablating components inside $$\mathcal{C}$$ disrupts it (**necessity**).
 
 Recent circuit-tracing tools [1, 2] replace each MLP block with a sparse **transcoder** whose features correspond to human-readable concepts (like *"duplicate name"* or *"plural subject"*), and trace an **attribution graph** for the prompt. Each node is an active feature at a specific `(layer, token position)`, and each directed edge estimates how strongly one feature drives another, all the way to the output logits.
 
@@ -477,3 +477,5 @@ We hope our public FP32 dataset ([mridulag/gemma3-1b-attribution-knockouts](http
 [9] E. Rossi, B. Charpentier, F. Di Giovanni, F. Frasca, S. Günnemann, and M. M. Bronstein. *Edge Directionality Improves Learning on Heterophilic Graphs.* Learning on Graphs Conference (LoG), 2023.
 
 [10] A. Arora, Z. Wu, J. Steinhardt, and S. Schwettmann. *Language Model Circuits are Sparse in the Neuron Basis.* ICML, 2026.
+
+[11] A. Geiger, D. Ibeling, A. Zur, M. Chaudhary, S. Chauhan, J. Huang, A. Arora, Z. Wu, N. Goodman, C. Potts, and T. Icard. *Causal Abstraction: A Theoretical Foundation for Mechanistic Interpretability.* Journal of Machine Learning Research (JMLR), 26:1–64, 2025.

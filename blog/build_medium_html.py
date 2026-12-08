@@ -32,6 +32,11 @@ LATEX_REPL = [
 ]
 
 INLINE_MATH = [
+    (r"$$\mathcal{C} \subseteq \mathcal{G}$$", "C ⊆ G"),
+    (r"$$\mathcal{G} \setminus \mathcal{C}$$", "G \\ C"),
+    (r"$$\mathcal{G}$$", "G"),
+    (r"$$\mathcal{C}$$", "C"),
+    (r"$$m(x)$$", "m(x)"),
     (r"$$W_{\text{dec}}[i]$$", "W_dec[i]"),
     (r"$$A[t, s]$$", "A[t, s]"),
     (r"$$J_{(l,p)\to(l',p')}$$", "J_{(l,p)→(l',p')}"),
