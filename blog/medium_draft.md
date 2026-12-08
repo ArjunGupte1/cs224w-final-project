@@ -141,6 +141,12 @@ Figure 2 reveals two crucial properties of the task:
 1. **Extreme heavy tail:** 80% of nodes change the logit gap by less than 1%, while ~0.8% (~8 nodes per graph) move it by over 10%, and a rare few exceed 100% (flipping the answer alone). That makes circuit pruning a **needle-in-a-haystack ranking problem**, and explains why we compress our regression target to $t_v = \log(1 + 100\,|\Delta_v|)$.
 2. **Linear attribution leaves huge room for improvement:** Across the five families, `circuit-tracer` influence achieves only **0.49–0.62 Spearman** with true knockouts and **36% Precision@10**.
 
+### A Concrete Training Example: Unpruned vs. Pruned Attribution Graph
+To make what a single training example looks like completely tangible, **Figure 3** shows prompt `sva_00221` from our training split: *"The old men that the client saw"* (`answer = "were"` vs. `foil = "was"`, clean logit gap $m = +2.62$), where Gemma-3-1B must route plural agreement from `"men"` across the singular relative-clause distractor `"client"`. On this 8-token sentence, `circuit-tracer` retains **1,000 active feature nodes** (out of 4,026 firing features) plus 208 error nodes, 8 token nodes, and 1 output node (**1,217 nodes** and **394,262 raw nonzero edges**; **15,621 edges** after keeping each node's $k = 16$ strongest parents). Pruning that dense hairball (**Figure 3a**) to the top-20 nodes by `circuit-tracer` influence (**Figure 3b**) spends half its budget on low-impact early `"The"` features (`6/20` in the true knockout top-20, `68%` of top-20 $|	ext{effect}|$), whereas our Directed GINE (**Figure 3c**) isolates the plural-subject routing on `"men"` and the critical final-position promoters/inhibitors on `"saw"` (`11/20` in the true top-20, `88%` of top-20 $|	ext{effect}|$).
+
+![Concrete training example: unpruned vs. pruned attribution graph](/home/mridulag/cs224w-final-project/blog/figures/fig2_train_unpruned_vs_pruned.png)
+*Figure 3. One concrete training graph (`sva_00221`, "The old men that the client saw" → "were" vs. "was", clean gap +2.62). Every node is placed at (token, layer) and colored by its measured FP32 knockout effect. (a) Full 1,000-feature candidate attribution graph (15,621 top-16 edges). (b) Top-20 nodes by linear `circuit-tracer` influence (6/20 true top-20). (c) Top-20 nodes predicted by our Directed GINE (11/20 true top-20).*
+
 ---
 
 ## 3. Turning Attribution Graphs into PyTorch Geometric `Data`
@@ -232,7 +238,7 @@ $$h_v^{(l+1)} = \mathrm{LayerNorm}\!\left(h_v^{(l)} + \mathrm{MLP}\!\left((1 + \
 where $\alpha = \sigma(\text{mix}) \in (0, 1)$ is a learnable per-layer balance between upstream and downstream messages. After 4 layers, a single linear head outputs one importance score $s_v = w^\top h_v^{(4)}$ per node.
 
 ![Inside one Directed GINE layer](/home/mridulag/cs224w-final-project/blog/figures/fig3_dirgine_architecture.png)
-*Figure 3. One Directed GINE layer. Node v combines its own representation with two separately parameterized edge-conditioned sums: upstream parents (u → v, weight α) and downstream children (v → w, weight 1 − α), followed by an MLP update, residual skip connection, and LayerNorm.*
+*Figure 4. One Directed GINE layer. Node v combines its own representation with two separately parameterized edge-conditioned sums: upstream parents (u → v, weight α) and downstream children (v → w, weight 1 − α), followed by an MLP update, residual skip connection, and LayerNorm.*
 
 Here is the exact PyTorch / PyG implementation from `gnn/model.py`, paired with our **Node MLP** control baseline (identical encoder, depth, residual blocks, and parameter budget, but zero message passing) so any gap isolates what the graph edges contribute:
 
@@ -332,7 +338,7 @@ We evaluate every model per test graph on its 1,000 feature nodes, then average 
 Sweeping $\lambda \in \{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1\}$ (width 32, 2 seeds, both Directed GINE and Node MLP) reveals a clean trade-off:
 
 ![Loss weight ablation](/home/mridulag/cs224w-final-project/artifacts/gnn-loss-ablation/loss_weight.png)
-*Figure 4. Test metrics against ranking weight λ (mean ± spread over 2 seeds, width 32 × 4). Dashed lines show attribution baselines. Increasing λ steadily lifts Spearman, while P@10 peaks at λ = 0.75–0.9 and drops sharply at pure ranking (λ = 1).*
+*Figure 5. Test metrics against ranking weight λ (mean ± spread over 2 seeds, width 32 × 4). Dashed lines show attribution baselines. Increasing λ steadily lifts Spearman, while P@10 peaks at λ = 0.75–0.9 and drops sharply at pure ranking (λ = 1).*
 
 - **Pure ranking ($\lambda = 1$) hurts the top of the list:** Spearman rises monotonically to `0.639`, but **P@10 drops from `0.532` to `0.487`** and $R^2$ collapses to `-47`. Random pairs are mostly small-vs.-small comparisons, so pure ranking spends capacity on the long tail while letting the top-10 magnitudes drift.
 - **Keeping a small regression anchor ($\lambda = 0.75\text{–}0.9$) gives the best pruning rankings**, while $\lambda = 0.5$ preserves calibrated effect sizes ($R^2 \approx 0.50$) at tiny ranking cost.
@@ -340,7 +346,7 @@ Sweeping $\lambda \in \{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1\}$ (width 32, 2 seeds, b
 
 ### 5.2 Scaling Up & Comparing Graph Architectures
 <details>
-<summary><strong>Quick cheat sheet: How do the GNN architectures in Figure 5 differ?</strong></summary>
+<summary><strong>Quick cheat sheet: How do the GNN architectures in Figure 6 differ?</strong></summary>
 
 All models share the exact same 4-layer residual skeleton; only the neighbor-aggregation step changes:
 - **Node MLP (no edges):** ignores edges completely — tests how far per-node features alone can get.
@@ -354,7 +360,7 @@ All models share the exact same 4-layer residual skeleton; only the neighbor-agg
 Scaling from our CPU prototype (`32 × 4`, 8–30 epochs) to GPUs (`128 / 256 / 512 × 4 / 6 / 8` layers, 80 epochs, $\lambda = 0.9$) and comparing against standard PyG baselines (**GraphSAGE, GATv2, GCN**) plus direction ablations inside GINE yielded strong gains and an illuminating architectural story:
 
 ![Architecture comparison and scaling trajectory](/home/mridulag/cs224w-final-project/blog/figures/fig5_arch_scaling.png)
-*Figure 5. Left: In-distribution test Spearman (filled) vs. FineWeb OOD Spearman (ring) across architectures at 256 × 4 layers, 80 epochs. Right: Scaling width and epochs lifts both Spearman and P@10 while preserving the GNN's margin over the no-edges Node MLP.*
+*Figure 6. Left: In-distribution test Spearman (filled) vs. FineWeb OOD Spearman (ring) across architectures at 256 × 4 layers, 80 epochs. Right: Scaling width and epochs lifts both Spearman and P@10 while preserving the GNN's margin over the no-edges Node MLP.*
 
 | Model | Test Spearman | P@10 | P@50 | FineWeb OOD |
 |---|---:|---:|---:|---:|
@@ -414,7 +420,7 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
 We measure **exact faithfulness** $1 - |m_{\text{clean}} - m_{\text{kept-}k}| / |m_{\text{clean}}|$ (which equals `1.0` when the pruned circuit reproduces the full model's exact logit gap, penalizing both drops and overshoots), **retained margin ratio** $m_{\text{kept-}k} / m_{\text{clean}}$, and **necessity** (disruption when knocking out *only* the top-$k$ nodes).
 
 ![Joint circuit pruning faithfulness curves](/home/mridulag/cs224w-final-project/artifacts/gnn-faithfulness/faithfulness_curves.png)
-*Figure 6. Real joint circuit pruning in Gemma-3-1B (FP32, 714 test prompts) using our saved 30-epoch width-32 Directed GINE and Node MLP. Left: exact logit-gap faithfulness vs. kept circuit size k. Middle: retained margin ratio. Right: necessity (disruption from knocking out only the top-k nodes together).*
+*Figure 7. Real joint circuit pruning in Gemma-3-1B (FP32, 714 test prompts) using our saved 30-epoch width-32 Directed GINE and Node MLP. Left: exact logit-gap faithfulness vs. kept circuit size k. Middle: retained margin ratio. Right: necessity (disruption from knocking out only the top-k nodes together).*
 
 | Method (714 test prompts, exact faithfulness) | $k=0$ | $k=10$ | $k=20$ | $k=50$ | $k=100$ | $k=200$ | $k=500$ | AUC |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -433,7 +439,7 @@ We measure **exact faithfulness** $1 - |m_{\text{clean}} - m_{\text{kept-}k}| / 
    We also tested a *signed* oracle that keeps helpful ($+\Delta_v$) nodes and removes inhibitory ($-\Delta_v$) nodes. Instead of recovering the clean model (`1.0×`), its retained margin explodes to **`1.74×` at $k = 50$ and `3.24×` at $k = 500$** (exact faithfulness `-1.24`). Real language-model circuits balance strong promoters against strong suppressors; unsigned $|\Delta_v|$ keeps both.
 
 ![Qualitative IOI circuit comparison](/home/mridulag/cs224w-final-project/artifacts/gnn-next/circuits/circuit_ioi.png)
-*Figure 7. Qualitative look at one median test IOI prompt ("While Michael and Henry were working at the restaurant, Henry gave a bone to" → "Michael" vs. "Henry"). Nodes are placed by (token, layer) and colored by their true measured knockout effect; thick rings mark nodes in the true top 10. Attribution spends picks on pale low-impact early nodes (4/10 correct), while our GNN focuses on the causal name-routing and output-position features (6/10 correct after 30 epochs).*
+*Figure 8. Qualitative look at one median test IOI prompt ("While Michael and Henry were working at the restaurant, Henry gave a bone to" → "Michael" vs. "Henry"). Nodes are placed by (token, layer) and colored by their true measured knockout effect; thick rings mark nodes in the true top 10. Attribution spends picks on pale low-impact early nodes (4/10 correct), while our GNN focuses on the causal name-routing and output-position features (6/10 correct after 30 epochs).*
 
 ---
 
@@ -442,7 +448,7 @@ We measure **exact faithfulness** $1 - |m_{\text{clean}} - m_{\text{kept-}k}| / 
 To measure real wall-clock savings apples-to-apples, we benchmarked sequential one-by-one knockouts (`bs=1`), custom batched knockouts (`bs=128` and `bs=250`), and Directed GINE inference (`32 × 4` and `512 × 4`) on the **exact same GPU (`Tesla V100-PCIE-32GB`, strict FP32)** across 25 stratified test prompts (lengths 3–27 tokens).
 
 ![Wall-clock speed comparison](/home/mridulag/cs224w-final-project/artifacts/gnn-faithfulness/speed_comparison.png)
-*Figure 8. Left: Time to score all 1,000 feature nodes of one prompt on a V100-32GB GPU (log scale). Right: Latency vs. prompt length — batched LLM knockouts grow 7.5× from 3 to 27 tokens, while GNN inference stays flat at 2–6 ms.*
+*Figure 9. Left: Time to score all 1,000 feature nodes of one prompt on a V100-32GB GPU (log scale). Right: Latency vs. prompt length — batched LLM knockouts grow 7.5× from 3 to 27 tokens, while GNN inference stays flat at 2–6 ms.*
 
 | Scoring Method (all 1,000 nodes / prompt) | Device | Latency / prompt | Time for 1,000 prompts | Speedup vs. 1-by-1 | Speedup vs. batched (250) |
 |---|---|---:|---:|---:|---:|
@@ -452,7 +458,7 @@ To measure real wall-clock savings apples-to-apples, we benchmarked sequential o
 | **Directed GINE (`512 × 4`)** | V100-32GB | **5.73 ms** | **5.7 s** | **7,649×** | **286×** |
 | **Directed GINE (`32 × 4`)** | V100-32GB | **2.02 ms** | **2.0 s** | **21,659×** | **808×** |
 
-**Honest end-to-end view:** At test time, you still run `circuit-tracer` once to build the attribution graph (~**1.30 s/prompt** on H100). End-to-end, `attribution + GNN` (**1.31 s**) is **~34× faster** than `attribution + one-by-one knockouts` (≥45.1 s), and **1.64× faster** than `attribution + heavily batched knockouts` on short prompts in a 1B model (2.15 s). Crucially, as Figure 8 (right) shows, **LLM knockout cost grows linearly with both prompt length and model size** (and `bs=250` cannot fit in VRAM on 12B–27B models), whereas **GNN inference stays flat at ~2–6 ms** because it depends only on the 1,000-node graph.
+**Honest end-to-end view:** At test time, you still run `circuit-tracer` once to build the attribution graph (~**1.30 s/prompt** on H100). End-to-end, `attribution + GNN` (**1.31 s**) is **~34× faster** than `attribution + one-by-one knockouts` (≥45.1 s), and **1.64× faster** than `attribution + heavily batched knockouts` on short prompts in a 1B model (2.15 s). Crucially, as Figure 9 (right) shows, **LLM knockout cost grows linearly with both prompt length and model size** (and `bs=250` cannot fit in VRAM on 12B–27B models), whereas **GNN inference stays flat at ~2–6 ms** because it depends only on the 1,000-node graph.
 
 ---
 
