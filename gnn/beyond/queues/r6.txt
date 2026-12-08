@@ -1,0 +1,4 @@
+# Round 6: transcoder feature-identity embedding (32-d, unseen / rare ids -> unknown, 10% id dropout), 25-epoch cosine
+r6_dgat_v2_id       --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32
+r6_dirgine_v2_id    --data /root/graphs/k16f.pt --model dirgine --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32
+r6_mlp_v2_id        --data /root/graphs/k16f.pt --model mlp --dim 512 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32

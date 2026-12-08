@@ -1,0 +1,4 @@
+# Round 5: DirGATv2 + v2 features; regularisation / objective (25-epoch cosine)
+r5_dgat_v2_reg      --data /root/graphs/k16.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --dropout 0.1 --wd 0.05 --ema 0.999
+r5_dgat_v2_pearson  --data /root/graphs/k16.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --w-pearson 0.5
+r5_dgat_v2_aux      --data /root/graphs/k16.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --w-aux 0.3

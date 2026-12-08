@@ -1,0 +1,6 @@
+/usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+{'train': 3326, 'val': 712, 'test': 714, 'test_ood': 500}
+{"epoch": 0, "sec": 152.7739, "reg": 1.2589, "ranknet": 0.7272, "loss": 0.7803, "train_spearman": 0.5626, "train_p@10": 0.382, "train_p@50": 0.4619, "val_spearman": 0.5596, "val_p@10": 0.381, "val_p@50": 0.461}
+{"epoch": 1, "sec": 156.3337, "reg": 1.0093, "ranknet": 0.6402, "loss": 0.6771, "train_spearman": 0.605, "train_p@10": 0.4113, "train_p@50": 0.4915, "val_spearman": 0.6014, "val_p@10": 0.4052, "val_p@50": 0.489}
+Terminated

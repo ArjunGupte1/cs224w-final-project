@@ -1,0 +1,6 @@
+{
+ "DirGINE 256x4 (ref)": ["f_dirgine_base_s0", "f_dirgine_base_s1", "f_dirgine_base_s2"],
+ "DirGATv2 + v2 feats + reg": ["r5_dgat_v2_reg", "f_dgat_v2_reg_s1", "f_dgat_v2_reg_s2"],
+ "Node MLP 512 + feature-ID": ["r7_mlp_v2_id_drop40", "f_mlp_v2_id_s1", "f_mlp_v2_id_s2"],
+ "DirGATv2 + v2 + feature-ID + Pearson": ["r7_dgat_v2_id64_pr", "f_dgat_v2_id64_pr_s1", "f_dgat_v2_id64_pr_s2"]
+}

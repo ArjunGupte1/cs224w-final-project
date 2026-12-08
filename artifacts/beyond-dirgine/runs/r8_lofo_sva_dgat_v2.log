@@ -1,0 +1,29 @@
+/usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+{'train': 2276, 'val': 487, 'test': 714, 'test_ood': 500}
+{"epoch": 0, "sec": 95.1777, "reg": 1.3633, "ranknet": 0.6334, "loss": 0.7064, "train_spearman": 0.6184, "train_p@10": 0.523, "train_p@50": 0.5119, "val_spearman": 0.6214, "val_p@10": 0.5285, "val_p@50": 0.5148}
+{"epoch": 1, "sec": 96.7213, "reg": 0.9475, "ranknet": 0.5977, "loss": 0.6327, "train_spearman": 0.6324, "train_p@10": 0.5467, "train_p@50": 0.5403, "val_spearman": 0.6347, "val_p@10": 0.5538, "val_p@50": 0.5465}
+{"epoch": 2, "sec": 98.0739, "reg": 0.9311, "ranknet": 0.5842, "loss": 0.6189, "train_spearman": 0.64, "train_p@10": 0.5887, "train_p@50": 0.5633, "val_spearman": 0.6409, "val_p@10": 0.5752, "val_p@50": 0.5647}
+{"epoch": 3, "sec": 97.6998, "reg": 0.9157, "ranknet": 0.5752, "loss": 0.6093, "train_spearman": 0.6511, "train_p@10": 0.5583, "train_p@50": 0.5629, "val_spearman": 0.6498, "val_p@10": 0.5503, "val_p@50": 0.5602}
+{"epoch": 4, "sec": 96.9842, "reg": 0.9114, "ranknet": 0.5693, "loss": 0.6036, "train_spearman": 0.6567, "train_p@10": 0.616, "train_p@50": 0.5939, "val_spearman": 0.6549, "val_p@10": 0.6051, "val_p@50": 0.5881}
+{"epoch": 5, "sec": 97.6926, "reg": 0.8988, "ranknet": 0.5634, "loss": 0.5969, "train_spearman": 0.6648, "train_p@10": 0.6043, "train_p@50": 0.6003, "val_spearman": 0.6611, "val_p@10": 0.5943, "val_p@50": 0.5903}
+{"epoch": 6, "sec": 94.4944, "reg": 0.8978, "ranknet": 0.5592, "loss": 0.593, "train_spearman": 0.6674, "train_p@10": 0.621, "train_p@50": 0.6104, "val_spearman": 0.6625, "val_p@10": 0.6053, "val_p@50": 0.5981}
+{"epoch": 7, "sec": 70.6958, "reg": 0.8875, "ranknet": 0.5545, "loss": 0.5878, "train_spearman": 0.67, "train_p@10": 0.6227, "train_p@50": 0.6121, "val_spearman": 0.664, "val_p@10": 0.5996, "val_p@50": 0.5961}
+{"epoch": 8, "sec": 68.4113, "reg": 0.8796, "ranknet": 0.5503, "loss": 0.5832, "train_spearman": 0.6766, "train_p@10": 0.6233, "train_p@50": 0.6237, "val_spearman": 0.6688, "val_p@10": 0.6086, "val_p@50": 0.604}
+{"epoch": 9, "sec": 67.8851, "reg": 0.8742, "ranknet": 0.5461, "loss": 0.5789, "train_spearman": 0.678, "train_p@10": 0.6323, "train_p@50": 0.6343, "val_spearman": 0.6687, "val_p@10": 0.6136, "val_p@50": 0.6113}
+{"epoch": 10, "sec": 87.8308, "reg": 0.8652, "ranknet": 0.5418, "loss": 0.5741, "train_spearman": 0.6823, "train_p@10": 0.648, "train_p@50": 0.6425, "val_spearman": 0.6704, "val_p@10": 0.6261, "val_p@50": 0.617}
+{"epoch": 11, "sec": 86.2676, "reg": 0.8614, "ranknet": 0.5375, "loss": 0.5699, "train_spearman": 0.6868, "train_p@10": 0.624, "train_p@50": 0.6427, "val_spearman": 0.6739, "val_p@10": 0.6078, "val_p@50": 0.6165}
+{"epoch": 12, "sec": 64.806, "reg": 0.8542, "ranknet": 0.5332, "loss": 0.5653, "train_spearman": 0.6891, "train_p@10": 0.654, "train_p@50": 0.6571, "val_spearman": 0.673, "val_p@10": 0.6248, "val_p@50": 0.6239}
+{"epoch": 13, "sec": 64.7978, "reg": 0.8471, "ranknet": 0.5286, "loss": 0.5605, "train_spearman": 0.6923, "train_p@10": 0.6503, "train_p@50": 0.6607, "val_spearman": 0.675, "val_p@10": 0.6224, "val_p@50": 0.6239}
+{"epoch": 14, "sec": 64.9161, "reg": 0.8387, "ranknet": 0.5237, "loss": 0.5552, "train_spearman": 0.6983, "train_p@10": 0.66, "train_p@50": 0.6629, "val_spearman": 0.6773, "val_p@10": 0.6181, "val_p@50": 0.6208}
+{"epoch": 15, "sec": 79.4844, "reg": 0.8314, "ranknet": 0.5187, "loss": 0.55, "train_spearman": 0.7004, "train_p@10": 0.682, "train_p@50": 0.6787, "val_spearman": 0.6763, "val_p@10": 0.6333, "val_p@50": 0.6278}
+{"epoch": 16, "sec": 81.3038, "reg": 0.8249, "ranknet": 0.5141, "loss": 0.5452, "train_spearman": 0.7055, "train_p@10": 0.688, "train_p@50": 0.6863, "val_spearman": 0.6772, "val_p@10": 0.638, "val_p@50": 0.6299}
+{"epoch": 17, "sec": 82.1951, "reg": 0.8181, "ranknet": 0.5096, "loss": 0.5405, "train_spearman": 0.7086, "train_p@10": 0.6873, "train_p@50": 0.6938, "val_spearman": 0.6778, "val_p@10": 0.631, "val_p@50": 0.6298}
+{"epoch": 18, "sec": 81.6025, "reg": 0.8124, "ranknet": 0.5051, "loss": 0.5358, "train_spearman": 0.7119, "train_p@10": 0.6813, "train_p@50": 0.6963, "val_spearman": 0.6784, "val_p@10": 0.6287, "val_p@50": 0.6305}
+{"epoch": 19, "sec": 80.5848, "reg": 0.8049, "ranknet": 0.5011, "loss": 0.5315, "train_spearman": 0.715, "train_p@10": 0.6873, "train_p@50": 0.7001, "val_spearman": 0.6778, "val_p@10": 0.6316, "val_p@50": 0.6305}
+{"epoch": 20, "sec": 81.6046, "reg": 0.8021, "ranknet": 0.4977, "loss": 0.5281, "train_spearman": 0.7172, "train_p@10": 0.688, "train_p@50": 0.7024, "val_spearman": 0.6775, "val_p@10": 0.6322, "val_p@50": 0.6275}
+{"epoch": 21, "sec": 79.7036, "reg": 0.7967, "ranknet": 0.4949, "loss": 0.5251, "train_spearman": 0.7189, "train_p@10": 0.696, "train_p@50": 0.7045, "val_spearman": 0.6773, "val_p@10": 0.6296, "val_p@50": 0.6276}
+{"epoch": 22, "sec": 64.9747, "reg": 0.794, "ranknet": 0.4934, "loss": 0.5235, "train_spearman": 0.7198, "train_p@10": 0.699, "train_p@50": 0.7067, "val_spearman": 0.677, "val_p@10": 0.6347, "val_p@50": 0.6285}
+{"epoch": 23, "sec": 65.1435, "reg": 0.7914, "ranknet": 0.4917, "loss": 0.5217, "train_spearman": 0.72, "train_p@10": 0.6987, "train_p@50": 0.7075, "val_spearman": 0.6768, "val_p@10": 0.6318, "val_p@50": 0.628}
+{"epoch": 24, "sec": 65.0148, "reg": 0.7897, "ranknet": 0.4913, "loss": 0.5212, "train_spearman": 0.7201, "train_p@10": 0.6987, "train_p@50": 0.7071, "val_spearman": 0.6767, "val_p@10": 0.6318, "val_p@50": 0.628}
+TEST {"spearman": 0.6528, "p@10": 0.5895, "p@20": 0.5948, "p@50": 0.5963, "r2": -0.3461, "n": 714} OOD 0.5771 LAT {'ms_per_prompt_bs1': 12.074, 'ms_per_prompt_bs8': 7.921}

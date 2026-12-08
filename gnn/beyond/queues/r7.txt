@@ -1,0 +1,8 @@
+# Round 7: feature-identity target encoding (train-only, leave-one-graph-out) vs / with embedding; combos (25-epoch cosine)
+# (first attempt OOM'd at load when 9 runs shared the GPU; rerun)
+r7_mlp_v2_te              --data /root/graphs/k16f.pt --model mlp --dim 512 --layers 4 --feats v2 --epochs 25 --patience 6 --id-te
+r7_dgat_v2_te             --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-te
+r7_dgat_v2_id_te_pr_reg   --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32 --id-te --w-pearson 0.5 --dropout 0.1 --wd 0.05 --ema 0.999
+r7_dgat_v2_id64_pr        --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 64 --id-drop 0.2 --w-pearson 0.5
+r7_dgat_v2_id_drop40      --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32 --id-drop 0.4
+r7_mlp_v2_id_drop40       --data /root/graphs/k16f.pt --model mlp --dim 512 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32 --id-drop 0.4

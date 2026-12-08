@@ -1,0 +1,12 @@
+/usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+{'train': 3326, 'val': 712, 'test': 714, 'test_ood': 500}
+{"epoch": 0, "sec": 97.4494, "reg": 1.2719, "ranknet": 0.6929, "listnet": 6.2926, "pearson": 0.4663, "loss": 0.984, "train_spearman": 0.6053, "train_p@10": 0.4463, "train_p@50": 0.4823, "val_spearman": 0.6012, "val_p@10": 0.4545, "val_p@50": 0.4843}
+{"epoch": 1, "sec": 95.8025, "reg": 1.014, "ranknet": 0.6108, "listnet": 6.0184, "pearson": 0.3844, "loss": 0.8433, "train_spearman": 0.6262, "train_p@10": 0.4633, "train_p@50": 0.51, "val_spearman": 0.6219, "val_p@10": 0.468, "val_p@50": 0.509}
+{"epoch": 2, "sec": 102.5038, "reg": 0.9997, "ranknet": 0.6001, "listnet": 5.9783, "pearson": 0.375, "loss": 0.8276, "train_spearman": 0.6302, "train_p@10": 0.509, "train_p@50": 0.5267, "val_spearman": 0.6268, "val_p@10": 0.5117, "val_p@50": 0.5265}
+{"epoch": 3, "sec": 96.5029, "reg": 0.9962, "ranknet": 0.594, "listnet": 5.9616, "pearson": 0.3702, "loss": 0.8193, "train_spearman": 0.6359, "train_p@10": 0.5127, "train_p@50": 0.5347, "val_spearman": 0.6329, "val_p@10": 0.5209, "val_p@50": 0.5347}
+{"epoch": 4, "sec": 94.9908, "reg": 0.9915, "ranknet": 0.5892, "listnet": 5.946, "pearson": 0.3662, "loss": 0.8125, "train_spearman": 0.6357, "train_p@10": 0.514, "train_p@50": 0.5427, "val_spearman": 0.6323, "val_p@10": 0.5247, "val_p@50": 0.541}
+{"epoch": 5, "sec": 104.4994, "reg": 0.9831, "ranknet": 0.5845, "listnet": 5.9315, "pearson": 0.3623, "loss": 0.8055, "train_spearman": 0.6394, "train_p@10": 0.5387, "train_p@50": 0.5497, "val_spearman": 0.6367, "val_p@10": 0.5404, "val_p@50": 0.5486}
+{"epoch": 6, "sec": 139.9306, "reg": 0.9884, "ranknet": 0.5812, "listnet": 5.9252, "pearson": 0.3595, "loss": 0.8016, "train_spearman": 0.6445, "train_p@10": 0.5137, "train_p@50": 0.5579, "val_spearman": 0.6398, "val_p@10": 0.5136, "val_p@50": 0.5584}
+{"epoch": 7, "sec": 139.5809, "reg": 0.9731, "ranknet": 0.5767, "listnet": 5.9046, "pearson": 0.3563, "loss": 0.7945, "train_spearman": 0.6457, "train_p@10": 0.557, "train_p@50": 0.5649, "val_spearman": 0.642, "val_p@10": 0.5574, "val_p@50": 0.5666}
+Terminated

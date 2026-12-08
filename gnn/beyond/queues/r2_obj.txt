@@ -1,0 +1,5 @@
+# Round 2: objective / regularisation / context on the DirGINE 256 x 4 (k = 16 unless noted), seed 0
+r2_dg_pearson   --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --epochs 30 --patience 6 --w-pearson 0.5
+r2_dg_listnet   --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --epochs 30 --patience 6 --w-listnet 0.5
+r2_dg_k32       --data /root/graphs/k32.pt --model dirgine --dim 256 --layers 4 --epochs 30 --patience 6
+r2_dg_reg       --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --epochs 30 --patience 6 --dropout 0.1 --wd 1e-4 --ema 0.999 --dropedge 0.1

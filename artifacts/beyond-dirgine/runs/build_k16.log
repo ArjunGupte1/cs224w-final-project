@@ -1,0 +1,3 @@
+/usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+saved 5252 graphs to /root/graphs/k16.pt {'train': 3326, 'val': 712, 'test': 714, 'test_ood': 500} mean edges 15617.227913175933

@@ -1,0 +1,9 @@
+/usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+DirGINE 32x4 11145 gpu median 2.18 ms cpu median 6.3 ms
+DirGINE 256x4 605193 gpu median 2.48 ms cpu median 59.8 ms
+DirGINE 512x4 2390025 gpu median 3.52 ms cpu median 130.1 ms
+Node MLP 512 + ID 5013665 gpu median 0.97 ms cpu median 15.1 ms
+DirGATv2 + v2 (reg) 1678341 gpu median 6.79 ms cpu median 191.5 ms
+DirGATv2 + v2 + ID 6917445 gpu median 6.96 ms cpu median 197.2 ms
+GraphGPS + v2 + ID 7971145 gpu median 7.28 ms cpu median 103.7 ms

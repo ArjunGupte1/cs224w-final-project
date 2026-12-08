@@ -1,0 +1,3 @@
+# Round 3 (started while round 1 runs; shorter 25-epoch cosine budget because of GPU time)
+r3_gps          --data /root/graphs/k16.pt --model gps --dim 256 --layers 4 --epochs 25 --patience 6
+r3_dirgine_v2   --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6

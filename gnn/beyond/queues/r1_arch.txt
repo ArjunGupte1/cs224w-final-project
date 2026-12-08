@@ -1,0 +1,9 @@
+# Round 1: architectures at 256 x 4, k = 16, reference features and objective (lam 0.9), seed 0
+r1_dirgine      --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --epochs 40 --patience 8
+r1_mlp512       --data /root/graphs/k16.pt --model mlp --dim 512 --layers 4 --epochs 40 --patience 8
+r1_dirgat       --data /root/graphs/k16.pt --model dirgat --dim 256 --layers 4 --epochs 40 --patience 8
+r1_dirtrans     --data /root/graphs/k16.pt --model dirtrans --dim 256 --layers 4 --epochs 40 --patience 8
+r1_dirpna       --data /root/graphs/k16.pt --model dirpna --dim 256 --layers 4 --epochs 40 --patience 8
+r1_gps          --data /root/graphs/k16.pt --model gps --dim 256 --layers 4 --epochs 40 --patience 8
+r1_gps_pna      --data /root/graphs/k16.pt --model gps_pna --dim 256 --layers 4 --epochs 40 --patience 8
+r1_dirgine_v2   --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --feats v2 --epochs 40 --patience 8

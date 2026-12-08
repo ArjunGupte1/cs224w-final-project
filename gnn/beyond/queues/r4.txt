@@ -1,0 +1,3 @@
+# Round 4: directed attention + v2 features (25-epoch cosine)
+r4_dirgat_v2    --data /root/graphs/k16.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6
+r4_dirtrans_v2  --data /root/graphs/k16.pt --model dirtrans --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6

@@ -1,0 +1,5 @@
+# Round 8: leave-one-family-out (family removed from train + val; test unchanged): does feature identity transfer?
+r8_lofo_facts_dgat_v2      --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --split lofo:facts
+r8_lofo_facts_dgat_v2_id   --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --split lofo:facts --id-emb 32 --id-drop 0.4
+r8_lofo_sva_dgat_v2        --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --split lofo:sva
+r8_lofo_sva_dgat_v2_id     --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --split lofo:sva --id-emb 32 --id-drop 0.4

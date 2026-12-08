@@ -1,0 +1,13 @@
+# Round 9: multi-seed finals (25-epoch cosine, patience 6). Seed 0 of F2/F3/F4 are the identical-config runs
+# r5_dgat_v2_reg, r7_mlp_v2_id_drop40, r7_dgat_v2_id64_pr (same data tensors, same args).
+f_dirgine_base_s0   --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --epochs 25 --patience 6 --seed 0
+f_dirgine_base_s1   --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --epochs 25 --patience 6 --seed 1
+f_dirgine_base_s2   --data /root/graphs/k16.pt --model dirgine --dim 256 --layers 4 --epochs 25 --patience 6 --seed 2
+f_dgat_v2_id64_pr_s1  --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 64 --id-drop 0.2 --w-pearson 0.5 --seed 1
+f_dgat_v2_id64_pr_s2  --data /root/graphs/k16f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 64 --id-drop 0.2 --w-pearson 0.5 --seed 2
+f_mlp_v2_id_s1      --data /root/graphs/k16f.pt --model mlp --dim 512 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32 --id-drop 0.4 --seed 1
+f_mlp_v2_id_s2      --data /root/graphs/k16f.pt --model mlp --dim 512 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 32 --id-drop 0.4 --seed 2
+f_dgat_v2_reg_s1    --data /root/graphs/k16.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --dropout 0.1 --wd 0.05 --ema 0.999 --seed 1
+f_dgat_v2_reg_s2    --data /root/graphs/k16.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --dropout 0.1 --wd 0.05 --ema 0.999 --seed 2
+r9_gps_v2_id64_pr   --data /root/graphs/k16f.pt --model gps --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 64 --id-drop 0.2 --w-pearson 0.5
+r9_k32_dgat_v2_id64_pr --data /root/graphs/k32f.pt --model dirgat --dim 256 --layers 4 --feats v2 --epochs 25 --patience 6 --id-emb 64 --id-drop 0.2 --w-pearson 0.5
