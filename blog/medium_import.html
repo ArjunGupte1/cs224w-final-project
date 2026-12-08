@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learning to Prune Language Model Circuits with Graph Neural Networks</title>
+<meta name="author" content="Arjun Gupte, Mridul Agarwal, Sarthak Mangla">
+<style>
+  body { font-family: Georgia, serif; max-width: 740px; margin: 40px auto; padding: 0 20px; line-height: 1.65; color: #242424; }
+  h1, h2, h3 { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #191919; }
+  figure { margin: 28px 0; text-align: center; }
+  figure img { max-width: 100%; height: auto; }
+  figcaption { font-size: 0.9em; color: #6b6b6b; margin-top: 8px; }
+  blockquote { border-left: 3px solid #248788; margin: 20px 0; padding: 4px 16px; color: #3a4a5a; background: #f7fafb; }
+  pre { background: #f4f6f8; padding: 14px; overflow-x: auto; border-radius: 4px; font-size: 0.85em; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<article>
+<h1>Learning to Prune Language Model Circuits with Graph Neural Networks</h1>
+<p><em>By Arjun Gupte, Mridul Agarwal, and Sarthak Mangla as part of the Stanford CS224W course project.</em></p>
+<blockquote><p><strong>Dataset (public):</strong> <a href="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts">mridulag/gemma3-1b-attribution-knockouts</a> (5,252 attribution graphs, 4.7M+ FP32 knockout labels) <strong>Code:</strong> <a href="https://github.com/ArjunGupte1/cs224w-final-project">ArjunGupte1/cs224w-final-project</a> <strong>Reproducible Google Colab:</strong> <a href="https://colab.research.google.com/gist/mridulagarwal03/d5712d04bd83f152504724c67668510d/cs224w_gnn_attribution_pruning.ipynb">Open in Google Colab</a></p></blockquote>
+<hr>
+<h2>1. The Bottleneck in Opening the Black Box</h2>
+<p>Suppose you hand a language model like <strong>Gemma-3-1B</strong> the prompt:</p>
+<blockquote><p><em>&quot;When John and Mary went to the store, John gave a drink to ___&quot;</em></p></blockquote>
+<p>The model confidently predicts <strong>&quot;Mary&quot;</strong> over <strong>&quot;John&quot;</strong>. Mechanistic interpretability asks a concrete question: <strong>which small subset of internal features inside the model actually caused that decision?</strong></p>
+<p>Recent circuit-tracing tools [1, 2] replace each MLP block with a sparse <strong>transcoder</strong> whose features correspond to human-readable concepts (like <em>&quot;duplicate name&quot;</em> or <em>&quot;plural subject&quot;</em>), and trace an <strong>attribution graph</strong> for the prompt. Each node is an active feature at a specific <code>(layer, token position)</code>, and each directed edge estimates how strongly one feature drives another, all the way to the output logits.</p>
+<blockquote><p><strong>Primer — How are transcoder features assigned human-readable concepts?</strong> Transcoders are trained completely <strong>unsupervised</strong>: no human hands them concept labels during training. Each transcoder replaces an MLP block with a much wider sparse layer (e.g., 16,384 features) trained only to reconstruct the MLP&#x27;s output while keeping almost all features at zero via a learned <strong>JumpReLU activation threshold</strong>. Because so few features can fire on any token, each feature is pushed to specialize in one cleaner pattern rather than mixing unrelated concepts like raw neurons do.</p><p><strong>Concept labels are assigned after training</strong> in two ways: 1. <strong>Top-activating examples:</strong> run the trained transcoder over millions of tokens of text and collect the snippets where feature i fires most strongly (e.g., if it fires almost exclusively on the second appearance of a person&#x27;s name in a sentence, we label it <em>&quot;duplicate name&quot;</em>). 2. <strong>Output token effects (logit lens):</strong> project the feature&#x27;s decoder vector W_dec[i] through the unembedding matrix to see which words it directly boosts or suppresses.</p><p>Researchers read these examples directly in an interactive viewer or pass them to an automated LLM explainer (<em>auto-interp</em>) to generate short one-line descriptions.</p></blockquote>
+<blockquote><p><strong>Primer — How are the directed edge weights in an attribution graph calculated?</strong> To assign a weight A[t, s] to the directed edge from an earlier source feature s at <code>(layer l, pos p)</code> to a later target feature t at <code>(layer l&#x27;, pos p&#x27;)</code>, <code>circuit-tracer</code> builds a <strong>locally linearized replacement model</strong> around the prompt: 1. Replace each MLP with its transcoder plus a fixed reconstruction-error term so the model&#x27;s exact clean output is preserved. 2. <strong>Freeze every nonlinearity</strong> at its clean-pass value: attention patterns (who attends to whom), LayerNorm scales, and MLP gates.</p><p>Once those are frozen, everything flowing between layer l and layer l&#x27; through the residual stream and attention value/output projections is a <strong>pure linear map</strong> J_{(l,p)→(l&#x27;,p&#x27;)}. Feature s writes a_s · W_dec[s] into the residual stream, and target feature t reads along its encoder vector W_enc[t]. The directed edge weight is therefore exact in this frozen model:</p><p>A[t, s] = a_s · (W_dec[s]ᵀ · J_{(l,p)→(l&#x27;,p&#x27;)} · W_enc[t])</p><p>For the final <strong>output node</strong> (our logit gap m(x) = z_a − z_f), the reading vector is simply the unembedding difference W_U[a] − W_U[f]. In practice, <code>circuit-tracer</code> injects W_enc[t] as a gradient at target t and runs <strong>one backward pass</strong> through the frozen graph to read off A[t, s] for every upstream source s simultaneously.</p></blockquote>
+<p>Even for a 15-word sentence, however, an attribution graph contains <strong>1,000+ active feature nodes</strong> and tens of thousands of edges. To get a compact, interpretable <strong>circuit</strong>, researchers must prune the graph down to the ~10–100 nodes that truly drive the answer.</p>
+<p>Standard pruning ranks nodes using <strong>linear attribution scores</strong> (such as <code>circuit-tracer</code>&#x27;s multi-hop <em>influence</em> score [1]), which hold attention patterns and layer norms fixed. That approximation is fast, but it misses a core reality of neural networks: <strong>features have nonlinear activation thresholds, backups, and cancellations</strong> [3].</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/fig1_concept_pipeline.png" alt="Why linear attribution misranks nodes and our GNN pipeline"><figcaption>Figure 1. (a) Because feature B activates only above threshold 1.0, linear attribution ranks parent A₁ three times above A₂, even though knocking out either parent alone drops B&#x27;s input below 1.0 and switches it off. (b) Our pipeline: we pay the cost of real knockouts once to build a training dataset, then train a Directed GNN that scores all 1,000 nodes of any new prompt in milliseconds.</figcaption></figure>
+<blockquote><p><strong>Primer — What does &quot;causally responsible&quot; mean, and what is a knockout?</strong> A feature firing during a prompt only proves <strong>correlation</strong>, not causation. For example, on <em>&quot;The capital of France is ___&quot;</em>, a <em>&quot;French cuisine&quot;</em> feature might light up simply because <code>&quot;France&quot;</code> appeared in the prompt, even if it has nothing to do with predicting <code>&quot;Paris&quot;</code>. A <strong>knockout (zero ablation)</strong> is the causal test: reach into the running model, subtract that feature&#x27;s output (<code>activation × decoder vector</code>) from the residual stream at its layer and token, let all later layers run normally, and check if the answer changes. If the answer barely moves, the feature was a bystander; if it collapses, the feature was causally responsible.</p></blockquote>
+<p>To know a feature&#x27;s <strong>true causal importance</strong>, you have to perform a <strong>knockout</strong> (zero ablation): reach into the running model, switch off that feature&#x27;s output, let the rest of the network recompute normally, and measure how much the answer shifts. Knockouts give ground truth, but testing all 1,000 nodes one by one takes <strong>1,000 forward passes per prompt</strong> (about <strong>44 seconds per prompt</strong> on a V100 GPU).</p>
+<p><strong>Our key idea:</strong> A feature&#x27;s true knockout effect depends directly on its <strong>graph neighborhood</strong>: the incoming edges pushing it past its threshold, the downstream paths carrying its signal to the output, and the competing or backup edges around it. That makes predicting knockout importance from an attribution graph a natural <strong>node-level graph machine learning problem</strong>.</p>
+<p>Train a Graph Neural Network (GNN) <strong>once</strong> on attribution graphs labeled with measured knockouts. At test time, one GNN forward pass replaces 1,000 costly LLM knockouts, running <strong>7,650× to 21,700× faster</strong> on the same GPU.</p>
+<p><strong>Headline results at a glance:</strong></p>
+<ul><li><strong>Dataset:</strong> We built and publicly released <strong>5,252 FP32 attribution graphs</strong> from Gemma-3-1B + Gemma Scope 2 transcoders, with <strong>4.74 million</strong> single-feature knockout labels across five task families plus an out-of-distribution FineWeb test set.</li><li><strong>Ranking accuracy:</strong> Our best scaled Directed GINE (<code>512 × 4</code>) achieves <strong>0.677 Spearman</strong> and <strong>62.3% Precision@10</strong>, up from <strong>0.549 Spearman</strong> and <strong>36.0% Precision@10</strong> for <code>circuit-tracer</code> influence (winning on <strong>99.4%</strong> of test prompts).</li><li><strong>Real joint circuit pruning:</strong> When we actually keep only the GNN&#x27;s top-k nodes and zero-ablate the rest <em>together</em> in Gemma-3-1B, our GNN beats every baseline in overall faithfulness AUC (<strong>0.883</strong> vs. <strong>0.865</strong> for influence, closing <strong>67%</strong> of the gap to the single-node oracle <strong>0.892</strong>) and preserves the right answer on <strong>98.9%</strong> of prompts using just 5% of the graph (k = 50).</li><li><strong>Speed:</strong> Scoring all 1,000 nodes drops from <strong>43.8 s</strong> (sequential knockouts) or <strong>1.64 s</strong> (batched-250 knockouts) to <strong>2.0–5.7 ms</strong> on the same V100 GPU.</li></ul>
+<hr>
+<h2>2. Building a Public, High-Precision Knockout Dataset</h2>
+<p>Before training a GNN, we needed ground-truth knockout labels at scale on a real language model. Prior graph-learning work on circuits [4] evaluated on small synthetic compiled transformers where ground-truth circuits are known by construction; no public knockout-labeled attribution-graph dataset existed for a real LLM.</p>
+<h3>Model, Prompts, and Counterfactual Foils</h3>
+<p>We use <strong>Gemma-3-1B</strong> (<code>google/gemma-3-1b-pt</code>) paired with <strong>Gemma Scope 2</strong> per-layer transcoders (<code>width_16k_l0_small_affine</code>, 16,384 features per layer across all 26 layers) via <code>circuit-tracer</code>&#x27;s <code>nnsight</code> backend [2].</p>
+<blockquote><p><strong>Primer — Why measure a &quot;logit gap&quot; with a counterfactual foil instead of raw probability?</strong> Raw probabilities can hide competing effects because softmax squashes everything into <code>[0, 1]</code>. Measuring <code>logit(correct) - logit(foil)</code> directly tracks why the model chose <code>&quot;Mary&quot;</code> over <code>&quot;John&quot;</code> (or <code>&quot;is&quot;</code> over <code>&quot;are&quot;</code>). Pairing each prompt with a minimally edited <strong>counterfactual prompt</strong> (e.g., <em>&quot;The manager that the guards praised&quot;</em> → <code>&quot;is&quot;</code> vs. <em>&quot;The managers that the guards praised&quot;</em> → <code>&quot;are&quot;</code>) isolates the exact decision of interest rather than generic formatting features like <em>&quot;a noun comes next&quot;</em>.</p></blockquote>
+<p>For each prompt x, we define the model&#x27;s preference as the <strong>logit gap</strong> between the correct next token a and a <strong>counterfactual foil</strong> f, which is the correct answer to a minimally changed <em>counterfactual prompt</em> (following the MIB benchmark [5]):</p>
+<p style="text-align:center;font-family:Georgia,serif;font-size:1.05em;"><strong>m(x) = z_a(x) − z_f(x)</strong></p>
+<p>For factual and antonym prompts, picking a random wrong answer yields huge margins (~15 logits) where almost no single feature makes a dent. Instead, we pick the <strong>confusable foil</strong>: the wrong answer of the same relation that the clean model ranks highest (for example, <em>Riga</em> vs. <em>Vilnius</em>, not <em>Riga</em> vs. <em>Tokyo</em>). Every prompt passes three strict filters: (i) answer and foil are distinct single tokens, (ii) clean margin m(x) ≥ 1.0, and (iii) the model flips to prefer the foil by ≥ 1.0 logit on the counterfactual prompt.</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/table1_dataset.png" alt="Table 1. Public Gemma-3-1B FP32 knockout dataset across five task families plus FineWeb out-of-distribution test prompts."><figcaption>Table 1. Public Gemma-3-1B FP32 knockout dataset across five task families plus FineWeb out-of-distribution test prompts.</figcaption></figure>
+<p>We split the five task families <strong>70 / 15 / 15 by prompt</strong> (3,326 train, 712 validation, 714 test), keeping all ~1,000 nodes of any graph in the same split. The 500 <strong>FineWeb</strong> graphs are never seen during training and serve as an out-of-distribution test on natural web text.</p>
+<h3>Measuring Knockout Labels in Strict Float32</h3>
+<p>For each of the 1,000 highest-influence feature nodes v = (layer l, position p, feature i) with clean activation a_v, we knock it out by subtracting a_v · W_dec[l, i] from the MLP output at (l, p) in the real model, letting all downstream layers and attention recompute normally, and measuring:</p>
+<p style="text-align:center;font-family:Georgia,serif;font-size:1.05em;"><strong>Δ_v = [ m(x) − m_{−v}(x) ] / m(x)</strong></p>
+<blockquote><p><strong>Primer — Quick refresher: FP32 vs. BF16 precision</strong> Modern LLMs are often run in <strong>BF16</strong> (16-bit brain floating point) to save memory, which keeps only ~2–3 decimal digits of precision. When a logit is around <code>15.0</code>, the smallest representable step in BF16 is <code>0.125</code>. Since most single-feature knockouts shift a logit by <code>0.005–0.05</code>, BF16 rounds them all to <code>0</code> or <code>0.125</code> — destroying the ranking signal. <strong>FP32</strong> (32-bit float) gives ~7 decimal digits of precision, resolving shifts down to <code>1e-5</code>.</p></blockquote>
+<p><strong>Why FP32 precision is non-negotiable:</strong> Most single-feature effects are only a few hundredths of a logit. In <code>bfloat16</code>, those small shifts quantize onto coarse steps (such as multiples of 0.125 logits) or collapse to zero. We run the entire model, transcoders, and knockouts in strict <strong>FP32</strong> (TF32 disabled). Across our dataset:</p>
+<ul><li><strong>995 of 1,000</strong> nodes per graph have distinct effect values (zero quantization collapse).</li><li>On <strong>470 prompts rerun in FP64</strong>, FP32 vs. FP64 rank correlation is <strong>≥ 0.99999</strong>, with median difference 1.1 × 10⁻⁵ logits against a median effect of 0.017 logits.</li><li>On <strong>191 prompts cross-checked against <code>circuit-tracer</code>&#x27;s own <code>feature_intervention</code></strong>, our batched knockouts agree to within 2.6 × 10⁻⁵ of the margin.</li></ul>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/label_distribution.png" alt="Distribution of knockout labels across 4.7M nodes"><figcaption>Figure 2. Distribution of the 4.74 million knockout labels across the five task families. Left: log-compressed training target t = log(1 + 100|Δ|). Middle: |Δ| on a log scale by family (51% of effects are positive, 49% negative). Right: heavy tail — ~80% of nodes move the gap by less than 1%, while ~8 nodes per graph exceed 10%.</figcaption></figure>
+<p>Figure 2 reveals two crucial properties of the task:</p>
+<ol><li><strong>Extreme heavy tail:</strong> 80% of nodes change the logit gap by less than 1%, while ~0.8% (~8 nodes per graph) move it by over 10%, and a rare few exceed 100% (flipping the answer alone). That makes circuit pruning a <strong>needle-in-a-haystack ranking problem</strong>, and explains why we compress our regression target to t_v = log(1 + 100 |Δ_v|).</li><li><strong>Linear attribution leaves huge room for improvement:</strong> Across the five families, <code>circuit-tracer</code> influence achieves only <strong>0.49–0.62 Spearman</strong> with true knockouts and <strong>36% Precision@10</strong>.</li></ol>
+<hr>
+<h2>3. Turning Attribution Graphs into PyTorch Geometric <code>Data</code></h2>
+<p>If you are new to Graph ML, <strong>PyTorch Geometric (PyG)</strong> [6] represents each graph as a <code>Data</code> object holding three core tensors:</p>
+<ul><li><code>x</code> of shape <code>(num_nodes, num_node_features)</code>: one feature vector per node.</li><li><code>edge_index</code> of shape <code>(2, num_edges)</code>: pairs <code>[source_node, target_node]</code> defining directed edges.</li><li><code>edge_attr</code> of shape <code>(num_edges, num_edge_features)</code>: attributes attached to each edge.</li></ul>
+<p>Every prompt&#x27;s attribution graph is a <strong>different DAG</strong> (~1,200–1,600 nodes: 1,000 feature nodes, error nodes, input-token nodes, and 1 output logit-gap node). We retain each node&#x27;s <strong>16 strongest incoming edges</strong> (~15,600 edges per graph).</p>
+<p><strong>Strict leakage discipline:</strong> Every input feature comes exclusively from the attribution graph, never from knockouts. We design <strong>17 node features</strong> (4 one-hot node-type indicators, normalized layer, normalized token position, <code>is_last_position</code>, log activation, signed direct effect + rank, log influence + rank, in/out degrees, and incoming/outgoing edge weight sums) and <strong>2 edge features</strong> (signed log-compressed attribution weight, and its signed share of the target node&#x27;s total incoming weight). We deliberately omit transcoder feature IDs and token IDs so the GNN learns <strong>structural rules</strong> rather than memorizing specific features.</p>
+<pre><code>import torch
+from torch_geometric.data import Data
+
+def symlog(x: torch.Tensor) -&gt; torch.Tensor:
+    return torch.sign(x) * torch.log1p(x.abs())
+
+def attribution_graph_to_pyg(d: dict, k: int = 16) -&gt; Data:
+    &quot;&quot;&quot;Convert one saved attribution-graph dict into a PyG Data object.&quot;&quot;&quot;
+    nF, N, T, L = len(d[&quot;effect&quot;]), int(d[&quot;n_nodes&quot;]), int(d[&quot;n_pos&quot;]), int(d[&quot;n_layers&quot;])
+    m = float(d[&quot;m&quot;])
+
+    # 1. Keep the k strongest incoming edges per feature node and the output node
+    rows = d[&quot;edge_rows&quot;].long()                      # target node indices
+    src = d[&quot;edge_src&quot;][:, :k].long()                 # top-k source indices
+    w = d[&quot;edge_w&quot;][:, :k].float()                    # signed attribution weights
+    dst = rows[:, None].expand_as(src)
+    keep = w != 0
+    src, dst, w = src[keep], dst[keep], w[keep]
+
+    # Edge features: [symlog(weight), signed share of target&#x27;s total |input|]
+    in_abs = torch.zeros(N)
+    in_abs[rows] = d[&quot;in_abs_sum&quot;].float()
+    share = w / in_abs[dst].clamp_min(1e-12)
+    edge_attr = torch.stack([symlog(w), share], dim=1)
+
+    # 2. Build 17 structural + attribution node features (abbreviated for clarity)
+    x = build_node_features(d, src, dst, w, in_abs, m)  # shape: (N, 17)
+
+    # 3. Labels live only on the nF feature nodes (error/token/output stay as context)
+    delta = torch.zeros(N)
+    delta[:nF] = d[&quot;delta&quot;].float()
+    label_mask = torch.zeros(N, dtype=torch.bool)
+    label_mask[:nF] = True
+
+    return Data(
+        x=x,
+        edge_index=torch.stack([src, dst], dim=0),    # directed: src -&gt; dst
+        edge_attr=edge_attr,
+        delta=delta,
+        target=torch.log1p(100.0 * delta.abs()),      # log-compressed % of gap
+        label_mask=label_mask,
+        num_nodes=N,
+    )</code></pre>
+<p>Notice how error nodes, token nodes, and the output node remain in the graph (<code>label_mask = False</code>): they never enter the loss, but they pass crucial context messages to the feature nodes.</p>
+<hr>
+<h2>4. Model Design: Directed, Edge-Aware GINE</h2>
+<h3>Why Standard Message Passing Is Not Enough</h3>
+<blockquote><p><strong>Primer — New to Graph Neural Networks? Click for a 30-second intuition on Message Passing</strong> Think of a <strong>Graph Neural Network (GNN)</strong> as a structured game of telephone played over a graph. Every node starts with a feature vector describing itself (layer, activation, attribution score, degree). In each layer of the GNN, every node: 1. <strong>Collects messages</strong> from its direct neighbors along connected edges (incorporating each edge&#x27;s signed weight). 2. <strong>Aggregates</strong> those messages (for example, by summing or averaging them). 3. <strong>Updates</strong> its own vector using a small MLP.</p><p>After <strong>4 layers</strong>, every node&#x27;s vector summarizes information from a 4-hop neighborhood around it — letting it &quot;see&quot; whether a downstream node is near a threshold or whether a parallel path backs it up. Because the same update weights apply to every node, one trained GNN works on brand-new graphs of any size.</p></blockquote>
+<p>In a standard GNN, every node v maintains a hidden vector h_v ∈ ℝᵈ and repeatedly updates it by aggregating messages from its neighbors. Three domain properties of attribution graphs dictated our exact architecture:</p>
+<ol><li><strong>Sum aggregation with edge features (GINE [7, 8]):</strong> Mean-pooling loses track of how many parents feed a node, which matters when deciding if a feature is barely above its threshold. <strong>GIN</strong> [7] uses <em>sum</em> aggregation for maximal expressivity; <strong>GINE</strong> [8] injects each edge&#x27;s signed weight vector e_uv into the message via φ(h_u, e_uv) = ReLU(h_u + W·e_uv).</li><li><strong>Separate upstream and downstream directions (Dir-GNN [9]):</strong> An attribution graph is a <strong>directed</strong> DAG. Incoming edges (u → v) tell node v what pushes it over its threshold; outgoing edges (v → w) tell node v whether its signal reaches the output or gets cancelled downstream. Ignoring direction blurs cause and effect, while aggregating only incoming edges blinds every feature to the output.</li><li><strong>Residual connections + LayerNorm:</strong> Stacking 4 message-passing layers lets each node integrate context up to 4 hops away in both directions without over-smoothing.</li></ol>
+<p>In each layer of our <strong>Directed GINE (<code>DirGINE</code>)</strong>, every node updates as:</p>
+<p style="text-align:center;font-family:Georgia,serif;font-size:1.05em;"><strong>h_v^(l+1) = LayerNorm( h_v^(l) + MLP( (1 + ε)·h_v^(l) + α · Σ_{u→v} ReLU(h_u^(l) + W_in·e_uv) + (1 − α) · Σ_{v→w} ReLU(h_w^(l) + W_out·e_vw) ) )</strong></p>
+<p>where α = sigmoid(mix) ∈ (0, 1) is a learnable per-layer balance between upstream and downstream messages. After 4 layers, a single linear head outputs one importance score s_v = wᵀ h_v^(4) per node.</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/fig3_dirgine_architecture.png" alt="Inside one Directed GINE layer"><figcaption>Figure 3. One Directed GINE layer. Node v combines its own representation with two separately parameterized edge-conditioned sums: upstream parents (u → v, weight α) and downstream children (v → w, weight 1 − α), followed by an MLP update, residual skip connection, and LayerNorm.</figcaption></figure>
+<p>Here is the exact PyTorch / PyG implementation from <code>gnn/model.py</code>, paired with our <strong>Node MLP</strong> control baseline (identical encoder, depth, residual blocks, and parameter budget, but zero message passing) so any gap isolates what the graph edges contribute:</p>
+<pre><code>import torch
+from torch import nn
+
+def mlp_block(dim: int) -&gt; nn.Sequential:
+    return nn.Sequential(nn.Linear(dim, dim), nn.ReLU(), nn.Linear(dim, dim))
+
+class DirGINELayer(nn.Module):
+    &quot;&quot;&quot;Directed, edge-aware GINE layer (Rossi et al., 2023).&quot;&quot;&quot;
+    def __init__(self, dim: int, edge_dim: int):
+        super().__init__()
+        self.edge_in = nn.Linear(edge_dim, dim)    # projects incoming edge features
+        self.edge_out = nn.Linear(edge_dim, dim)   # projects outgoing edge features
+        self.update = mlp_block(dim)
+        self.norm = nn.LayerNorm(dim)
+        self.eps = nn.Parameter(torch.zeros(1))
+        self.mix = nn.Parameter(torch.zeros(1))    # alpha = sigmoid(mix), starts at 0.5
+
+    def forward(self, h: torch.Tensor, edge_index: torch.Tensor, edge_attr: torch.Tensor):
+        src, dst = edge_index
+        # Upstream messages (u -&gt; v): arrive at v = dst
+        msg_in = torch.relu(h[src] + self.edge_in(edge_attr))
+        agg_in = torch.zeros_like(h).index_add_(0, dst, msg_in)
+
+        # Downstream messages (v -&gt; w): arrive back at v = src
+        msg_out = torch.relu(h[dst] + self.edge_out(edge_attr))
+        agg_out = torch.zeros_like(h).index_add_(0, src, msg_out)
+
+        alpha = torch.sigmoid(self.mix)
+        combined = (1.0 + self.eps) * h + alpha * agg_in + (1.0 - alpha) * agg_out
+        return self.norm(h + self.update(combined))
+
+class AttributionScorer(nn.Module):
+    &quot;&quot;&quot;Encoder -&gt; 4 x (DirGINELayer | NodeLayer) -&gt; Linear head.&quot;&quot;&quot;
+    def __init__(self, in_dim: int, edge_dim: int, dim: int = 256, layers: int = 4, use_graph: bool = True):
+        super().__init__()
+        self.encode = nn.Sequential(nn.Linear(in_dim, dim), nn.ReLU(), nn.Linear(dim, dim))
+        self.layers = nn.ModuleList(
+            DirGINELayer(dim, edge_dim) if use_graph else NoGraphLayer(dim)
+            for _ in range(layers)
+        )
+        self.head = nn.Linear(dim, 1)
+
+    def forward(self, x, edge_index, edge_attr):
+        h = self.encode(x)
+        for layer in self.layers:
+            h = layer(h, edge_index, edge_attr)
+        return self.head(h).squeeze(-1)</code></pre>
+<h3>Training Objective: Mixing Regression and Pairwise Ranking</h3>
+<p>Should the GNN predict the exact knockout size (regression) or just rank nodes in the right order (ranking)? Pure regression is dominated by the 80% of near-zero nodes; pure ranking ignores score calibration. We combine both in a normalized loss controlled by λ ∈ [0, 1]:</p>
+<p style="text-align:center;font-family:Georgia,serif;font-size:1.05em;"><strong>L = (1 − λ) · MSE(s, t) / Var(t)  +  λ · RankNet(s, t) / log(2)</strong></p>
+<p>Dividing by each term&#x27;s constant-predictor value ensures both terms start near <code>1.0</code>. PyG&#x27;s <code>DataLoader</code> automatically packs multiple graphs of different sizes into one disjoint batch graph (tracking graph boundaries with <code>batch.ptr</code>), making same-graph pairwise sampling completely vectorized:</p>
+<pre><code>import numpy as np
+import torch
+import torch.nn.functional as F
+from torch_geometric.loader import DataLoader
+
+def ranknet_loss(scores, targets, batch, n_pairs: int = 4096):
+    &quot;&quot;&quot;Weighted pairwise logistic loss on random same-graph feature-node pairs.&quot;&quot;&quot;
+    nf = torch.zeros(batch.num_graphs, dtype=torch.long, device=scores.device)
+    nf.index_add_(0, batch.batch, batch.label_mask.long())
+    start = batch.ptr[:-1]                                # feature nodes occupy [start, start + nf)
+    g = torch.arange(batch.num_graphs, device=scores.device).repeat_interleave(n_pairs)
+    i = start[g] + (torch.rand(len(g), device=scores.device) * nf[g]).long()
+    j = start[g] + (torch.rand(len(g), device=scores.device) * nf[g]).long()
+    diff = targets[i] - targets[j]
+    w = diff.abs()                                        # down-weight tiny near-ties
+    return (F.softplus(-(scores[i] - scores[j]) * torch.sign(diff)) * w).sum() / w.sum().clamp_min(1e-12)
+
+# Training step inside epoch loop over PyG DataLoader
+for batch in DataLoader(train_graphs, batch_size=8, shuffle=True):
+    x_norm = (batch.x - x_mean) / x_std
+    scores = model(x_norm, batch.edge_index, batch.edge_attr)
+    mk = batch.label_mask
+    l_reg = F.mse_loss(scores[mk], batch.target[mk]) / target_var
+    l_rank = ranknet_loss(scores, batch.target, batch) / np.log(2)
+    loss = (1.0 - lam) * l_reg + lam * l_rank
+    optimizer.zero_grad(); loss.backward(); optimizer.step()</code></pre>
+<hr>
+<h2>5. Experiments, Ablations, and Insights</h2>
+<p>We evaluate every model per test graph on its 1,000 feature nodes, then average across the <strong>714 test prompts</strong> (and separately on the <strong>500 FineWeb OOD prompts</strong>). Our metrics are <strong>Spearman ρ</strong> (overall ranking), <strong>Precision@10 / @50</strong> (top-of-list accuracy needed for pruning), <strong>R²</strong> on the target t_v, and <strong>real joint-pruning faithfulness</strong> in Gemma-3-1B.</p>
+<h3>5.1 Loss-Weight Ablation: Why Combining Regression and Ranking Wins</h3>
+<p>Sweeping λ ∈ {0, 0.1, 0.25, 0.5, 0.75, 0.9, 1} (width 32, 2 seeds, both Directed GINE and Node MLP) reveals a clean trade-off:</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/loss_weight.png" alt="Loss weight ablation"><figcaption>Figure 4. Test metrics against ranking weight λ (mean ± spread over 2 seeds, width 32 × 4). Dashed lines show attribution baselines. Increasing λ steadily lifts Spearman, while P@10 peaks at λ = 0.75–0.9 and drops sharply at pure ranking (λ = 1).</figcaption></figure>
+<ul><li><strong>Pure ranking (λ = 1) hurts the top of the list:</strong> Spearman rises monotonically to <code>0.639</code>, but <strong>P@10 drops from <code>0.532</code> to <code>0.487</code></strong> and R² collapses to <code>-47</code>. Random pairs are mostly small-vs.-small comparisons, so pure ranking spends capacity on the long tail while letting the top-10 magnitudes drift.</li><li><strong>Keeping a small regression anchor (λ = 0.75–0.9) gives the best pruning rankings</strong>, while λ = 0.5 preserves calibrated effect sizes (R² ≈ 0.50) at tiny ranking cost.</li><li><strong>Clipping the heavy tail hurts:</strong> In a separate ablation capping t_v at its 99th percentile (<code>2.26</code>), P@10 dropped from <code>0.532</code> to <code>0.494</code> at λ = 0 (and <code>0.541</code> to <code>0.522</code> at λ = 0.75). Hard clipping tells the model that the largest nodes are all equally important, blurring the exact top-10 distinctions pruning needs. Our log compression is enough.</li></ul>
+<h3>5.2 Scaling Up &amp; Comparing Graph Architectures</h3>
+<blockquote><p><strong>Primer — Quick cheat sheet: How do the GNN architectures in Figure 5 differ?</strong> All models share the exact same 4-layer residual skeleton; only the neighbor-aggregation step changes: - <strong>Node MLP (no edges):</strong> ignores edges completely — tests how far per-node features alone can get. - <strong>GCN:</strong> averages neighbor vectors weighted by node degree (undirected, ignores edge weights). - <strong>GraphSAGE:</strong> averages neighbor vectors and combines them with the node&#x27;s own vector (undirected, ignores edge weights). - <strong>GATv2:</strong> uses learned <strong>attention weights</strong> to decide which neighbors matter most, conditioned on edge features. - <strong>Directed GINE (ours):</strong> <strong>sums</strong> edge-conditioned neighbor messages separately for incoming (upstream) and outgoing (downstream) edges with a learned balance <code>α</code>.</p></blockquote>
+<p>Scaling from our CPU prototype (<code>32 × 4</code>, 8–30 epochs) to GPUs (<code>128 / 256 / 512 × 4 / 6 / 8</code> layers, 80 epochs, λ = 0.9) and comparing against standard PyG baselines (<strong>GraphSAGE, GATv2, GCN</strong>) plus direction ablations inside GINE yielded strong gains and an illuminating architectural story:</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/fig5_arch_scaling.png" alt="Architecture comparison and scaling trajectory"><figcaption>Figure 5. Left: In-distribution test Spearman (filled) vs. FineWeb OOD Spearman (ring) across architectures at 256 × 4 layers, 80 epochs. Right: Scaling width and epochs lifts both Spearman and P@10 while preserving the GNN&#x27;s margin over the no-edges Node MLP.</figcaption></figure>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/table2_architectures.png" alt="Table 2. Test-set ranking results across baselines and GNN architectures (714 in-distribution test prompts + 500 FineWeb OOD prompts)."><figcaption>Table 2. Test-set ranking results across baselines and GNN architectures (714 in-distribution test prompts + 500 FineWeb OOD prompts).</figcaption></figure>
+<p><strong>Four honest takeaways from this sweep:</strong></p>
+<ol><li><strong>Substantial gain over attribution:</strong> Directed GINE (<code>512 × 4</code>) jumps <strong>+0.128 Spearman</strong> and <strong>+0.263 P@10</strong> over <code>circuit-tracer</code> influence, beating influence on <strong>99.4%</strong> of test prompts.</li><li><strong>Edges genuinely help, but node features carry the first big jump:</strong> The no-edges Node MLP already climbs from <code>0.549</code> to <code>0.655</code> by learning to combine activation, layer, position, degree, and linear attribution scores. Message passing adds a consistent <strong>+0.022 Spearman</strong> and <strong>+0.027 P@10</strong> on top, beating the MLP on <strong>95.5%</strong> of test prompts. (Remarkably, this mirrors Tan et al. [4], where removing message passing dropped synthetic circuit AUROC by <code>0.020</code>.)</li><li><strong>Depth 4 is optimal; generalization is the bottleneck:</strong> Width 256–512 at 4 layers is the sweet spot; 6–8 layers do not help, and <code>512 × 8</code> degrades (<code>0.653</code>). Training Spearman keeps rising to <code>0.73</code> while validation plateaus near <code>0.68</code>.</li><li><strong>Standard GNNs match Directed GINE:</strong> At <code>256 × 4</code>, undirected <strong>GraphSAGE (<code>0.678</code>)</strong> and <strong>GATv2 (<code>0.675</code>, best on FineWeb at <code>0.575</code>)</strong> match Directed GINE (<code>0.674</code>). Inside GINE, having <em>both</em> directions (<code>0.674</code>) beats incoming-only (<code>0.665</code>) and outgoing-only (<code>0.656</code>, barely above MLP), confirming that bidirectional context is key.</li></ol>
+<h3>5.3 Generalization Across Prompt Families &amp; Out-of-Distribution Text</h3>
+<ul><li><strong>One pooled model beats per-family specialists:</strong> Training separate GNNs on each family (30 epochs, width 32) matched the pooled model on the two large families (SVA, IOI) and slightly hurt the three smaller families (facts, antonyms, multi-hop). Sharing structural knowledge across tasks helps.</li><li><strong>Leave-one-family-out transfer:</strong> Holding an entire family out of training and validation drops Directed GINE (<code>256 × 4</code>) from <code>0.674</code> to <strong>0.606</strong> average Spearman — still clearly ahead of influence (<strong>0.567</strong>). Facts (~<code>0.65</code>), multi-hop (~<code>0.64</code>), and antonyms (~<code>0.63</code>) transfer smoothly, while IOI (~<code>0.54</code>) and SVA (~<code>0.57</code>) rely more on task-specific multi-token routing.</li><li><strong>FineWeb OOD plateau:</strong> All GNNs beat influence on natural web text (<code>0.568–0.575</code> vs. <code>0.497</code>), though scaling from width 32 (<code>0.577</code>) to width 512 (<code>0.569</code>) did not improve FineWeb further — extra capacity mostly fits the five template families.</li></ul>
+<hr>
+<h2>6. The Ultimate Test: Real Joint Circuit Pruning in Gemma-3-1B</h2>
+<p>High Spearman and P@10 on <em>single-node</em> knockouts are encouraging, but they do not guarantee that a pruned circuit works when <strong>hundreds of nodes are removed simultaneously</strong>. To test real circuit faithfulness, we ran a joint-pruning evaluation in Gemma-3-1B (strict FP32, full downstream recomputation of JumpReLU transcoder activations at every layer, matching <code>circuit-tracer</code>&#x27;s <code>feature_intervention</code>) across <strong>all 714 test prompts + 200 FineWeb prompts</strong>.</p>
+<p>For every prompt, method, and budget k ∈ {0, 5, 10, 20, 50, 100, 200, 300, 500, 750}, we <strong>keep only the top-k predicted nodes</strong> and zero-ablate the remaining 1,000 − k candidate features together in one batched forward pass:</p>
+<pre><code>@torch.no_grad()
+def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, pos_groups):
+    &quot;&quot;&quot;Recompute current JumpReLU activations on the perturbed residual stream, then zero removed features.&quot;&quot;&quot;
+    x_sel = out[:, pos_l, :]                                    # (B+1, m_l, d_model); row 0 = clean
+    pre = (x_sel * W_enc_l).sum(-1) + b_enc_l
+    acts_curr = pre * (pre &gt; thr_l)                             # dynamic activations after upstream ablations
+    removed = acts_curr[1:] * remove_mask_l                     # zero out all (1000 - k) unselected nodes
+    delta = torch.zeros_like(out)
+    for p, sub_idx, W_dec_lp in pos_groups:
+        delta[1:, p, :] = -(removed[:, sub_idx] @ W_dec_lp)     # subtract their decoder contributions
+    layer_deltas[layer] = delta                                 # added at post_feedforward_layernorm</code></pre>
+<blockquote><p><strong>Primer — Quick guide to our evaluation metrics: Spearman, P@k, Sufficiency, and Necessity</strong> - <strong>Spearman ρ (-1 to 1):</strong> measures whether the <em>full ordering</em> of all 1,000 nodes matches the true knockout ranking (<code>1.0</code> = identical order, <code>0.0</code> = random). - <strong>Precision@10 (P@10):</strong> out of the 10 truly most important nodes in a graph, what fraction landed in the model&#x27;s top 10? (<code>0.62</code> means ~6.2 of the true top 10 were found.) - <strong>Sufficiency (keep top-k):</strong> keep <em>only</em> the predicted top-k nodes and zero out the other <code>1,000 - k</code> together. A faithful circuit reproduces the full model&#x27;s original logit gap (<code>exact faithfulness = 1.0</code>). - <strong>Necessity (drop top-k):</strong> zero out <em>only</em> the predicted top-k nodes while keeping the rest. A higher disruption means those <code>k</code> nodes really were carrying the decision.</p></blockquote>
+<p>We measure <strong>exact faithfulness</strong> 1 − |m_clean − m_kept-k| / |m_clean| (which equals <code>1.0</code> when the pruned circuit reproduces the full model&#x27;s exact logit gap, penalizing both drops and overshoots), <strong>retained margin ratio</strong> m_kept-k / m_clean, and <strong>necessity</strong> (disruption when knocking out <em>only</em> the top-k nodes).</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/faithfulness_curves.png" alt="Joint circuit pruning faithfulness curves"><figcaption>Figure 6. Real joint circuit pruning in Gemma-3-1B (FP32, 714 test prompts) using our saved 30-epoch width-32 Directed GINE and Node MLP. Left: exact logit-gap faithfulness vs. kept circuit size k. Middle: retained margin ratio. Right: necessity (disruption from knocking out only the top-k nodes together).</figcaption></figure>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/table3_faithfulness.png" alt="Table 3. Real joint circuit-pruning exact faithfulness in Gemma-3-1B FP32 (714 test prompts)."><figcaption>Table 3. Real joint circuit-pruning exact faithfulness in Gemma-3-1B FP32 (714 test prompts).</figcaption></figure>
+<p><strong>Our Directed GINE wins overall AUC (<code>0.883</code> vs. <code>0.865</code> for influence, closing 67% of the gap to the <code>0.892</code> oracle)</strong>, beats every baseline across the practical pruning regime (k = 50–500), and preserves the model&#x27;s correct answer (m_kept-k &gt; 0) on <strong>98.9%</strong> of prompts at k = 50 (<strong>99.9%</strong> at k = 100). Even more remarkably, this evaluation uncovered <strong>two sharp mechanistic insights</strong>:</p>
+<ol><li><strong>Why Influence leads at extreme sparsity (k ≤ 10) — even over the single-node oracle!</strong></li></ol>
+<p>Inspecting the top-10 picks on SVA explains the crossover immediately: single-node knockouts (and therefore our GNN) favor <strong>late-layer, final-token features</strong> (median layer <strong>16–17</strong>, ~65% at the last token), because those carry huge individual effects when the rest of the model is intact. <code>circuit-tracer</code> influence favors <strong>early-layer upstream roots</strong> (median layer <strong>4</strong>, 19% at the last token). When you wipe out 990 nodes and keep only 10, keeping 10 late-layer nodes starves them of upstream input, whereas keeping 10 early roots preserves downstream signal. As soon as k ≥ 50, GINE captures both upstream and downstream pieces and beats Influence everywhere (especially on <strong>IOI</strong> and <strong>SVA</strong>).</p>
+<ol><li><strong>Why unsigned |Δ_v| is essential for faithful circuits:</strong></li></ol>
+<p>We also tested a <em>signed</em> oracle that keeps helpful (+Δ_v) nodes and removes inhibitory (−Δ_v) nodes. Instead of recovering the clean model (<code>1.0×</code>), its retained margin explodes to <strong><code>1.74×</code> at k = 50 and <code>3.24×</code> at k = 500</strong> (exact faithfulness <code>-1.24</code>). Real language-model circuits balance strong promoters against strong suppressors; unsigned |Δ_v| keeps both.</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/circuit_ioi.png" alt="Qualitative IOI circuit comparison"><figcaption>Figure 7. Qualitative look at one median test IOI prompt (&quot;While Michael and Henry were working at the restaurant, Henry gave a bone to&quot; → &quot;Michael&quot; vs. &quot;Henry&quot;). Nodes are placed by (token, layer) and colored by their true measured knockout effect; thick rings mark nodes in the true top 10. Attribution spends picks on pale low-impact early nodes (4/10 correct), while our GNN focuses on the causal name-routing and output-position features (6/10 correct after 30 epochs).</figcaption></figure>
+<hr>
+<h2>7. How Much Compute Time Does the GNN Save?</h2>
+<p>To measure real wall-clock savings apples-to-apples, we benchmarked sequential one-by-one knockouts (<code>bs=1</code>), custom batched knockouts (<code>bs=128</code> and <code>bs=250</code>), and Directed GINE inference (<code>32 × 4</code> and <code>512 × 4</code>) on the <strong>exact same GPU (<code>Tesla V100-PCIE-32GB</code>, strict FP32)</strong> across 25 stratified test prompts (lengths 3–27 tokens).</p>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/speed_comparison.png" alt="Wall-clock speed comparison"><figcaption>Figure 8. Left: Time to score all 1,000 feature nodes of one prompt on a V100-32GB GPU (log scale). Right: Latency vs. prompt length — batched LLM knockouts grow 7.5× from 3 to 27 tokens, while GNN inference stays flat at 2–6 ms.</figcaption></figure>
+<figure><img src="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/table4_speed.png" alt="Table 4. Controlled wall-clock latency to score all 1,000 feature nodes per prompt on a Tesla V100-32GB GPU (FP32)."><figcaption>Table 4. Controlled wall-clock latency to score all 1,000 feature nodes per prompt on a Tesla V100-32GB GPU (FP32).</figcaption></figure>
+<p><strong>Honest end-to-end view:</strong> At test time, you still run <code>circuit-tracer</code> once to build the attribution graph (~<strong>1.30 s/prompt</strong> on H100). End-to-end, <code>attribution + GNN</code> (<strong>1.31 s</strong>) is <strong>~34× faster</strong> than <code>attribution + one-by-one knockouts</code> (≥45.1 s), and <strong>1.64× faster</strong> than <code>attribution + heavily batched knockouts</code> on short prompts in a 1B model (2.15 s). Crucially, as Figure 8 (right) shows, <strong>LLM knockout cost grows linearly with both prompt length and model size</strong> (and <code>bs=250</code> cannot fit in VRAM on 12B–27B models), whereas <strong>GNN inference stays flat at ~2–6 ms</strong> because it depends only on the 1,000-node graph.</p>
+<hr>
+<h2>8. Limitations and What Comes Next</h2>
+<ul><li><strong>Single-node supervision vs. multi-node interactions:</strong> Our GNN learns individual knockout effects, which excels at k ≥ 50 but misses multi-node dependencies at k ≤ 10 (and cannot directly model OR-gate backups). Adding a small set of random <strong>group-knockout labels</strong> is a natural next step.</li><li><strong>Template diversity &amp; OOD generalization:</strong> While our GNN beats linear attribution on FineWeb and held-out families, scaling width mostly improved in-distribution accuracy. Training on more diverse natural-text prompts should close that OOD gap.</li><li><strong>Threshold-margin node feature:</strong> Including each feature&#x27;s exact pre-activation distance to its JumpReLU threshold directly in <code>x</code> may give message passing an even sharper signal for threshold flips.</li></ul>
+<p>We hope our public FP32 dataset (<a href="https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts">mridulag/gemma3-1b-attribution-knockouts</a>) and PyG pipeline give both the mechanistic interpretability and graph ML communities a concrete real-LLM benchmark for amortized circuit discovery.</p>
+<hr>
+<h2>References</h2>
+<p>[1] E. Ameisen, J. Lindsey, A. Pearce, et al. <em>Circuit Tracing: Revealing Computational Graphs in Language Models.</em> Transformer Circuits Thread, 2025.</p>
+<p>[2] M. Hanna, M. Piotrowski, J. Lindsey, and E. Ameisen. <em>circuit-tracer: A New Library for Finding Feature Circuits.</em> BlackboxNLP Workshop, 2025.</p>
+<p>[3] L. Zhang and J. Wang. <em>When Attribution Patching Lies: Diagnosis and a Second-Order Correction.</em> arXiv:2606.09899, 2026.</p>
+<p>[4] C. Tan, M. Lampert, C. Maynard, A. Ramakrishnan, T. Eliassi-Rad, and I. Scholtes. <em>Can Graph Learning Learn Circuits?</em> Learning on Graphs Conference (LoG), Extended Abstract Track, arXiv:2608.08536, 2026.</p>
+<p>[5] A. Mueller, J. Brinkmann, M. Li, S. Marks, K. Pal, N. Prakash, C. Rager, A. Sankaranarayanan, A. S. Sharma, J. Sun, E. Todd, D. Bau, and Y. Belinkov. <em>MIB: A Mechanistic Interpretability Benchmark.</em> ICML, 2025.</p>
+<p>[6] M. Fey and J. E. Lenssen. <em>Fast Graph Representation Learning with PyTorch Geometric.</em> ICLR Workshop on Representation Learning on Graphs and Manifolds, 2019.</p>
+<p>[7] K. Xu, W. Hu, J. Leskovec, and S. Jegelka. <em>How Powerful are Graph Neural Networks?</em> ICLR, 2019.</p>
+<p>[8] W. Hu, B. Liu, J. Gomes, M. Zitnik, P. Liang, V. Pande, and J. Leskovec. <em>Strategies for Pre-training Graph Neural Networks.</em> ICLR, 2020.</p>
+<p>[9] E. Rossi, B. Charpentier, F. Di Giovanni, F. Frasca, S. Günnemann, and M. M. Bronstein. <em>Edge Directionality Improves Learning on Heterophilic Graphs.</em> Learning on Graphs Conference (LoG), 2023.</p>
+<p>[10] A. Arora, Z. Wu, J. Steinhardt, and S. Schwettmann. <em>Language Model Circuits are Sparse in the Neuron Basis.</em> ICML, 2026.</p>
+</article>
+</body>
+</html>
