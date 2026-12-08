@@ -48,9 +48,19 @@ For the final **output node** (our logit gap $$m(x) = z_a - z_f$$), the reading 
 
 </details>
 
-Even for a 15-word sentence, however, an attribution graph contains **1,000+ active feature nodes** and tens of thousands of edges. To get a compact, interpretable **circuit**, researchers must prune the graph down to the ~10–100 nodes that truly drive the answer.
+Even for a short 15-word sentence, thousands of transcoder features fire across the model (typically **4,000–27,000 active features** in Gemma-3-1B). `circuit-tracer` first heuristically narrows this full graph to a tractable candidate subgraph—in our dataset, the **1,000 highest-influence feature nodes** and hundreds of thousands of dense attribution edges. To obtain a compact, human-interpretable **circuit**, researchers must prune that ~1,000-node candidate graph much further, down to the ~10–100 nodes that actually drive the answer.
 
 Standard pruning ranks nodes using **linear attribution scores** (such as `circuit-tracer`'s multi-hop *influence* score [1]), which hold attention patterns and layer norms fixed. That approximation is fast, but it misses a core reality of neural networks: **features have nonlinear activation thresholds, backups, and cancellations** [3].
+
+<details>
+<summary><strong>What are thresholds, backups, and cancellations?</strong></summary>
+
+Three neighborhood interactions routinely cause linear attribution scores to disagree with true knockout effects:
+- **Activation thresholds:** Because each transcoder feature uses a JumpReLU threshold, a downstream feature sitting just above its threshold can be switched completely off by removing a small-edge parent (Figure 1a), making that parent far more causally important than its edge weight suggests.
+- **Backups (redundancy / self-repair):** Two parallel pathways can both push toward the same answer (like an OR-gate), or a downstream component can compensate when an upstream feature is ablated. A feature can carry a large linear edge weight yet have a small individual knockout effect because its backup still fires.
+- **Cancellations (destructive interference):** Roughly half of active features push *for* the answer and half push *against* it (for example, one path adds `+2.0` logits while a competing path subtracts `−1.8`). Removing an inhibitory feature *increases* the logit gap (a negative knockout effect), and overlapping opposite-signed paths can mask a node's true sensitivity under unsigned linear scores.
+
+</details>
 
 ![Why linear attribution misranks nodes and our GNN pipeline](/home/mridulag/cs224w-final-project/blog/figures/fig1_concept_pipeline.png)
 *Figure 1. (a) Because feature B activates only above threshold 1.0, linear attribution ranks parent A₁ three times above A₂, even though knocking out either parent alone drops B's input below 1.0 and switches it off. (b) Our pipeline: we pay the cost of real knockouts once to build a training dataset, then train a Directed GNN that scores all 1,000 nodes of any new prompt in milliseconds.*
