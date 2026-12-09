@@ -1,0 +1,48 @@
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2250.30it/s]
+Fetching 26 files:   0%|          | 0/26 [00:00<?, ?it/s]Fetching 26 files: 100%|██████████| 26/26 [00:00<00:00, 2800.30it/s]
+Device set to use cuda:0
+/usr/local/lib/python3.12/dist-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+antonyms_00001 check dirgat_id@10: joint 4.293687 circuit-tracer 4.293683 diff 3.81e-06
+antonyms_00001 check influence@50: joint 6.657330 circuit-tracer 6.657349 diff 1.91e-05
+antonyms_00001 check all_removed: joint 1.967932 circuit-tracer 1.967948 diff 1.62e-05
+50/1214 prompts, 0.6 min elapsed
+facts_00018 check dirgat_id@10: joint 2.761169 circuit-tracer 2.761164 diff 5.72e-06
+facts_00018 check influence@50: joint 4.008266 circuit-tracer 4.008310 diff 4.39e-05
+facts_00018 check all_removed: joint 1.574697 circuit-tracer 1.574726 diff 2.96e-05
+100/1214 prompts, 1.1 min elapsed
+150/1214 prompts, 1.4 min elapsed
+200/1214 prompts, 1.7 min elapsed
+ioi_00001 check dirgat_id@10: joint 4.964046 circuit-tracer 4.964031 diff 1.43e-05
+ioi_00001 check influence@50: joint 4.921244 circuit-tracer 4.921233 diff 1.05e-05
+ioi_00001 check all_removed: joint 5.743931 circuit-tracer 5.743910 diff 2.1e-05
+250/1214 prompts, 2.1 min elapsed
+300/1214 prompts, 2.6 min elapsed
+350/1214 prompts, 3.0 min elapsed
+400/1214 prompts, 3.5 min elapsed
+450/1214 prompts, 3.9 min elapsed
+multihop_00003 check dirgat_id@10: joint 3.446374 circuit-tracer 3.446392 diff 1.81e-05
+multihop_00003 check influence@50: joint 1.439250 circuit-tracer 1.439261 diff 1.14e-05
+multihop_00003 check all_removed: joint 3.016936 circuit-tracer 3.016953 diff 1.62e-05
+sva_00002 check dirgat_id@10: joint 2.158487 circuit-tracer 2.158481 diff 6.68e-06
+sva_00002 check influence@50: joint 2.921224 circuit-tracer 2.921217 diff 6.68e-06
+sva_00002 check all_removed: joint 1.373507 circuit-tracer 1.373499 diff 8.58e-06
+500/1214 prompts, 4.3 min elapsed
+550/1214 prompts, 4.6 min elapsed
+600/1214 prompts, 4.9 min elapsed
+650/1214 prompts, 5.2 min elapsed
+700/1214 prompts, 5.5 min elapsed
+fineweb_00000 check dirgat_id@10: joint 14.428075 circuit-tracer 14.428076 diff 9.54e-07
+fineweb_00000 check influence@50: joint 19.368248 circuit-tracer 19.368258 diff 9.54e-06
+fineweb_00000 check all_removed: joint 9.566238 circuit-tracer 9.566231 diff 7.63e-06
+750/1214 prompts, 5.9 min elapsed
+800/1214 prompts, 6.4 min elapsed
+850/1214 prompts, 6.9 min elapsed
+900/1214 prompts, 7.4 min elapsed
+950/1214 prompts, 7.8 min elapsed
+1000/1214 prompts, 8.3 min elapsed
+1050/1214 prompts, 8.8 min elapsed
+1100/1214 prompts, 9.2 min elapsed
+1150/1214 prompts, 9.7 min elapsed
+1200/1214 prompts, 10.2 min elapsed
+1214 prompts measured
