@@ -1,0 +1,1529 @@
+{
+  "task": "Rung 2 \u2014 Combinatorial Subset-Mask Surrogate m_hat(G, z) & Subsecond Circuit Optimization",
+  "gpu": "NVIDIA H200",
+  "cuda_visible_devices": "1",
+  "dtype": "float32",
+  "smoke": false,
+  "zero_entity_leakage": {
+    "counts": {
+      "train": 700,
+      "val": 120,
+      "test_disjoint": 150,
+      "fineweb_ood": 20,
+      "total": 990
+    },
+    "pid_overlap": 0,
+    "exact_prompt_overlap": 0,
+    "by_family": {
+      "sva": {
+        "train_n": 228,
+        "val_n": 32,
+        "test_disjoint_n": 48
+      },
+      "ioi": {
+        "train_n": 213,
+        "val_n": 37,
+        "test_disjoint_n": 27,
+        "unique_entities": {
+          "train": 31,
+          "val": 6,
+          "test_disjoint": 3
+        },
+        "entity_overlap_all_pairs": 0,
+        "answer_overlap_all_pairs": 0
+      },
+      "facts": {
+        "train_n": 157,
+        "val_n": 26,
+        "test_disjoint_n": 45,
+        "unique_entities": {
+          "train": 122,
+          "val": 20,
+          "test_disjoint": 31
+        },
+        "entity_overlap_all_pairs": 0,
+        "answer_overlap_all_pairs": 0
+      },
+      "antonyms": {
+        "train_n": 65,
+        "val_n": 13,
+        "test_disjoint_n": 27,
+        "unique_entities": {
+          "train": 48,
+          "val": 11,
+          "test_disjoint": 16
+        },
+        "entity_overlap_all_pairs": 0,
+        "answer_overlap_all_pairs": 0
+      },
+      "multihop": {
+        "train_n": 37,
+        "val_n": 12,
+        "test_disjoint_n": 3,
+        "unique_entities": {
+          "train": 23,
+          "val": 9,
+          "test_disjoint": 2
+        },
+        "entity_overlap_all_pairs": 0,
+        "answer_overlap_all_pairs": 0
+      }
+    }
+  },
+  "collection_stats": {
+    "n_prompts": 990,
+    "masks_per_prompt": 32,
+    "forward_passes_per_prompt": 1,
+    "batch_size_per_prompt": 33,
+    "mean_coalition_33_sec": 0.05648,
+    "p50_coalition_33_sec": 0.05473,
+    "total_collection_sec": 74.56,
+    "mean_1000_singlenode_sec": 1.23434,
+    "mean_1000_singlenode_raw_dataset_sec": 0.81039,
+    "speedup_vs_1000_singlenode": 21.85,
+    "speedup_vs_raw_ko_sec": 14.35
+  },
+  "single_node_dirgine_surrsplit": {
+    "val_spearman": 0.64793,
+    "train_wall_sec": 157.52,
+    "epochs": 70,
+    "test_disjoint_spearman": 0.65534,
+    "fineweb_spearman": 0.5767
+  },
+  "surrogate_heldout_eval": {
+    "node_mlp": {
+      "train_info": {
+        "kind": "node_mlp",
+        "seed": 1,
+        "n_params": 227073,
+        "wall_sec": 125.25,
+        "val": {
+          "n_prompts": 120,
+          "n_masks": 3840,
+          "r2": 0.20258,
+          "r2_inlier": 0.21012,
+          "mae": 0.28785,
+          "rmse": 0.43397,
+          "faithfulness_mae": 0.22102,
+          "k0_mae": 0.29581,
+          "mean_prompt_spearman": 0.44497,
+          "mean_within_k_spearman": 0.35107,
+          "selected_mask_faith_err": 0.21955,
+          "oracle_mask_faith_err": 0.03664,
+          "by_family": {
+            "antonyms": {
+              "n_prompts": 13,
+              "mae": 0.28239,
+              "spearman": 0.46478,
+              "within_k_spearman": 0.27253
+            },
+            "facts": {
+              "n_prompts": 26,
+              "mae": 0.33664,
+              "spearman": 0.4071,
+              "within_k_spearman": 0.38516
+            },
+            "ioi": {
+              "n_prompts": 37,
+              "mae": 0.25353,
+              "spearman": 0.34307,
+              "within_k_spearman": 0.30888
+            },
+            "multihop": {
+              "n_prompts": 12,
+              "mae": 0.62722,
+              "spearman": 0.32887,
+              "within_k_spearman": 0.30119
+            },
+            "sva": {
+              "n_prompts": 32,
+              "mae": 0.16284,
+              "spearman": 0.62906,
+              "within_k_spearman": 0.42277
+            }
+          }
+        }
+      },
+      "seed_runs": [
+        {
+          "seed": 0,
+          "val_r2": 0.19434,
+          "test_r2": 0.07329,
+          "test_mae": 0.2934,
+          "test_within_k_spearman": 0.33971
+        },
+        {
+          "seed": 1,
+          "val_r2": 0.20258,
+          "test_r2": 0.10245,
+          "test_mae": 0.2928,
+          "test_within_k_spearman": 0.35981
+        }
+      ],
+      "val": {
+        "n_prompts": 120,
+        "n_masks": 3840,
+        "r2": 0.20258,
+        "r2_inlier": 0.21012,
+        "mae": 0.28785,
+        "rmse": 0.43397,
+        "faithfulness_mae": 0.22102,
+        "k0_mae": 0.29581,
+        "mean_prompt_spearman": 0.44497,
+        "mean_within_k_spearman": 0.35107,
+        "selected_mask_faith_err": 0.21955,
+        "oracle_mask_faith_err": 0.03664,
+        "by_family": {
+          "antonyms": {
+            "n_prompts": 13,
+            "mae": 0.28239,
+            "spearman": 0.46478,
+            "within_k_spearman": 0.27253
+          },
+          "facts": {
+            "n_prompts": 26,
+            "mae": 0.33664,
+            "spearman": 0.4071,
+            "within_k_spearman": 0.38516
+          },
+          "ioi": {
+            "n_prompts": 37,
+            "mae": 0.25353,
+            "spearman": 0.34307,
+            "within_k_spearman": 0.30888
+          },
+          "multihop": {
+            "n_prompts": 12,
+            "mae": 0.62722,
+            "spearman": 0.32887,
+            "within_k_spearman": 0.30119
+          },
+          "sva": {
+            "n_prompts": 32,
+            "mae": 0.16284,
+            "spearman": 0.62906,
+            "within_k_spearman": 0.42277
+          }
+        }
+      },
+      "test_disjoint": {
+        "n_prompts": 150,
+        "n_masks": 4800,
+        "r2": 0.10245,
+        "r2_inlier": 0.11422,
+        "mae": 0.2928,
+        "rmse": 0.42873,
+        "faithfulness_mae": 0.25788,
+        "k0_mae": 0.32363,
+        "mean_prompt_spearman": 0.49488,
+        "mean_within_k_spearman": 0.35981,
+        "selected_mask_faith_err": 0.23214,
+        "oracle_mask_faith_err": 0.04399,
+        "by_family": {
+          "antonyms": {
+            "n_prompts": 27,
+            "mae": 0.41497,
+            "spearman": 0.48117,
+            "within_k_spearman": 0.24815
+          },
+          "facts": {
+            "n_prompts": 45,
+            "mae": 0.29246,
+            "spearman": 0.48254,
+            "within_k_spearman": 0.41111
+          },
+          "ioi": {
+            "n_prompts": 27,
+            "mae": 0.23943,
+            "spearman": 0.45858,
+            "within_k_spearman": 0.36138
+          },
+          "multihop": {
+            "n_prompts": 3,
+            "mae": 0.8435,
+            "spearman": 0.27578,
+            "within_k_spearman": 0.24286
+          },
+          "sva": {
+            "n_prompts": 48,
+            "mae": 0.22,
+            "spearman": 0.54828,
+            "within_k_spearman": 0.38095
+          }
+        }
+      },
+      "fineweb": {
+        "n_prompts": 20,
+        "n_masks": 640,
+        "r2": -1.01383,
+        "r2_inlier": -1.01383,
+        "mae": 0.17715,
+        "rmse": 0.23997,
+        "faithfulness_mae": 0.16658,
+        "k0_mae": 0.20192,
+        "mean_prompt_spearman": 0.63898,
+        "mean_within_k_spearman": 0.41714,
+        "selected_mask_faith_err": 0.04529,
+        "oracle_mask_faith_err": 0.02048,
+        "by_family": {
+          "fineweb": {
+            "n_prompts": 20,
+            "mae": 0.17715,
+            "spearman": 0.63898,
+            "within_k_spearman": 0.41714
+          }
+        }
+      }
+    },
+    "deepsets_mlp": {
+      "train_info": {
+        "kind": "deepsets_mlp",
+        "seed": 0,
+        "n_params": 358145,
+        "wall_sec": 193.85,
+        "val": {
+          "n_prompts": 120,
+          "n_masks": 3840,
+          "r2": 0.18193,
+          "r2_inlier": 0.1845,
+          "mae": 0.29371,
+          "rmse": 0.43956,
+          "faithfulness_mae": 0.2236,
+          "k0_mae": 0.30264,
+          "mean_prompt_spearman": 0.37688,
+          "mean_within_k_spearman": 0.29345,
+          "selected_mask_faith_err": 0.14012,
+          "oracle_mask_faith_err": 0.03664,
+          "by_family": {
+            "antonyms": {
+              "n_prompts": 13,
+              "mae": 0.30675,
+              "spearman": 0.37117,
+              "within_k_spearman": 0.24505
+            },
+            "facts": {
+              "n_prompts": 26,
+              "mae": 0.34211,
+              "spearman": 0.36844,
+              "within_k_spearman": 0.32857
+            },
+            "ioi": {
+              "n_prompts": 37,
+              "mae": 0.26918,
+              "spearman": 0.21345,
+              "within_k_spearman": 0.17838
+            },
+            "multihop": {
+              "n_prompts": 12,
+              "mae": 0.6039,
+              "spearman": 0.31397,
+              "within_k_spearman": 0.25238
+            },
+            "sva": {
+              "n_prompts": 32,
+              "mae": 0.16114,
+              "spearman": 0.59862,
+              "within_k_spearman": 0.43304
+            }
+          }
+        }
+      },
+      "seed_runs": [
+        {
+          "seed": 0,
+          "val_r2": 0.18193,
+          "test_r2": 0.06446,
+          "test_mae": 0.29467,
+          "test_within_k_spearman": 0.28505
+        },
+        {
+          "seed": 1,
+          "val_r2": 0.15705,
+          "test_r2": 0.12095,
+          "test_mae": 0.28645,
+          "test_within_k_spearman": 0.32686
+        }
+      ],
+      "val": {
+        "n_prompts": 120,
+        "n_masks": 3840,
+        "r2": 0.18193,
+        "r2_inlier": 0.1845,
+        "mae": 0.29371,
+        "rmse": 0.43956,
+        "faithfulness_mae": 0.2236,
+        "k0_mae": 0.30264,
+        "mean_prompt_spearman": 0.37688,
+        "mean_within_k_spearman": 0.29345,
+        "selected_mask_faith_err": 0.14012,
+        "oracle_mask_faith_err": 0.03664,
+        "by_family": {
+          "antonyms": {
+            "n_prompts": 13,
+            "mae": 0.30675,
+            "spearman": 0.37117,
+            "within_k_spearman": 0.24505
+          },
+          "facts": {
+            "n_prompts": 26,
+            "mae": 0.34211,
+            "spearman": 0.36844,
+            "within_k_spearman": 0.32857
+          },
+          "ioi": {
+            "n_prompts": 37,
+            "mae": 0.26918,
+            "spearman": 0.21345,
+            "within_k_spearman": 0.17838
+          },
+          "multihop": {
+            "n_prompts": 12,
+            "mae": 0.6039,
+            "spearman": 0.31397,
+            "within_k_spearman": 0.25238
+          },
+          "sva": {
+            "n_prompts": 32,
+            "mae": 0.16114,
+            "spearman": 0.59862,
+            "within_k_spearman": 0.43304
+          }
+        }
+      },
+      "test_disjoint": {
+        "n_prompts": 150,
+        "n_masks": 4800,
+        "r2": 0.06446,
+        "r2_inlier": 0.09986,
+        "mae": 0.29467,
+        "rmse": 0.43772,
+        "faithfulness_mae": 0.26255,
+        "k0_mae": 0.33648,
+        "mean_prompt_spearman": 0.43386,
+        "mean_within_k_spearman": 0.28505,
+        "selected_mask_faith_err": 0.15482,
+        "oracle_mask_faith_err": 0.04399,
+        "by_family": {
+          "antonyms": {
+            "n_prompts": 27,
+            "mae": 0.40338,
+            "spearman": 0.40919,
+            "within_k_spearman": 0.18042
+          },
+          "facts": {
+            "n_prompts": 45,
+            "mae": 0.28941,
+            "spearman": 0.42544,
+            "within_k_spearman": 0.3381
+          },
+          "ioi": {
+            "n_prompts": 27,
+            "mae": 0.25302,
+            "spearman": 0.32802,
+            "within_k_spearman": 0.15979
+          },
+          "multihop": {
+            "n_prompts": 3,
+            "mae": 0.93062,
+            "spearman": 0.29582,
+            "within_k_spearman": 0.3
+          },
+          "sva": {
+            "n_prompts": 48,
+            "mae": 0.22214,
+            "spearman": 0.5238,
+            "within_k_spearman": 0.36369
+          }
+        }
+      },
+      "fineweb": {
+        "n_prompts": 20,
+        "n_masks": 640,
+        "r2": -0.44709,
+        "r2_inlier": -0.44709,
+        "mae": 0.15362,
+        "rmse": 0.20342,
+        "faithfulness_mae": 0.14223,
+        "k0_mae": 0.2133,
+        "mean_prompt_spearman": 0.61574,
+        "mean_within_k_spearman": 0.4,
+        "selected_mask_faith_err": 0.0598,
+        "oracle_mask_faith_err": 0.02048,
+        "by_family": {
+          "fineweb": {
+            "n_prompts": 20,
+            "mae": 0.15362,
+            "spearman": 0.61574,
+            "within_k_spearman": 0.4
+          }
+        }
+      }
+    },
+    "dirgine": {
+      "train_info": {
+        "kind": "dirgine",
+        "seed": 0,
+        "n_params": 755305,
+        "wall_sec": 1828.81,
+        "val": {
+          "n_prompts": 120,
+          "n_masks": 3840,
+          "r2": 0.447,
+          "r2_inlier": 0.41908,
+          "mae": 0.25716,
+          "rmse": 0.3614,
+          "faithfulness_mae": 0.21004,
+          "k0_mae": 0.27337,
+          "mean_prompt_spearman": 0.50147,
+          "mean_within_k_spearman": 0.40583,
+          "selected_mask_faith_err": 0.19747,
+          "oracle_mask_faith_err": 0.03664,
+          "by_family": {
+            "antonyms": {
+              "n_prompts": 13,
+              "mae": 0.23727,
+              "spearman": 0.59128,
+              "within_k_spearman": 0.46044
+            },
+            "facts": {
+              "n_prompts": 26,
+              "mae": 0.27002,
+              "spearman": 0.4544,
+              "within_k_spearman": 0.41758
+            },
+            "ioi": {
+              "n_prompts": 37,
+              "mae": 0.26924,
+              "spearman": 0.38835,
+              "within_k_spearman": 0.33089
+            },
+            "multihop": {
+              "n_prompts": 12,
+              "mae": 0.48076,
+              "spearman": 0.5475,
+              "within_k_spearman": 0.42262
+            },
+            "sva": {
+              "n_prompts": 32,
+              "mae": 0.15699,
+              "spearman": 0.61678,
+              "within_k_spearman": 0.45446
+            }
+          }
+        }
+      },
+      "seed_runs": [
+        {
+          "seed": 0,
+          "val_r2": 0.447,
+          "test_r2": 0.21091,
+          "test_mae": 0.25847,
+          "test_within_k_spearman": 0.38762
+        },
+        {
+          "seed": 1,
+          "val_r2": 0.37794,
+          "test_r2": 0.23335,
+          "test_mae": 0.25988,
+          "test_within_k_spearman": 0.40152
+        }
+      ],
+      "val": {
+        "n_prompts": 120,
+        "n_masks": 3840,
+        "r2": 0.447,
+        "r2_inlier": 0.41908,
+        "mae": 0.25716,
+        "rmse": 0.3614,
+        "faithfulness_mae": 0.21004,
+        "k0_mae": 0.27337,
+        "mean_prompt_spearman": 0.50147,
+        "mean_within_k_spearman": 0.40583,
+        "selected_mask_faith_err": 0.19747,
+        "oracle_mask_faith_err": 0.03664,
+        "by_family": {
+          "antonyms": {
+            "n_prompts": 13,
+            "mae": 0.23727,
+            "spearman": 0.59128,
+            "within_k_spearman": 0.46044
+          },
+          "facts": {
+            "n_prompts": 26,
+            "mae": 0.27002,
+            "spearman": 0.4544,
+            "within_k_spearman": 0.41758
+          },
+          "ioi": {
+            "n_prompts": 37,
+            "mae": 0.26924,
+            "spearman": 0.38835,
+            "within_k_spearman": 0.33089
+          },
+          "multihop": {
+            "n_prompts": 12,
+            "mae": 0.48076,
+            "spearman": 0.5475,
+            "within_k_spearman": 0.42262
+          },
+          "sva": {
+            "n_prompts": 32,
+            "mae": 0.15699,
+            "spearman": 0.61678,
+            "within_k_spearman": 0.45446
+          }
+        }
+      },
+      "test_disjoint": {
+        "n_prompts": 150,
+        "n_masks": 4800,
+        "r2": 0.21091,
+        "r2_inlier": 0.22152,
+        "mae": 0.25847,
+        "rmse": 0.402,
+        "faithfulness_mae": 0.22135,
+        "k0_mae": 0.27865,
+        "mean_prompt_spearman": 0.5446,
+        "mean_within_k_spearman": 0.38762,
+        "selected_mask_faith_err": 0.20077,
+        "oracle_mask_faith_err": 0.04399,
+        "by_family": {
+          "antonyms": {
+            "n_prompts": 27,
+            "mae": 0.37137,
+            "spearman": 0.55845,
+            "within_k_spearman": 0.37513
+          },
+          "facts": {
+            "n_prompts": 45,
+            "mae": 0.25056,
+            "spearman": 0.53206,
+            "within_k_spearman": 0.40825
+          },
+          "ioi": {
+            "n_prompts": 27,
+            "mae": 0.24571,
+            "spearman": 0.5203,
+            "within_k_spearman": 0.35979
+          },
+          "multihop": {
+            "n_prompts": 3,
+            "mae": 0.50698,
+            "spearman": 0.55609,
+            "within_k_spearman": 0.46667
+          },
+          "sva": {
+            "n_prompts": 48,
+            "mae": 0.19401,
+            "spearman": 0.56151,
+            "within_k_spearman": 0.38601
+          }
+        }
+      },
+      "fineweb": {
+        "n_prompts": 20,
+        "n_masks": 640,
+        "r2": -3.27833,
+        "r2_inlier": -3.27833,
+        "mae": 0.30959,
+        "rmse": 0.34976,
+        "faithfulness_mae": 0.30078,
+        "k0_mae": 0.27827,
+        "mean_prompt_spearman": 0.45817,
+        "mean_within_k_spearman": 0.24714,
+        "selected_mask_faith_err": 0.04367,
+        "oracle_mask_faith_err": 0.02048,
+        "by_family": {
+          "fineweb": {
+            "n_prompts": 20,
+            "mae": 0.30959,
+            "spearman": 0.45817,
+            "within_k_spearman": 0.24714
+          }
+        }
+      }
+    }
+  },
+  "circuit_optimization_eval": {
+    "opt_wall_ms": {
+      "Mask-DirGINE (Opt)": {
+        "mean_ms": 102.089,
+        "p50_ms": 100.283,
+        "p95_ms": 108.201
+      },
+      "Mask-MLP (Opt)": {
+        "mean_ms": 54.642,
+        "p50_ms": 53.995,
+        "p95_ms": 57.939
+      }
+    },
+    "test_disjoint": {
+      "5": {
+        "Mask-DirGINE (Opt)": {
+          "n": 150,
+          "faithfulness": 0.53782,
+          "faith_err": 0.46218,
+          "abs_err_logits": 2.276,
+          "retained_ratio": 0.62761,
+          "retained_clipped01": 0.6206,
+          "norm_suff_clipped01": 0.36637,
+          "early_layer_frac": 0.45867
+        },
+        "Mask-MLP (Opt)": {
+          "n": 150,
+          "faithfulness": 0.55596,
+          "faith_err": 0.44404,
+          "abs_err_logits": 2.18347,
+          "retained_ratio": 0.71207,
+          "retained_clipped01": 0.66762,
+          "norm_suff_clipped01": 0.41741,
+          "early_layer_frac": 0.444
+        },
+        "Single-Node DirGINE": {
+          "n": 150,
+          "faithfulness": 0.39489,
+          "faith_err": 0.60511,
+          "abs_err_logits": 3.18612,
+          "retained_ratio": 0.41384,
+          "retained_clipped01": 0.44406,
+          "norm_suff_clipped01": 0.19593,
+          "early_layer_frac": 0.09867
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 150,
+          "faithfulness": 0.49005,
+          "faith_err": 0.50995,
+          "abs_err_logits": 2.63211,
+          "retained_ratio": 0.58238,
+          "retained_clipped01": 0.57149,
+          "norm_suff_clipped01": 0.34185,
+          "early_layer_frac": 0.62267
+        },
+        "Influence": {
+          "n": 150,
+          "faithfulness": 0.49005,
+          "faith_err": 0.50995,
+          "abs_err_logits": 2.63211,
+          "retained_ratio": 0.58238,
+          "retained_clipped01": 0.57149,
+          "norm_suff_clipped01": 0.34185,
+          "early_layer_frac": 0.62267
+        },
+        "|Direct| (AtP)": {
+          "n": 150,
+          "faithfulness": 0.37003,
+          "faith_err": 0.62997,
+          "abs_err_logits": 3.31935,
+          "retained_ratio": 0.39084,
+          "retained_clipped01": 0.42277,
+          "norm_suff_clipped01": 0.13745,
+          "early_layer_frac": 0.016
+        },
+        "Single-Node Oracle": {
+          "n": 150,
+          "faithfulness": 0.4058,
+          "faith_err": 0.5942,
+          "abs_err_logits": 3.15761,
+          "retained_ratio": 0.41849,
+          "retained_clipped01": 0.44926,
+          "norm_suff_clipped01": 0.17467,
+          "early_layer_frac": 0.19333
+        }
+      },
+      "10": {
+        "Mask-DirGINE (Opt)": {
+          "n": 150,
+          "faithfulness": 0.59061,
+          "faith_err": 0.40939,
+          "abs_err_logits": 2.061,
+          "retained_ratio": 0.74838,
+          "retained_clipped01": 0.69892,
+          "norm_suff_clipped01": 0.4735,
+          "early_layer_frac": 0.38467
+        },
+        "Mask-MLP (Opt)": {
+          "n": 150,
+          "faithfulness": 0.612,
+          "faith_err": 0.388,
+          "abs_err_logits": 1.89004,
+          "retained_ratio": 0.86936,
+          "retained_clipped01": 0.76672,
+          "norm_suff_clipped01": 0.58607,
+          "early_layer_frac": 0.46667
+        },
+        "Single-Node DirGINE": {
+          "n": 150,
+          "faithfulness": 0.39956,
+          "faith_err": 0.60044,
+          "abs_err_logits": 3.18011,
+          "retained_ratio": 0.41813,
+          "retained_clipped01": 0.44931,
+          "norm_suff_clipped01": 0.19715,
+          "early_layer_frac": 0.144
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 150,
+          "faithfulness": 0.49827,
+          "faith_err": 0.50173,
+          "abs_err_logits": 2.58015,
+          "retained_ratio": 0.62494,
+          "retained_clipped01": 0.59871,
+          "norm_suff_clipped01": 0.38103,
+          "early_layer_frac": 0.54133
+        },
+        "Influence": {
+          "n": 150,
+          "faithfulness": 0.49827,
+          "faith_err": 0.50173,
+          "abs_err_logits": 2.58015,
+          "retained_ratio": 0.62494,
+          "retained_clipped01": 0.59871,
+          "norm_suff_clipped01": 0.38103,
+          "early_layer_frac": 0.54133
+        },
+        "|Direct| (AtP)": {
+          "n": 150,
+          "faithfulness": 0.37358,
+          "faith_err": 0.62642,
+          "abs_err_logits": 3.34681,
+          "retained_ratio": 0.38064,
+          "retained_clipped01": 0.41111,
+          "norm_suff_clipped01": 0.13734,
+          "early_layer_frac": 0.03467
+        },
+        "Single-Node Oracle": {
+          "n": 150,
+          "faithfulness": 0.4157,
+          "faith_err": 0.5843,
+          "abs_err_logits": 3.0534,
+          "retained_ratio": 0.45574,
+          "retained_clipped01": 0.47046,
+          "norm_suff_clipped01": 0.2311,
+          "early_layer_frac": 0.22533
+        }
+      },
+      "20": {
+        "Mask-DirGINE (Opt)": {
+          "n": 150,
+          "faithfulness": 0.62955,
+          "faith_err": 0.37045,
+          "abs_err_logits": 1.82235,
+          "retained_ratio": 0.83226,
+          "retained_clipped01": 0.75925,
+          "norm_suff_clipped01": 0.58889,
+          "early_layer_frac": 0.369
+        },
+        "Mask-MLP (Opt)": {
+          "n": 150,
+          "faithfulness": 0.56919,
+          "faith_err": 0.43081,
+          "abs_err_logits": 2.01903,
+          "retained_ratio": 1.04294,
+          "retained_clipped01": 0.82437,
+          "norm_suff_clipped01": 0.69323,
+          "early_layer_frac": 0.45333
+        },
+        "Single-Node DirGINE": {
+          "n": 150,
+          "faithfulness": 0.49271,
+          "faith_err": 0.50729,
+          "abs_err_logits": 2.68843,
+          "retained_ratio": 0.53584,
+          "retained_clipped01": 0.53985,
+          "norm_suff_clipped01": 0.29746,
+          "early_layer_frac": 0.19133
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 150,
+          "faithfulness": 0.52721,
+          "faith_err": 0.47279,
+          "abs_err_logits": 2.39801,
+          "retained_ratio": 0.60587,
+          "retained_clipped01": 0.60143,
+          "norm_suff_clipped01": 0.3486,
+          "early_layer_frac": 0.52367
+        },
+        "Influence": {
+          "n": 150,
+          "faithfulness": 0.52721,
+          "faith_err": 0.47279,
+          "abs_err_logits": 2.39801,
+          "retained_ratio": 0.60587,
+          "retained_clipped01": 0.60143,
+          "norm_suff_clipped01": 0.3486,
+          "early_layer_frac": 0.52367
+        },
+        "|Direct| (AtP)": {
+          "n": 150,
+          "faithfulness": 0.38393,
+          "faith_err": 0.61607,
+          "abs_err_logits": 3.25828,
+          "retained_ratio": 0.39859,
+          "retained_clipped01": 0.42051,
+          "norm_suff_clipped01": 0.15811,
+          "early_layer_frac": 0.077
+        },
+        "Single-Node Oracle": {
+          "n": 150,
+          "faithfulness": 0.46671,
+          "faith_err": 0.53329,
+          "abs_err_logits": 2.81852,
+          "retained_ratio": 0.50182,
+          "retained_clipped01": 0.51401,
+          "norm_suff_clipped01": 0.27445,
+          "early_layer_frac": 0.23567
+        }
+      },
+      "50": {
+        "Mask-DirGINE (Opt)": {
+          "n": 150,
+          "faithfulness": 0.66226,
+          "faith_err": 0.33774,
+          "abs_err_logits": 1.61924,
+          "retained_ratio": 0.93166,
+          "retained_clipped01": 0.81579,
+          "norm_suff_clipped01": 0.66555,
+          "early_layer_frac": 0.3808
+        },
+        "Mask-MLP (Opt)": {
+          "n": 150,
+          "faithfulness": 0.50101,
+          "faith_err": 0.49899,
+          "abs_err_logits": 2.45613,
+          "retained_ratio": 1.24849,
+          "retained_clipped01": 0.88667,
+          "norm_suff_clipped01": 0.77167,
+          "early_layer_frac": 0.4168
+        },
+        "Single-Node DirGINE": {
+          "n": 150,
+          "faithfulness": 0.59465,
+          "faith_err": 0.40535,
+          "abs_err_logits": 2.03375,
+          "retained_ratio": 0.66316,
+          "retained_clipped01": 0.65103,
+          "norm_suff_clipped01": 0.41393,
+          "early_layer_frac": 0.23453
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 150,
+          "faithfulness": 0.61332,
+          "faith_err": 0.38668,
+          "abs_err_logits": 1.96719,
+          "retained_ratio": 0.6591,
+          "retained_clipped01": 0.65244,
+          "norm_suff_clipped01": 0.39968,
+          "early_layer_frac": 0.49493
+        },
+        "Influence": {
+          "n": 150,
+          "faithfulness": 0.61332,
+          "faith_err": 0.38668,
+          "abs_err_logits": 1.96719,
+          "retained_ratio": 0.6591,
+          "retained_clipped01": 0.65244,
+          "norm_suff_clipped01": 0.39968,
+          "early_layer_frac": 0.49493
+        },
+        "|Direct| (AtP)": {
+          "n": 150,
+          "faithfulness": 0.45901,
+          "faith_err": 0.54099,
+          "abs_err_logits": 2.86299,
+          "retained_ratio": 0.47742,
+          "retained_clipped01": 0.49195,
+          "norm_suff_clipped01": 0.22487,
+          "early_layer_frac": 0.11467
+        },
+        "Single-Node Oracle": {
+          "n": 150,
+          "faithfulness": 0.59317,
+          "faith_err": 0.40683,
+          "abs_err_logits": 2.1422,
+          "retained_ratio": 0.64725,
+          "retained_clipped01": 0.63412,
+          "norm_suff_clipped01": 0.41671,
+          "early_layer_frac": 0.26467
+        }
+      },
+      "100": {
+        "Mask-DirGINE (Opt)": {
+          "n": 150,
+          "faithfulness": 0.70083,
+          "faith_err": 0.29917,
+          "abs_err_logits": 1.51189,
+          "retained_ratio": 0.93051,
+          "retained_clipped01": 0.82953,
+          "norm_suff_clipped01": 0.69048,
+          "early_layer_frac": 0.36467
+        },
+        "Mask-MLP (Opt)": {
+          "n": 150,
+          "faithfulness": 0.4684,
+          "faith_err": 0.5316,
+          "abs_err_logits": 2.61305,
+          "retained_ratio": 1.37253,
+          "retained_clipped01": 0.92209,
+          "norm_suff_clipped01": 0.82422,
+          "early_layer_frac": 0.43347
+        },
+        "Single-Node DirGINE": {
+          "n": 150,
+          "faithfulness": 0.68375,
+          "faith_err": 0.31625,
+          "abs_err_logits": 1.58823,
+          "retained_ratio": 0.73529,
+          "retained_clipped01": 0.71921,
+          "norm_suff_clipped01": 0.50213,
+          "early_layer_frac": 0.24867
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 150,
+          "faithfulness": 0.66134,
+          "faith_err": 0.33866,
+          "abs_err_logits": 1.71473,
+          "retained_ratio": 0.70733,
+          "retained_clipped01": 0.68861,
+          "norm_suff_clipped01": 0.46269,
+          "early_layer_frac": 0.46467
+        },
+        "Influence": {
+          "n": 150,
+          "faithfulness": 0.66134,
+          "faith_err": 0.33866,
+          "abs_err_logits": 1.71473,
+          "retained_ratio": 0.70733,
+          "retained_clipped01": 0.68861,
+          "norm_suff_clipped01": 0.46269,
+          "early_layer_frac": 0.46467
+        },
+        "|Direct| (AtP)": {
+          "n": 150,
+          "faithfulness": 0.54553,
+          "faith_err": 0.45447,
+          "abs_err_logits": 2.38247,
+          "retained_ratio": 0.55721,
+          "retained_clipped01": 0.57448,
+          "norm_suff_clipped01": 0.30842,
+          "early_layer_frac": 0.13107
+        },
+        "Single-Node Oracle": {
+          "n": 150,
+          "faithfulness": 0.70273,
+          "faith_err": 0.29727,
+          "abs_err_logits": 1.50907,
+          "retained_ratio": 0.75188,
+          "retained_clipped01": 0.73631,
+          "norm_suff_clipped01": 0.55026,
+          "early_layer_frac": 0.26947
+        }
+      },
+      "200": {
+        "Mask-DirGINE (Opt)": {
+          "n": 150,
+          "faithfulness": 0.72353,
+          "faith_err": 0.27647,
+          "abs_err_logits": 1.40582,
+          "retained_ratio": 1.06359,
+          "retained_clipped01": 0.89512,
+          "norm_suff_clipped01": 0.80986,
+          "early_layer_frac": 0.35413
+        },
+        "Mask-MLP (Opt)": {
+          "n": 150,
+          "faithfulness": 0.42597,
+          "faith_err": 0.57403,
+          "abs_err_logits": 2.8744,
+          "retained_ratio": 1.44163,
+          "retained_clipped01": 0.9338,
+          "norm_suff_clipped01": 0.84054,
+          "early_layer_frac": 0.4321
+        },
+        "Single-Node DirGINE": {
+          "n": 150,
+          "faithfulness": 0.8021,
+          "faith_err": 0.1979,
+          "abs_err_logits": 1.00832,
+          "retained_ratio": 0.83946,
+          "retained_clipped01": 0.82147,
+          "norm_suff_clipped01": 0.65964,
+          "early_layer_frac": 0.26867
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 150,
+          "faithfulness": 0.75109,
+          "faith_err": 0.24891,
+          "abs_err_logits": 1.28377,
+          "retained_ratio": 0.7815,
+          "retained_clipped01": 0.76753,
+          "norm_suff_clipped01": 0.56655,
+          "early_layer_frac": 0.42927
+        },
+        "Influence": {
+          "n": 150,
+          "faithfulness": 0.75109,
+          "faith_err": 0.24891,
+          "abs_err_logits": 1.28377,
+          "retained_ratio": 0.7815,
+          "retained_clipped01": 0.76753,
+          "norm_suff_clipped01": 0.56655,
+          "early_layer_frac": 0.42927
+        },
+        "|Direct| (AtP)": {
+          "n": 150,
+          "faithfulness": 0.62754,
+          "faith_err": 0.37246,
+          "abs_err_logits": 1.87726,
+          "retained_ratio": 0.66196,
+          "retained_clipped01": 0.6619,
+          "norm_suff_clipped01": 0.43128,
+          "early_layer_frac": 0.14593
+        },
+        "Single-Node Oracle": {
+          "n": 150,
+          "faithfulness": 0.80843,
+          "faith_err": 0.19157,
+          "abs_err_logits": 0.9703,
+          "retained_ratio": 0.83233,
+          "retained_clipped01": 0.82038,
+          "norm_suff_clipped01": 0.66773,
+          "early_layer_frac": 0.27647
+        }
+      }
+    },
+    "fineweb": {
+      "5": {
+        "Mask-DirGINE (Opt)": {
+          "n": 20,
+          "faithfulness": 0.75221,
+          "faith_err": 0.24779,
+          "abs_err_logits": 6.45355,
+          "retained_ratio": 0.75333,
+          "retained_clipped01": 0.75277,
+          "norm_suff_clipped01": 0.16407,
+          "early_layer_frac": 0.65
+        },
+        "Mask-MLP (Opt)": {
+          "n": 20,
+          "faithfulness": 0.77767,
+          "faith_err": 0.22233,
+          "abs_err_logits": 5.79787,
+          "retained_ratio": 0.79367,
+          "retained_clipped01": 0.78567,
+          "norm_suff_clipped01": 0.24215,
+          "early_layer_frac": 0.65
+        },
+        "Single-Node DirGINE": {
+          "n": 20,
+          "faithfulness": 0.74047,
+          "faith_err": 0.25953,
+          "abs_err_logits": 6.82442,
+          "retained_ratio": 0.74047,
+          "retained_clipped01": 0.74047,
+          "norm_suff_clipped01": 0.14499,
+          "early_layer_frac": 0.26
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 20,
+          "faithfulness": 0.76618,
+          "faith_err": 0.23382,
+          "abs_err_logits": 6.18469,
+          "retained_ratio": 0.77979,
+          "retained_clipped01": 0.77298,
+          "norm_suff_clipped01": 0.20456,
+          "early_layer_frac": 0.61
+        },
+        "Influence": {
+          "n": 20,
+          "faithfulness": 0.76618,
+          "faith_err": 0.23382,
+          "abs_err_logits": 6.1847,
+          "retained_ratio": 0.77979,
+          "retained_clipped01": 0.77298,
+          "norm_suff_clipped01": 0.20456,
+          "early_layer_frac": 0.61
+        },
+        "|Direct| (AtP)": {
+          "n": 20,
+          "faithfulness": 0.73433,
+          "faith_err": 0.26567,
+          "abs_err_logits": 6.99853,
+          "retained_ratio": 0.73433,
+          "retained_clipped01": 0.73433,
+          "norm_suff_clipped01": 0.13484,
+          "early_layer_frac": 0.03
+        },
+        "Single-Node Oracle": {
+          "n": 20,
+          "faithfulness": 0.73761,
+          "faith_err": 0.26239,
+          "abs_err_logits": 6.95498,
+          "retained_ratio": 0.73761,
+          "retained_clipped01": 0.73761,
+          "norm_suff_clipped01": 0.14551,
+          "early_layer_frac": 0.26
+        }
+      },
+      "10": {
+        "Mask-DirGINE (Opt)": {
+          "n": 20,
+          "faithfulness": 0.76156,
+          "faith_err": 0.23844,
+          "abs_err_logits": 6.23465,
+          "retained_ratio": 0.77734,
+          "retained_clipped01": 0.76945,
+          "norm_suff_clipped01": 0.18683,
+          "early_layer_frac": 0.605
+        },
+        "Mask-MLP (Opt)": {
+          "n": 20,
+          "faithfulness": 0.80323,
+          "faith_err": 0.19677,
+          "abs_err_logits": 5.07317,
+          "retained_ratio": 0.82374,
+          "retained_clipped01": 0.81349,
+          "norm_suff_clipped01": 0.33079,
+          "early_layer_frac": 0.6
+        },
+        "Single-Node DirGINE": {
+          "n": 20,
+          "faithfulness": 0.75901,
+          "faith_err": 0.24099,
+          "abs_err_logits": 6.32362,
+          "retained_ratio": 0.75901,
+          "retained_clipped01": 0.75901,
+          "norm_suff_clipped01": 0.20734,
+          "early_layer_frac": 0.28
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 20,
+          "faithfulness": 0.78186,
+          "faith_err": 0.21814,
+          "abs_err_logits": 5.76548,
+          "retained_ratio": 0.78827,
+          "retained_clipped01": 0.78506,
+          "norm_suff_clipped01": 0.21585,
+          "early_layer_frac": 0.505
+        },
+        "Influence": {
+          "n": 20,
+          "faithfulness": 0.78186,
+          "faith_err": 0.21814,
+          "abs_err_logits": 5.76548,
+          "retained_ratio": 0.78827,
+          "retained_clipped01": 0.78506,
+          "norm_suff_clipped01": 0.21585,
+          "early_layer_frac": 0.505
+        },
+        "|Direct| (AtP)": {
+          "n": 20,
+          "faithfulness": 0.74729,
+          "faith_err": 0.25271,
+          "abs_err_logits": 6.64051,
+          "retained_ratio": 0.74729,
+          "retained_clipped01": 0.74729,
+          "norm_suff_clipped01": 0.16761,
+          "early_layer_frac": 0.05
+        },
+        "Single-Node Oracle": {
+          "n": 20,
+          "faithfulness": 0.74506,
+          "faith_err": 0.25494,
+          "abs_err_logits": 6.7227,
+          "retained_ratio": 0.74506,
+          "retained_clipped01": 0.74506,
+          "norm_suff_clipped01": 0.18012,
+          "early_layer_frac": 0.295
+        }
+      },
+      "20": {
+        "Mask-DirGINE (Opt)": {
+          "n": 20,
+          "faithfulness": 0.76306,
+          "faith_err": 0.23694,
+          "abs_err_logits": 6.17484,
+          "retained_ratio": 0.78061,
+          "retained_clipped01": 0.77184,
+          "norm_suff_clipped01": 0.2098,
+          "early_layer_frac": 0.6675
+        },
+        "Mask-MLP (Opt)": {
+          "n": 20,
+          "faithfulness": 0.83265,
+          "faith_err": 0.16735,
+          "abs_err_logits": 4.27374,
+          "retained_ratio": 0.8604,
+          "retained_clipped01": 0.84653,
+          "norm_suff_clipped01": 0.50889,
+          "early_layer_frac": 0.475
+        },
+        "Single-Node DirGINE": {
+          "n": 20,
+          "faithfulness": 0.78288,
+          "faith_err": 0.21712,
+          "abs_err_logits": 5.69846,
+          "retained_ratio": 0.78288,
+          "retained_clipped01": 0.78288,
+          "norm_suff_clipped01": 0.28382,
+          "early_layer_frac": 0.28
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 20,
+          "faithfulness": 0.80011,
+          "faith_err": 0.19989,
+          "abs_err_logits": 5.26186,
+          "retained_ratio": 0.80011,
+          "retained_clipped01": 0.80011,
+          "norm_suff_clipped01": 0.29902,
+          "early_layer_frac": 0.4775
+        },
+        "Influence": {
+          "n": 20,
+          "faithfulness": 0.80011,
+          "faith_err": 0.19989,
+          "abs_err_logits": 5.26186,
+          "retained_ratio": 0.80011,
+          "retained_clipped01": 0.80011,
+          "norm_suff_clipped01": 0.29902,
+          "early_layer_frac": 0.4775
+        },
+        "|Direct| (AtP)": {
+          "n": 20,
+          "faithfulness": 0.75717,
+          "faith_err": 0.24283,
+          "abs_err_logits": 6.39912,
+          "retained_ratio": 0.75717,
+          "retained_clipped01": 0.75717,
+          "norm_suff_clipped01": 0.21044,
+          "early_layer_frac": 0.07
+        },
+        "Single-Node Oracle": {
+          "n": 20,
+          "faithfulness": 0.76712,
+          "faith_err": 0.23288,
+          "abs_err_logits": 6.14749,
+          "retained_ratio": 0.76712,
+          "retained_clipped01": 0.76712,
+          "norm_suff_clipped01": 0.23603,
+          "early_layer_frac": 0.2875
+        }
+      },
+      "50": {
+        "Mask-DirGINE (Opt)": {
+          "n": 20,
+          "faithfulness": 0.8494,
+          "faith_err": 0.1506,
+          "abs_err_logits": 3.95611,
+          "retained_ratio": 0.8816,
+          "retained_clipped01": 0.8655,
+          "norm_suff_clipped01": 0.52509,
+          "early_layer_frac": 0.584
+        },
+        "Mask-MLP (Opt)": {
+          "n": 20,
+          "faithfulness": 0.87592,
+          "faith_err": 0.12408,
+          "abs_err_logits": 3.27028,
+          "retained_ratio": 0.89719,
+          "retained_clipped01": 0.88655,
+          "norm_suff_clipped01": 0.61213,
+          "early_layer_frac": 0.382
+        },
+        "Single-Node DirGINE": {
+          "n": 20,
+          "faithfulness": 0.83048,
+          "faith_err": 0.16952,
+          "abs_err_logits": 4.47178,
+          "retained_ratio": 0.83048,
+          "retained_clipped01": 0.83048,
+          "norm_suff_clipped01": 0.41074,
+          "early_layer_frac": 0.239
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 20,
+          "faithfulness": 0.84732,
+          "faith_err": 0.15268,
+          "abs_err_logits": 4.04931,
+          "retained_ratio": 0.84732,
+          "retained_clipped01": 0.84732,
+          "norm_suff_clipped01": 0.441,
+          "early_layer_frac": 0.459
+        },
+        "Influence": {
+          "n": 20,
+          "faithfulness": 0.84732,
+          "faith_err": 0.15268,
+          "abs_err_logits": 4.04931,
+          "retained_ratio": 0.84732,
+          "retained_clipped01": 0.84732,
+          "norm_suff_clipped01": 0.441,
+          "early_layer_frac": 0.459
+        },
+        "|Direct| (AtP)": {
+          "n": 20,
+          "faithfulness": 0.78507,
+          "faith_err": 0.21493,
+          "abs_err_logits": 5.64118,
+          "retained_ratio": 0.78507,
+          "retained_clipped01": 0.78507,
+          "norm_suff_clipped01": 0.30107,
+          "early_layer_frac": 0.099
+        },
+        "Single-Node Oracle": {
+          "n": 20,
+          "faithfulness": 0.81102,
+          "faith_err": 0.18898,
+          "abs_err_logits": 4.98877,
+          "retained_ratio": 0.81102,
+          "retained_clipped01": 0.81102,
+          "norm_suff_clipped01": 0.35047,
+          "early_layer_frac": 0.292
+        }
+      },
+      "100": {
+        "Mask-DirGINE (Opt)": {
+          "n": 20,
+          "faithfulness": 0.87064,
+          "faith_err": 0.12936,
+          "abs_err_logits": 3.42862,
+          "retained_ratio": 1.00776,
+          "retained_clipped01": 0.9392,
+          "norm_suff_clipped01": 0.73503,
+          "early_layer_frac": 0.4215
+        },
+        "Mask-MLP (Opt)": {
+          "n": 20,
+          "faithfulness": 0.89058,
+          "faith_err": 0.10942,
+          "abs_err_logits": 2.92829,
+          "retained_ratio": 0.94371,
+          "retained_clipped01": 0.91715,
+          "norm_suff_clipped01": 0.65194,
+          "early_layer_frac": 0.375
+        },
+        "Single-Node DirGINE": {
+          "n": 20,
+          "faithfulness": 0.88142,
+          "faith_err": 0.11858,
+          "abs_err_logits": 3.16301,
+          "retained_ratio": 0.88142,
+          "retained_clipped01": 0.88142,
+          "norm_suff_clipped01": 0.52584,
+          "early_layer_frac": 0.2365
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 20,
+          "faithfulness": 0.88571,
+          "faith_err": 0.11429,
+          "abs_err_logits": 3.02271,
+          "retained_ratio": 0.88571,
+          "retained_clipped01": 0.88571,
+          "norm_suff_clipped01": 0.53751,
+          "early_layer_frac": 0.4465
+        },
+        "Influence": {
+          "n": 20,
+          "faithfulness": 0.88571,
+          "faith_err": 0.11429,
+          "abs_err_logits": 3.02271,
+          "retained_ratio": 0.88571,
+          "retained_clipped01": 0.88571,
+          "norm_suff_clipped01": 0.53751,
+          "early_layer_frac": 0.4465
+        },
+        "|Direct| (AtP)": {
+          "n": 20,
+          "faithfulness": 0.82657,
+          "faith_err": 0.17343,
+          "abs_err_logits": 4.58274,
+          "retained_ratio": 0.82657,
+          "retained_clipped01": 0.82657,
+          "norm_suff_clipped01": 0.4004,
+          "early_layer_frac": 0.1185
+        },
+        "Single-Node Oracle": {
+          "n": 20,
+          "faithfulness": 0.85492,
+          "faith_err": 0.14508,
+          "abs_err_logits": 3.85378,
+          "retained_ratio": 0.85492,
+          "retained_clipped01": 0.85492,
+          "norm_suff_clipped01": 0.48862,
+          "early_layer_frac": 0.2885
+        }
+      },
+      "200": {
+        "Mask-DirGINE (Opt)": {
+          "n": 20,
+          "faithfulness": 0.88663,
+          "faith_err": 0.11337,
+          "abs_err_logits": 3.17104,
+          "retained_ratio": 1.09395,
+          "retained_clipped01": 0.99029,
+          "norm_suff_clipped01": 0.90429,
+          "early_layer_frac": 0.33175
+        },
+        "Mask-MLP (Opt)": {
+          "n": 20,
+          "faithfulness": 0.90662,
+          "faith_err": 0.09338,
+          "abs_err_logits": 2.49927,
+          "retained_ratio": 0.96902,
+          "retained_clipped01": 0.93782,
+          "norm_suff_clipped01": 0.68502,
+          "early_layer_frac": 0.4265
+        },
+        "Single-Node DirGINE": {
+          "n": 20,
+          "faithfulness": 0.92662,
+          "faith_err": 0.07338,
+          "abs_err_logits": 1.96704,
+          "retained_ratio": 0.93027,
+          "retained_clipped01": 0.92845,
+          "norm_suff_clipped01": 0.67358,
+          "early_layer_frac": 0.25625
+        },
+        "PruneGraph (Conn-Infl)": {
+          "n": 20,
+          "faithfulness": 0.92835,
+          "faith_err": 0.07165,
+          "abs_err_logits": 1.93331,
+          "retained_ratio": 0.92835,
+          "retained_clipped01": 0.92835,
+          "norm_suff_clipped01": 0.67761,
+          "early_layer_frac": 0.42075
+        },
+        "Influence": {
+          "n": 20,
+          "faithfulness": 0.92835,
+          "faith_err": 0.07165,
+          "abs_err_logits": 1.93331,
+          "retained_ratio": 0.92835,
+          "retained_clipped01": 0.92835,
+          "norm_suff_clipped01": 0.67761,
+          "early_layer_frac": 0.42075
+        },
+        "|Direct| (AtP)": {
+          "n": 20,
+          "faithfulness": 0.86596,
+          "faith_err": 0.13404,
+          "abs_err_logits": 3.56504,
+          "retained_ratio": 0.86596,
+          "retained_clipped01": 0.86596,
+          "norm_suff_clipped01": 0.50453,
+          "early_layer_frac": 0.147
+        },
+        "Single-Node Oracle": {
+          "n": 20,
+          "faithfulness": 0.91191,
+          "faith_err": 0.08809,
+          "abs_err_logits": 2.37158,
+          "retained_ratio": 0.91191,
+          "retained_clipped01": 0.91191,
+          "norm_suff_clipped01": 0.63645,
+          "early_layer_frac": 0.28125
+        }
+      }
+    }
+  }
+}
