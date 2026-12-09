@@ -113,17 +113,18 @@ render_table(
 
 render_table(
     'table4_speed',
-    'Table 4. Wall-Clock Latency to Score All 1,000 Feature Nodes per Prompt (Tesla V100-32GB, FP32)',
+    'Table 4. Wall-Clock Latency per Prompt (1,000 Nodes, FP32) — Including Feature & Graph Extraction',
     ['Scoring Method', 'Device', 'Time / prompt', '1,000 prompts', 'vs. 1-by-1', 'vs. Batched'],
     [
-        ['One-by-one knockouts (bs=1)', 'V100-32GB', '43.83 s', '12.2 hours', '1×', '0.04×'],
-        ['Batched knockouts (bs=250)', 'V100-32GB', '1.64 s', '27.3 min', '27×', '1×'],
-        ['Directed GINE (32 × 4)', '4-thread CPU', '8.58 ms', '8.6 s', '5,111×', '191×'],
-        ['Directed GINE (512 × 4)', 'V100-32GB', '**5.73 ms**', '**5.7 s**', '**7,649×**', '**286×**'],
-        ['Directed GINE (32 × 4)', 'V100-32GB', '**2.02 ms**', '**2.0 s**', '**21,659×**', '**808×**'],
+        ['One-by-one knockouts (bs=1, 1,000 passes)', 'V100-32GB', '43.83 s', '12.2 hours', '1×', '0.04×'],
+        ['Batched knockouts (bs=250, 4 passes)', 'V100-32GB', '1.64 s', '27.3 min', '27×', '1×'],
+        ['GINE (32 × 4, forward only)', '4-thread CPU', '8.58 ms', '8.6 s', '5,111×', '191×'],
+        ['GINE (512 × 4, forward only)', 'V100-32GB', '**5.73 ms**', '**5.7 s**', '**7,649×**', '**286×**'],
+        ['Feature calc (2.91 ms) + GINE (512 × 4)', 'CPU + V100', '**8.64 ms**', '**8.6 s**', '**5,073×**', '**190×**'],
+        ['End-to-end: circuit-tracer (1.30s) + feat + GINE', 'H100-80GB', '**1.31 s**', '**21.8 min**', '**~34×**', '**1.64×**'],
     ],
-    col_widths=[2.6, 1.35, 1.3, 1.35, 1.15, 1.15],
-    highlight_rows=(3, 4),
+    col_widths=[3.15, 1.25, 1.25, 1.3, 1.05, 1.05],
+    highlight_rows=(4, 5),
     right_align_from=2,
 )
 print('TABLES_DONE')
