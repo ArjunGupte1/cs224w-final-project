@@ -275,6 +275,12 @@ def figures(out, A, P, F, B, groups, te, C, mu):
     # Figure 1
     fig, ax = plt.subplots(figsize=(7.2, 3.4))
     mets = [('spearman', 'Spearman ρ'), ('p@10', 'Precision@10'), ('p@50', 'Precision@50')]
+    fig1_labels = {
+        'Random': 'Random',
+        '|Direct effect|': '|Direct Effect|',
+        'Circuit-tracer influence': 'Circuit-Tracer Influence',
+        'Node MLP 256 (rank)': 'Node MLP 256 (Rank)',
+    }
     w = 0.2
     for i, m in enumerate(main4):
         vals = [Ai.loc[m, k] for k, _ in mets]
@@ -285,12 +291,12 @@ def figures(out, A, P, F, B, groups, te, C, mu):
             yerr = np.array([[Ai.loc[m, k] - Ai.loc[m, f'{k}_ci95_lo'] for k, _ in mets],
                              [Ai.loc[m, f'{k}_ci95_hi'] - Ai.loc[m, k] for k, _ in mets]])
         x = np.arange(3) + (i - 1.5) * w
-        ax.bar(x, vals, w, color=COL[m], label=m, yerr=yerr, capsize=2, error_kw={'lw': 0.8})
+        ax.bar(x, vals, w, color=COL[m], label=fig1_labels[m], yerr=yerr, capsize=2, error_kw={'lw': 0.8})
         for xi, v in zip(x, vals):
             ax.text(xi, max(v, 0) + 0.015, f'{v:.3f}', ha='center', va='bottom', fontsize=6.5)
     ax.set_xticks(np.arange(3), [l for _, l in mets]); ax.set_ylim(-0.02, 0.78); ax.axhline(0, color='k', lw=0.5)
-    ax.set_ylabel('Mean over 714 test prompts')
-    ax.set_title('Learned node MLP vs. linear attribution: ranking knockout effects')
+    ax.set_ylabel('Mean Over 714 Test Prompts')
+    ax.set_title('Learned Node MLP vs. Linear Attribution: Ranking Knockout Effects')
     ax.legend(ncol=4, fontsize=7.5, loc='upper center', bbox_to_anchor=(0.5, -0.1))
     fig.text(0.0, -0.1, 'Error bars: MLP = std over 3 seeds; random = std over 10 seeds; attribution = 95% bootstrap CI over prompts.',
              fontsize=6.5, color='#555')
