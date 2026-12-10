@@ -96,7 +96,7 @@ render_table(
 
 render_table(
     'table3_faithfulness',
-    'Table 3. Real Joint Circuit-Pruning Exact Faithfulness in Gemma-3-1B FP32 (714 Test Prompts)',
+    'Table 4. Real Joint Circuit-Pruning Exact Faithfulness in Gemma-3-1B FP32 (714 Test Prompts)',
     ['Method', 'k=0', 'k=10', 'k=20', 'k=50', 'k=100', 'k=200', 'k=500', 'AUC'],
     [
         ['True |knockout| (oracle)', '0.470', '0.507', '0.564', '0.645', '0.723', '0.813', '0.941', '**0.892**'],
@@ -113,7 +113,7 @@ render_table(
 
 render_table(
     'table4_speed',
-    'Table 4. Wall-Clock Latency per Prompt (1,000 Nodes, FP32) — Including Feature & Graph Extraction',
+    'Table 5. Wall-Clock Latency per Prompt (1,000 Nodes, FP32) — Including Feature & Graph Extraction',
     ['Scoring Method', 'Device', 'Time / prompt', '1,000 prompts', 'vs. 1-by-1', 'vs. Batched'],
     [
         ['One-by-one knockouts (bs=1, 1,000 passes)', 'V100-32GB', '43.83 s', '12.2 hours', '1×', '0.04×'],
@@ -127,4 +127,21 @@ render_table(
     highlight_rows=(4, 5),
     right_align_from=2,
 )
+render_table(
+    'table5_beyond',
+    'Table 3. Inductive Structural GNNs vs. Transductive Feature-ID Embeddings (714 Test + 500 FineWeb)',
+    ['Model Variant', 'Mode', 'Test Spearman', 'P@10', 'FineWeb OOD', '0-Shot 4B/12B'],
+    [
+        ['DirGINE (512 × 4) + JumpReLU cliffs', 'Inductive', '0.680 ± 0.000', '0.631', '0.576', 'Yes (+0.42 on 12B)'],
+        ['DirGATv2 (256 × 4) + v2 features', 'Inductive', '0.682 ± 0.001', '0.647', '**0.586**', 'Yes (ID-free)'],
+        ['GraphGPS (DirGINE + global attn)', 'Inductive', '0.675', '0.630', '0.581', 'Yes (3× cost)'],
+        ['Node MLP (512) + 64-d Feature-ID', 'Transductive', '0.713 ± 0.000', '0.639', '0.542 (−0.04)', 'No (1B IDs)'],
+        ['DirGATv2 + v2 + 64-d Feature-ID', 'Transductive', '**0.719 ± 0.001**', '0.642', '0.549 (−0.04)', 'No (1B IDs)'],
+        ['Blend: 3 ID + 3 non-ID DirGATv2', 'Hybrid (1B)', '**0.724**', '**0.664**', '**0.591**', 'Partial'],
+    ],
+    col_widths=[3.15, 1.35, 1.55, 0.90, 1.55, 1.95],
+    highlight_rows=(1, 4, 5),
+    right_align_from=2,
+)
+
 print('TABLES_DONE')

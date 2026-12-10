@@ -83,17 +83,13 @@ A feature firing during a prompt only proves **correlation**, not causation. For
 
 </details>
 
-To know a feature's **true causal importance**, you have to perform a **knockout** (zero ablation): reach into the running model, switch off that feature's output, let the rest of the network recompute normally, and measure how much the answer shifts. Knockouts give ground truth, but testing all 1,000 nodes one by one takes **1,000 forward passes per prompt** (about **44 seconds per prompt** on a V100 GPU).
-
-**Our key idea:** A feature's true knockout effect depends directly on its **graph neighborhood**: the incoming edges pushing it past its threshold, the downstream paths carrying its signal to the output, and the competing or backup edges around it. That makes predicting knockout importance from an attribution graph a natural **node-level graph machine learning problem**.
-
-Train a Graph Neural Network (GNN) **once** on attribution graphs labeled with measured knockouts. At test time, one GNN forward pass replaces 1,000 costly LLM knockouts, running **7,650× to 21,700× faster** on the same GPU.
+Testing all 1,000 candidate features via real knockouts takes **1,000 LLM forward passes per prompt** (~**44 seconds** sequentially on a V100 GPU). **Our key idea:** because a feature's knockout effect is governed by its **graph neighborhood**—parents pushing it past threshold, downstream paths to the output, and parallel backups or inhibitors—we can train a **Graph Neural Network (GNN)** once on measured FP32 knockouts and score any new attribution graph in **one millisecond-scale pass**.
 
 **Headline results at a glance:**
 - **Dataset:** We built and publicly released **5,252 FP32 attribution graphs** from Gemma-3-1B + Gemma Scope 2 transcoders, with **4.74 million** single-feature knockout labels across five task families plus an out-of-distribution FineWeb test set.
-- **Ranking accuracy:** Our best scaled Directed GINE (`512 × 4`) achieves **0.677 Spearman** and **62.3% Precision@10**, up from **0.549 Spearman** and **36.0% Precision@10** for `circuit-tracer` influence (winning on **99.4%** of test prompts).
-- **Real joint circuit pruning:** When we actually keep only the GNN's top-$k$ nodes and zero-ablate the rest *together* in Gemma-3-1B, our GNN beats every baseline in overall faithfulness AUC (**0.883** vs. **0.865** for influence, closing **67%** of the gap to the single-node oracle **0.892**) and preserves the right answer on **98.9%** of prompts using just 5% of the graph ($k = 50$).
-- **Speed:** Scoring all 1,000 nodes drops from **43.8 s** (sequential knockouts) or **1.64 s** (batched-250 knockouts) to **2.0–5.7 ms** on the same V100 GPU.
+- **Ranking accuracy:** Inductive structural GNNs (`DirGINE 512 × 4` + JumpReLU cliffs and `DirGATv2 256 × 4`) reach **0.680–0.682 Spearman** and **63.1–64.7% Precision@10** (up from **0.549** and **36.0%** for `circuit-tracer` influence, winning on **99.4%** of test prompts and transferring **zero-shot to Gemma-3-4B & 12B**); adding transductive feature-ID embeddings reaches **0.719** (`0.732` ensemble) in-distribution.
+- **Real joint circuit pruning:** Single-node GINE wins overall faithfulness AUC (**0.883** vs. **0.865** for influence, **98.9%** answer preservation at $k = 50$), and training a **Mask-Conditioned GINE** on 32 cheap multi-node masks per prompt eliminates the $k \le 20$ sparsity dip completely (`0.591` vs. `0.498` influence on unseen entities).
+- **Speed:** Scoring all 1,000 nodes drops from **43.8 s** (1-by-1) or **1.64 s** (batched-250) to **5.7 ms** (`8.6 ms` including feature calculation) on a V100 GPU.
 
 ---
 
@@ -400,6 +396,24 @@ Scaling from our CPU prototype (`32 × 4`, 8–30 epochs) to GPUs (`128 / 256 / 
 - **Leave-one-family-out transfer:** Holding an entire family out of training and validation drops Directed GINE (`256 × 4`) from `0.674` to **0.606** average Spearman — still clearly ahead of influence (**0.567**). Facts (~`0.65`), multi-hop (~`0.64`), and antonyms (~`0.63`) transfer smoothly, while IOI (~`0.54`) and SVA (~`0.57`) rely more on task-specific multi-token routing.
 - **FineWeb OOD plateau:** All GNNs beat influence on natural web text (`0.568–0.575` vs. `0.497`), though scaling from width 32 (`0.577`) to width 512 (`0.569`) did not improve FineWeb further — extra capacity mostly fits the five template families.
 
+### 5.4 Pushing Further: Directed Attention, GraphGPS, and Inductive Structure vs. Feature-ID Memorization
+Finally, we explored richer graph-transformer layers, JumpReLU cliff features, and a classic CS224W question: **what happens if we let the GNN memorize feature identities (`(layer, feature_id)` embeddings) instead of relying purely on graph structure?**
+
+| Model Variant | Mode | Test Spearman | P@10 | FineWeb OOD | Zero-Shot `4B` / `12B` Transfer |
+|---|---|---:|---:|---:|---|
+| `DirGINE (512 × 4)` + JumpReLU cliffs | Inductive | 0.680 ± 0.000 | 0.631 | 0.576 | **Yes** (`+0.417` vs. `−0.001` on `12B`!) |
+| **`DirGATv2 (256 × 4)` + v2 features** | Inductive | **0.682 ± 0.001** | **0.647** | **0.586** | **Yes** (ID-free) |
+| `GraphGPS` (`DirGINE` + global attention) | Inductive | 0.675 | 0.630 | 0.581 | Yes (`3×` training cost) |
+| `Node MLP (512)` + `64-d` Feature-ID | Transductive | 0.713 ± 0.000 | 0.639 | 0.542 (−0.04) | No (`1B`-specific IDs) |
+| **`DirGATv2` + v2 + `64-d` Feature-ID** | Transductive | **0.719 ± 0.001** | 0.642 | 0.549 (−0.04) | No (`1B`-specific IDs) |
+| **Rank-Blend: 3 ID + 3 non-ID `DirGATv2`** | Hybrid (`1B`) | **0.724** | **0.664** | **0.591** | Partial |
+
+Four crisp Graph-ML lessons emerge:
+1. **Local directed attention (`DirGATv2`) + JumpReLU cliff features push inductive P@10 to `63.1%–64.7%`:** Extracting each feature's exact JumpReLU threshold margin $a_v - \theta_v$ reveals that **7.2% of kept feature$\to$feature edges alone exceed their child's entire threshold margin** (flipping the child off on ablation!), lifting `DirGINE` to `0.680` Spearman / `63.1%` P@10 (`0.578` FineWeb at `256 × 4`), while `DirGATv2` with richer edge/rank features (`v2`) reaches `0.682` Spearman / `64.7%` P@10 and **`0.586` FineWeb**.
+2. **`GraphGPS` global attention adds zero gain at `3×` cost:** Augmenting local `DirGINE` layers with all-pairs Transformer self-attention (`GraphGPS` [15]) matches `DirGATv2` (`0.675`) while costing `3×` more compute—confirming that **4-hop directed neighborhoods already capture the relevant causal context**.
+3. **The Inductive vs. Transductive trade-off:** Adding a learned `64-d` lookup embedding per `(layer, feature_id)` jumps in-distribution test Spearman to **`0.719`** (**`0.732` / `67.0%` P@10** for an 8-model ensemble, since `99.4%` of test IDs appear in train), with `DirGATv2 + ID` still beating `Node MLP + ID` ($p = 2 \times 10^{-83}$). However, feature-ID embeddings **hurt FineWeb OOD (`0.586 → 0.549`)** and held-out families because they memorize prompt-template priors rather than transferable circuit physics. Blending 3 ID + 3 non-ID models gets both on Gemma-3-1B (`0.724` ID, `0.591` FineWeb).
+4. **Why ID-free inductive GNNs shine — Zero-Shot Transfer to `Gemma-3-4B` & `12B` (`48` Layers!):** Because our inductive GNNs use normalized depth `layer / L` and zero model-specific IDs, we froze our `Gemma-3-1B` (`26`-layer) `DirGINE` and evaluated it **100% zero-shot** on **`Gemma-3-4B`** (`34` layers), **`Gemma-3-12B`** (`48` layers), and **`1B` Cross-Layer Transcoders (`CLT-262k`)**. On `48`-layer `Gemma-3-12B`, `circuit-tracer` influence **collapses completely to `-0.001` Spearman** (`4.5%` P@10) because row-normalized power iteration piles mass onto layers `0–5`, whereas our frozen `1B` `DirGINE` recovers **`+0.417` Spearman** (`thr20`) and **`3.4×–4.9×` higher P@10/P@20** (`15.5% / 16.0%`) in **`5.4 ms`** (`700×` faster than 500 knockouts)!
+
 ---
 
 ## 6. The Ultimate Test: Real Joint Circuit Pruning in Gemma-3-1B
@@ -452,6 +466,8 @@ We measure **exact faithfulness** $1 - |m_{\text{clean}} - m_{\text{kept-}k}| / 
    Inspecting the top-10 picks on SVA explains the crossover immediately: single-node knockouts (and therefore our GNN) favor **late-layer, final-token features** (median layer **16–17**, ~65% at the last token), because those carry huge individual effects when the rest of the model is intact. `circuit-tracer` influence favors **early-layer upstream roots** (median layer **4**, 19% at the last token). When you wipe out 990 nodes and keep only 10, keeping 10 late-layer nodes starves them of upstream input, whereas keeping 10 early roots preserves downstream signal. As soon as $k \ge 50$, GINE captures both upstream and downstream pieces and beats Influence everywhere (especially on **IOI** and **SVA**).
 2. **Why unsigned $|\Delta_v|$ is essential for faithful circuits:**
    We also tested a *signed* oracle that keeps helpful ($+\Delta_v$) nodes and removes inhibitory ($-\Delta_v$) nodes. Instead of recovering the clean model (`1.0×`), its retained margin explodes to **`1.74×` at $k = 50$ and `3.24×` at $k = 500$** (exact faithfulness `-1.24`). Real language-model circuits balance strong promoters against strong suppressors; unsigned $|\Delta_v|$ keeps both.
+3. **Closing the $k \le 20$ gap with a Mask-Conditioned GNN Surrogate $\hat{m}(G, z)$:**
+   Why did every single-node predictor—even the ground-truth single-node oracle!—lag at $k = 10$? Because circuit pruning is fundamentally a *combinatorial subset* problem, not an additive sum of isolated knockouts (pairwise conditional-knockout weighting gave `+1.7` pts P@10, confirming non-additivity). To test this directly on a strict **zero-entity-overlap split**, we sampled just **`M = 32` random multi-node coalition masks per prompt** (`56.5 ms/prompt` in one batched pass—**`21.9×` cheaper** than 1,000 single-node knockouts!) and trained a **Mask-Conditioned `DirGINE`** $\hat{m}(G, z)$ that takes a candidate binary mask $z \in \{0, 1\}^{1000}$ as an extra node input and predicts the resulting circuit output. On 4,800 unseen-entity masks, **`Mask-DirGINE` achieves `2.1×–3.3×` higher $R^2$ (`0.211`) than no-edge `Mask-MLP` (`0.102`) and `DeepSets` (`0.065`)**—because an edge-free model cannot tell whether a node's parents or backups are kept in $z$! Optimizing $z$ directly inside `Mask-DirGINE` (`102 ms`, **zero LLM passes**) **eliminates the early-layer starvation dip**, lifting unseen-entity faithfulness at $k = 5 / 10 / 20$ from `0.395 / 0.400 / 0.493` (single-node `DirGINE`) to **`0.538 / 0.591 / 0.630`**, decisively beating both `Influence` (`0.490 / 0.498 / 0.527`) and the `1,000`-pass single-node oracle (`0.406 / 0.416 / 0.467`)!
 
 ### Second Semantically Labeled Circuit (Held-Out Test Prompt): Textbook IOI Recovered in 2 ms
 Just as **Figure 3** showed our GNN recovering `Japan + currency → yen` on a training prompt while linear attribution got only `1/10`, **Figure 8** inspects a held-out test prompt from Indirect Object Identification (`ioi_00995`: *"While Michael and Tom were working at the store, Tom gave a basket to"* → `"Michael"` vs. `"Tom"`, clean gap $m = +4.59$). In Wang et al.'s classic IOI mechanism [12], the model must detect that **`"Tom"` is repeated at token 11 ($S_2$)** so *S-Inhibition* suppresses `"Tom"` and *Name-Mover* features output `"Michael"` at `"to"`:
@@ -485,9 +501,9 @@ To measure real wall-clock savings apples-to-apples, we benchmarked sequential o
 
 ## 8. Limitations and What Comes Next
 
-- **Single-node supervision vs. multi-node interactions:** Our GNN learns individual knockout effects, which excels at $k \ge 50$ but misses multi-node dependencies at $k \le 10$ (and cannot directly model OR-gate backups). Adding a small set of random **group-knockout labels** is a natural next step.
-- **Template diversity & OOD generalization:** While our GNN beats linear attribution on FineWeb and held-out families, scaling width mostly improved in-distribution accuracy. Training on more diverse natural-text prompts should close that OOD gap.
-- **JumpReLU threshold margins & off-graph sleepers:** In a follow-up ablation extracting exact Gemma Scope 2 JumpReLU thresholds (`a_v - θ_v`), parent→child cliff-flip edge indicators (`1[a_v - w_uv ≤ θ_v]`, which fire on **7.2%** of kept feature edges!), and un-truncated output-sink edges, `512 × 4` Directed GINE rises further to **`0.680` Spearman**, **`63.1%` P@10**, and **`0.578` FineWeb OOD** (`256 × 4`). Closing the remaining gap beyond `0.68` requires modeling *off-graph dormant features* that wake up on ablation and *dynamic Q/K attention shifts*.
+- **Off-graph dormant sleepers & frozen Q/K attention:** Even with exact JumpReLU cliff indicators (`0.680` Spearman), our GNN sees only the 1,000 candidate features traced under clean frozen attention. Modeling *dormant off-graph features* that wake up after upstream ablations and *dynamic Q/K attention shifts* is the primary frontier beyond `0.68`.
+- **Scaling combinatorial mask surrogates:** Our `M = 32` `Mask-DirGINE` prototype already resolved the $k \le 20$ sparsity dip on unseen entities; scaling coalition training across diverse natural-text corpora and Cross-Layer Transcoders is a natural next step.
+- **Downstream safety & alignment interventions:** Plugging millisecond GNN-pruned circuits directly into automated spurious-shortcut removal (like *SHIFT* [14], where our zero-shot `1B → 4B` `DirGINE` lifted `Bias-in-Bios` worst-group accuracy from `60%` to `70%`) opens the door to scalable, real-time circuit auditing.
 
 We hope our public FP32 dataset ([mridulag/gemma3-1b-attribution-knockouts](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts)) and PyG pipeline give both the mechanistic interpretability and graph ML communities a concrete real-LLM benchmark for amortized circuit discovery.
 
@@ -522,3 +538,5 @@ We hope our public FP32 dataset ([mridulag/gemma3-1b-attribution-knockouts](http
 [13] F. Zhang and N. Nanda. *Towards Best Practices of Activation Patching in Language Models: Metrics and Methods.* ICLR, 2024.
 
 [14] S. Marks, C. Rager, E. J. Michaud, Y. Belinkov, D. Bau, and A. Mueller. *Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs in Language Models.* ICLR, 2025.
+
+[15] L. Rampášek, M. Galkin, V. P. Dwivedi, A. T. Luu, G. Wolf, and D. Beaini. *Recipe for a General, Powerful, Scalable Graph Transformer.* NeurIPS, 2022.

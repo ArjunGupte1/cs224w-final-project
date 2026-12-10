@@ -13,8 +13,9 @@ OUT_PATH = Path("/home/mridulag/cs224w-final-project/blog/medium_import.html")
 TABLE_MAP = [
     ("table1_dataset.png", "Table 1. Public Gemma-3-1B FP32 knockout dataset across five task families plus FineWeb out-of-distribution test prompts."),
     ("table2_architectures.png", "Table 2. Test-set ranking results across baselines and GNN architectures (714 in-distribution test prompts + 500 FineWeb OOD prompts)."),
-    ("table3_faithfulness.png", "Table 3. Real joint circuit-pruning exact faithfulness in Gemma-3-1B FP32 (714 test prompts)."),
-    ("table4_speed.png", "Table 4. Controlled wall-clock latency to score all 1,000 feature nodes per prompt on a Tesla V100-32GB GPU (FP32)."),
+    ("table5_beyond.png", "Table 3. Inductive structural GNNs vs. transductive feature-ID embeddings across 714 test prompts, 500 FineWeb OOD prompts, and zero-shot cross-scale transfer."),
+    ("table3_faithfulness.png", "Table 4. Real joint circuit-pruning exact faithfulness in Gemma-3-1B FP32 (714 test prompts)."),
+    ("table4_speed.png", "Table 5. Controlled wall-clock latency per prompt (including feature calculation) on V100-32GB and H100-80GB GPUs (FP32)."),
 ]
 
 # Clean Unicode conversions for LaTeX expressions in our draft
@@ -69,10 +70,18 @@ INLINE_MATH = [
     (r"$m_{\text{kept-}k} / m_{\text{clean}}$", "m_kept-k / m_clean"),
     (r"$m_{\text{kept-}k} > 0$", "m_kept-k > 0"),
     (r"$k = 50\text{–}500$", "k = 50–500"),
-    (r"$k = 50$", "k = 50"), (r"$k = 100$", "k = 100"), (r"$k = 500$", "k = 500"),
+    (r"$k = 10$", "k = 10"), (r"$k = 50$", "k = 50"), (r"$k = 100$", "k = 100"), (r"$k = 500$", "k = 500"),
     (r"$k \le 10$", "k ≤ 10"), (r"$k \ge 50$", "k ≥ 50"),
     (r"$+\Delta_v$", "+Δ_v"), (r"$-\Delta_v$", "−Δ_v"), (r"$|\Delta_v|$", "|Δ_v|"),
     (r"$z_a(x) - \frac{1}{|V|}\sum_w z_w(x)$", "z_a(x) − (1/|V|) ∑_w z_w(x)"),
+    (r"$\hat{m}(G, z)$", "m̂(G, z)"),
+    (r"$z \in \{0, 1\}^{1000}$", "z ∈ {0, 1}¹⁰⁰⁰"),
+    (r"$k = 5 / 10 / 20$", "k = 5 / 10 / 20"),
+    (r"$k \le 20$", "k ≤ 20"),
+    (r"$a_v - \theta_v$", "a_v − θ_v"),
+    (r"$p = 2 \times 10^{-83}$", "p = 2 × 10⁻⁸³"),
+    (r"$\to$", "→"),
+    (r"$z$", "z"),
     (r"$m = +6.33$", "m = +6.33"),
     (r"$m = +4.59$", "m = +4.59"),
     (r"$S_2$", "S₂"), (r"$S_1$", "S₁"),
