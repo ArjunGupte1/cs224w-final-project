@@ -353,16 +353,16 @@ Pushing beyond `base17` with **directed attention (`DirGATv2`)**, **`GraphGPS`**
 | Model Variant | Mode | Test Spearman | P@10 | FineWeb OOD | Zero-Shot `4B` / `12B` Transfer |
 |---|---|---:|---:|---:|---|
 | `DirGINE (512 × 4)` + JumpReLU cliffs | Inductive | 0.680 ± 0.000 | 0.631 | 0.576 | **Yes** (`+0.417` vs. `−0.001` on `12B`!) |
-| **`DirGATv2 (256 × 4)` + `v3` (`v2` + cliffs)** | Inductive | **0.682 ± 0.000** | **0.650** | **0.586** | **Yes** (ID-free) |
+| **`DirGATv2 (256 × 4)` + `v3` (`v2` + cliffs)** | Inductive | **0.682** | **0.652** | **0.586** | **Yes** (ID-free) |
 | `GraphGPS` (`DirGINE` + global attention) | Inductive | 0.675 | 0.630 | 0.581 | Yes (`3×` training cost) |
 | `Node MLP (512)` + `64-d` Feature-ID | Transductive | 0.713 ± 0.000 | 0.639 | 0.542 (−0.04) | No (`1B`-specific IDs) |
 | **`DirGATv2` + `v2` + `64-d` Feature-ID** | Transductive | **0.719 ± 0.001** | 0.642 | 0.549 (−0.04) | No (`1B`-specific IDs) |
-| **Rank-Blend: 3 ID + 3 non-ID `DirGATv2` (`v3`)** | Hybrid (`1B`) | **0.725** | **0.666** | **0.592** | Partial |
+| **Rank-Blend: 3 ID + 3 non-ID `DirGATv2`** | Hybrid (`1B`) | **0.724** | **0.664** | **0.591** | Partial |
 
 1. **Bidirectional flow is essential; depth 4 is optimal:** Inside `DirGINE`, combining *both* directions (`0.674`) beats incoming-only (`0.665`) and outgoing-only (`0.656`, barely above MLP); deeper 6–8 layer GNNs overfit (`0.653` at `512 × 8`).
-2. **JumpReLU cliffs + `DirGATv2` push inductive P@10 past `65%`:** Across our dataset, **7.2% of kept feature$\to$feature edges alone exceed their child's entire JumpReLU threshold margin** ($w_{uv} > a_v - \theta_v$), flipping the child off on ablation! Adding these exact cliff indicators lifts `DirGINE` to `0.680` / `63.1%` P@10 and `DirGATv2 + v3` to **`0.682` Spearman / `65.0%` P@10 (3 seeds) / `0.586` FineWeb** (`0.696` / `0.597` FineWeb when rank-ensembled across non-ID models).
+2. **JumpReLU cliffs + `DirGATv2` push inductive P@10 past `65%`:** Across our dataset, **7.2% of kept feature$\to$feature edges alone exceed their child's entire JumpReLU threshold margin** ($w_{uv} > a_v - \theta_v$), flipping the child off on ablation! Adding these exact cliff indicators lifts `DirGINE` to `0.680` / `63.1%` P@10 and `DirGATv2 + v3` to **`0.682` Spearman / `65.2%` P@10 (`64.7%` 3-seed `v2`) / `0.586` FineWeb** (`0.696` / `0.597` FineWeb when rank-ensembled across non-ID models).
 3. **Global attention (`GraphGPS`) is unnecessary:** Adding $O(N^2)$ global self-attention matches `DirGATv2` (`0.675`) at `3×` the cost — **4-hop local directed neighborhoods already capture the causal physics**.
-4. **Inductive structure vs. Transductive Feature-ID memorization:** Learning a `64-d` embedding per `(layer, feature_id)` jumps in-distribution Spearman to **`0.719`** (`0.732` / `67.0%` P@10 for an 8-model ensemble, since `99.4%` of test IDs appear in train), with `DirGATv2 + ID` beating `Node MLP + ID` ($p = 2 \times 10^{-83}$). However, feature IDs **hurt FineWeb OOD (`−0.04`)** and cannot transfer to other models, whereas rank-blending ID + non-ID models gets **`0.725` ID (`66.6%` P@10) and `0.592` FineWeb** on Gemma-3-1B.
+4. **Inductive structure vs. Transductive Feature-ID memorization:** Learning a `64-d` embedding per `(layer, feature_id)` jumps in-distribution Spearman to **`0.719`** (`0.732` / `67.0%` P@10 for an 8-model ensemble, since `99.4%` of test IDs appear in train), with `DirGATv2 + ID` beating `Node MLP + ID` ($p = 2 \times 10^{-83}$). However, feature IDs **hurt FineWeb OOD (`−0.04`)** and cannot transfer to other models, whereas rank-blending ID + non-ID models gets **`0.724` ID (`66.4%` P@10) and `0.591` FineWeb** on Gemma-3-1B.
 
 ---
 
