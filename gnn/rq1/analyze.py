@@ -302,17 +302,34 @@ def figures(out, A, P, F, B, groups, te, C, mu):
              fontsize=6.5, color='#555')
     save(fig, out, 'fig1_main_ranking'); plt.close(fig)
     # Figure 2
-    fig, ax = plt.subplots(figsize=(5.6, 3.6))
-    for m in main4 + ['Node MLP 512 (rank)']:
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    fig2_methods = ['|Direct effect|', 'Circuit-tracer influence', 'Node MLP 256 (rank)', 'Node MLP 512 (rank)']
+    fig2_labels = {
+        '|Direct effect|': '|Direct Effect|',
+        'Circuit-tracer influence': 'Circuit-Tracer Influence',
+        'Node MLP 256 (rank)': 'Node MLP 256 (λ = 0.9)',
+        'Node MLP 512 (rank)': 'Node MLP 512 (λ = 0.9)',
+    }
+    ax.yaxis.grid(True, linestyle='--', alpha=0.3, color='#888')
+    ax.set_axisbelow(True)
+    for m in fig2_methods:
         ys = [Ai.loc[m, f'p@{k}'] for k in KS]
         ls = '--' if '512' in m else '-'
-        ax.plot(KS, ys, marker='o', ms=3.5, color=COL[m], ls=ls, label=m)
-        if f'p@10_std_seeds' in Ai.columns and not np.isnan(Ai.loc[m].get('p@10_std_seeds', np.nan)):
+        lw = 1.8 if '512' in m else 2.2
+        ax.plot(KS, ys, marker='o', ms=4.5, lw=lw, color=COL[m], ls=ls, label=fig2_labels[m])
+        if 'p@10_std_seeds' in Ai.columns and not np.isnan(Ai.loc[m].get('p@10_std_seeds', np.nan)):
             sdv = np.array([Ai.loc[m, f'p@{k}_std_seeds'] for k in KS])
-            ax.fill_between(KS, np.array(ys) - sdv, np.array(ys) + sdv, color=COL[m], alpha=0.2, lw=0)
-    ax.set_xscale('log'); ax.set_xticks(KS, [str(k) for k in KS]); ax.set_xlabel('k (top-k feature nodes, of ~1,000)')
-    ax.set_ylabel('Precision@k'); ax.set_ylim(0, 1); ax.set_title('Precision@k on 714 test prompts')
-    ax.legend(fontsize=7.2, loc='upper left')
+            ax.fill_between(KS, np.array(ys) - sdv, np.array(ys) + sdv, color=COL[m], alpha=0.18, lw=0)
+    ax.set_xscale('log')
+    ax.set_xticks(KS, [str(k) for k in KS])
+    ax.minorticks_off()
+    ax.set_xlabel('Top-k Feature Nodes (of ~1,000)')
+    ax.set_ylabel('Precision@k')
+    ax.set_ylim(0.0, 0.85)
+    ax.set_title('Precision@k on 714 Test Prompts')
+    ax.legend(fontsize=8.0, loc='upper left')
+    fig.text(0.0, -0.04, 'Shaded bands (barely visible): ±1 std over 3 seeds for Node MLP models.',
+             fontsize=6.5, color='#555')
     save(fig, out, 'fig2_precision_at_k'); plt.close(fig)
     # Figure 3
     inf = P[P.method == 'Circuit-tracer influence'].set_index('pid')['spearman']
@@ -369,21 +386,40 @@ def figures(out, A, P, F, B, groups, te, C, mu):
     fig.tight_layout()
     save(fig, out, 'fig4_regression_comparison'); plt.close(fig)
     # Figure 5: per family
-    fig, axs = plt.subplots(1, 3, figsize=(10, 3.3))
+    fig, axs = plt.subplots(1, 3, figsize=(11.8, 3.9), sharey=True)
     ms = ['|Direct effect|', 'Circuit-tracer influence', 'Node MLP 256 (rank)']
+    fig5_labels = {
+        '|Direct effect|': '|Direct Effect|',
+        'Circuit-tracer influence': 'Circuit-Tracer Influence',
+        'Node MLP 256 (rank)': 'Node MLP 256 (λ = 0.9)',
+    }
+    fam_labels = {'sva': 'SVA', 'ioi': 'IOI', 'facts': 'Facts', 'antonyms': 'Antonyms', 'multihop': 'Multi-Hop'}
     Fi = F.set_index(['method', 'family'])
-    for ax, (k, lab) in zip(axs, [('spearman', 'Spearman ρ'), ('p@10', 'Precision@10'), ('p@50', 'Precision@50')]):
+    for ax_i, (ax, (k, lab)) in enumerate(zip(axs, [('spearman', 'Spearman ρ'), ('p@10', 'Precision@10'), ('p@50', 'Precision@50')])):
+        ax.yaxis.grid(True, linestyle='--', alpha=0.25, color='#888')
+        ax.set_axisbelow(True)
         for i, m in enumerate(ms):
             v = [Fi.loc[(m, f), k] for f in FAMS]
             e = [Fi.loc[(m, f), f'{k}_std_seeds'] for f in FAMS]
+            has_err = not np.isnan(e).all()
             x = np.arange(len(FAMS)) + (i - 1) * 0.27
-            ax.bar(x, v, 0.27, color=COL[m], label=m, yerr=None if np.isnan(e).all() else e, capsize=2,
+            ax.bar(x, v, 0.27, color=COL[m], label=fig5_labels[m], yerr=e if has_err else None, capsize=2,
                    error_kw={'lw': 0.8})
-        ax.set_xticks(np.arange(len(FAMS)), [f'{f}\n(n={int(Fi.loc[(ms[0], f), "n_test_graphs"])})' for f in FAMS], fontsize=7.5)
-        ax.set_title(lab); ax.set_ylim(0, 0.9)
-    axs[0].legend(fontsize=7, loc='upper left')
-    fig.suptitle('Per-family test results', fontweight='bold', fontsize=10, x=0.01, ha='left')
-    fig.tight_layout()
+            for j, (xi, vi) in enumerate(zip(x, v)):
+                top = vi + (e[j] if has_err and not np.isnan(e[j]) else 0.0)
+                ax.text(xi, top + 0.015, f'{vi:.2f}', ha='center', va='bottom', fontsize=6.0)
+        ax.set_xticks(np.arange(len(FAMS)),
+                      [f'{fam_labels[f]}\n(n={int(Fi.loc[(ms[0], f), "n_test_graphs"])})' for f in FAMS], fontsize=7.8)
+        ax.set_title(lab, pad=8)
+        ax.set_ylim(0, 0.82)
+        if ax_i == 0:
+            ax.set_ylabel('Mean Over Test Prompts')
+    handles, labels = axs[0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=3, fontsize=8.5, loc='upper center', bbox_to_anchor=(0.5, 0.04))
+    fig.suptitle('Per-Family Test Results Across All Five Structured Prompt Families', fontweight='bold', fontsize=10.5, x=0.01, ha='left', y=0.99)
+    fig.text(0.01, -0.05, 'Error bars: Node MLP 256 (λ = 0.9) = ±1 std over 3 seeds; attribution baselines are deterministic.',
+             fontsize=7.0, color='#555')
+    fig.tight_layout(rect=[0, 0.05, 1, 0.94])
     save(fig, out, 'fig5_per_family'); plt.close(fig)
     # training curves
     fig, axs = plt.subplots(1, 3, figsize=(10, 3.0))
