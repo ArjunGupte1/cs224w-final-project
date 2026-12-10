@@ -75,7 +75,7 @@ Three neighborhood interactions routinely cause linear attribution scores to dis
 
 </details>
 
-![Why linear attribution misranks nodes and our GNN pipeline](/home/mridulag/cs224w-final-project/blog/figures/fig1_concept_pipeline.png)
+![Why linear attribution misranks nodes and our GNN pipeline](figures/fig1_concept_pipeline.png)
 *Figure 1. Three neighborhood interactions that cause linear attribution to disagree with true knockouts: (a) activation thresholds — knocking out either A₁ (+0.9) or A₂ (+0.3) drops B below threshold 1.0 and switches it off; (b) backups — removing A₁ (+1.3) leaves B active because A₂ (+1.2) covers for it; (c) cancellations — removing an inhibitory feature A₂ (−1.8) raises the logit gap from +0.2 to +2.0. (d) Our pipeline: pay the cost of real FP32 knockouts once to train a Directed GNN that scores all 1,000 candidate nodes of any new prompt in milliseconds.*
 
 <details>
@@ -139,12 +139,12 @@ In **BF16** (16-bit brain float), when a logit is near `15.0`, the smallest repr
 
 </details>
 
-![Distribution of knockout labels across 4.7M nodes](/home/mridulag/cs224w-final-project/artifacts/gemma3-1b-counterfactual/label_distribution.png)
+![Distribution of knockout labels across 4.7M nodes](../artifacts/gemma3-1b-counterfactual/label_distribution.png)
 *Figure 2. Distribution of the 4.74 million FP32 knockout labels across the five task families. Left: log-compressed target t = log(1 + 100|Δ|). Middle: |Δ| on a log scale by family (51% positive promoters, 49% negative inhibitors). Right: extreme heavy tail — ~80% of nodes move the gap by < 1%, while ~8 nodes per graph exceed 10%.*
 
 To make a single training example concrete, **Figure 3** opens `facts_01065` (*"The currency of Japan is the"* $\to$ `'yen'` vs. `'dollar'`, $m = +6.33$), attaching each node's verified meaning from Gemma Scope 2's corpus index: linear `influence` gets **only `1/10`** true top-10 nodes right (fooled by downstream cancellation on `"dollar"`, early `"Japan"` backups, and `"The"` chains), whereas our GNN isolates **`6/10`** (`"Japan"` router + anti-`$` filter + currency-unit writer + calibrating brake):
 
-![Concrete training example: unpruned vs. semantically labeled pruned attribution graph](/home/mridulag/cs224w-final-project/blog/figures/fig2_train_unpruned_vs_pruned.png)
+![Concrete training example: unpruned vs. semantically labeled pruned attribution graph](figures/fig2_train_unpruned_vs_pruned.png)
 *Figure 3. Inside one training graph (`facts_01065`, "The currency of Japan is the" → "yen" vs. "dollar", clean gap +6.33), with verified Gemma Scope 2 feature meanings. (a) Full 1,000-feature candidate graph (15,790 top-16 edges). (b) Top-10 by `circuit-tracer` influence (only 1/10 in true top-10!). (c) Top-10 predicted by our Directed GNN (6/10 true top-10, 80% of top-10 |effect|). (d) Gemma Scope 2 corpus examples and logit readouts.*
 
 ### 2.3 PyTorch Geometric Representation & Feature Vector Construction
@@ -215,7 +215,7 @@ Attribution graphs are **directed, signed DAGs**: incoming edges ($u \to v$) tel
 
 $$h_v^{(l+1)} = \mathrm{LayerNorm}\!\left(h_v^{(l)} + \mathrm{MLP}\!\left((1 + \epsilon)\, h_v^{(l)} + \alpha \sum_{u \to v} \mathrm{ReLU}\!\big(h_u^{(l)} + W_{\text{in}} e_{uv}\big) + (1 - \alpha) \sum_{v \to w} \mathrm{ReLU}\!\big(h_w^{(l)} + W_{\text{out}} e_{vw}\big)\right)\right)$$
 
-![Inside one Directed GINE layer](/home/mridulag/cs224w-final-project/blog/figures/fig3_dirgine_architecture.png)
+![Inside one Directed GINE layer](figures/fig3_dirgine_architecture.png)
 *Figure 4. Bidirectional edge-conditioned message passing (`DirGINE` / `DirGATv2`). Node v combines its own state with separately parameterized upstream parent messages (u → v, weight α) and downstream child messages (v → w, weight 1 − α), followed by a residual MLP update and LayerNorm.*
 
 **Baselines compared on identical splits and skeletons:**
@@ -308,7 +308,7 @@ Every learned model (`Node MLP`, `GCN`, `GraphSAGE`, `GATv2`, `DirGINE`, `DirGAT
 
 Sweeping the loss weight $\lambda \in \{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1\}$ (`32 × 4`, 2 seeds) shows *why* combining regression and ranking is critical:
 
-![Loss weight ablation](/home/mridulag/cs224w-final-project/artifacts/gnn-loss-ablation/loss_weight.png)
+![Loss weight ablation](../artifacts/gnn-loss-ablation/loss_weight.png)
 *Figure 5. Test metrics against ranking weight λ (mean ± spread over 2 seeds, width 32 × 4). Increasing λ lifts Spearman, while P@10 peaks at λ = 0.75–0.9 and drops sharply at pure ranking (λ = 1).*
 
 - **Pure ranking ($\lambda = 1$) hurts top-10 precision:** Spearman rises to `0.639`, but **P@10 drops from `0.532` to `0.487`** ($R^2 = -47$) because random pairs mostly compare tiny tail nodes while letting top-10 magnitudes drift. Anchoring with $10\%\text{–}25\%$ MSE ($\lambda = 0.75\text{–}0.9$) maximizes P@10.
@@ -333,7 +333,7 @@ To isolate how much message passing actually learns from the edges, we ran a con
 
 </details>
 
-![Architecture comparison and scaling trajectory](/home/mridulag/cs224w-final-project/blog/figures/fig5_arch_scaling.png)
+![Architecture comparison and scaling trajectory](figures/fig5_arch_scaling.png)
 *Figure 6. Left: In-distribution test Spearman (filled) vs. FineWeb OOD Spearman (ring) across architectures at 256 × 4 layers, 80 epochs. Right: Scaling width and epochs lifts both Spearman and P@10 while preserving the GNN's margin over the Node MLP.*
 
 | Model (`base17` features, 80 epochs) | Test Spearman | P@10 | P@50 | FineWeb OOD |
@@ -390,7 +390,7 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
     layer_deltas[layer] = delta                                 # added at post_feedforward_layernorm
 ```
 
-![Joint circuit pruning faithfulness curves](/home/mridulag/cs224w-final-project/artifacts/gnn-faithfulness/faithfulness_curves.png)
+![Joint circuit pruning faithfulness curves](../artifacts/gnn-faithfulness/faithfulness_curves.png)
 *Figure 7. Real joint circuit pruning in Gemma-3-1B (FP32, 714 test prompts) using our width-32 Directed GINE and Node MLP. Left: exact logit-gap faithfulness vs. kept circuit size k. Middle: retained margin ratio. Right: necessity (disruption from knocking out only the top-k nodes together).*
 
 | Method (714 test prompts, exact faithfulness) | $k=0$ | $k=10$ | $k=20$ | $k=50$ | $k=100$ | $k=200$ | $k=500$ | AUC |
@@ -406,7 +406,7 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
 - **Unsigned $|\Delta_v|$ is essential:** Pruning by *signed* $+\Delta_v$ removes counterbalancing `−` inhibitors and causes the logit gap to explode to **`1.74×` clean at $k = 50$ and `3.24×` at $k = 500$**!
 - **Qualitative proof on held-out IOI (`Figure 8`):** On `ioi_00995` (*"While Michael and Tom were working at the store, Tom gave a basket to"* $\to$ `"Michael"` vs. `"Tom"`), linear `influence` (`4/10` correct) wastes 5 picks on `"While"` and **completely misses the repeated subject `"Tom"` at position 11 ($S_2$)**! In 2 ms, our GNN (`7/10` correct, `94%` of top-10 $|\text{effect}|$) recovers the exact Wang et al. [12] IOI circuit — including the **same `"Tom"` feature (`L16 f4257`) flipping causal sign** from 1st `"Tom"` (`pos 4`, `-0.61`) to 2nd `"Tom"` (`pos 11`, `+0.36`, S-Inhibition!):
 
-![Semantically labeled held-out IOI test circuit](/home/mridulag/cs224w-final-project/blog/figures/fig8_test_ioi_semantic.png)
+![Semantically labeled held-out IOI test circuit](figures/fig8_test_ioi_semantic.png)
 *Figure 8. Held-out test IOI prompt (`ioi_00995`, "While Michael and Tom were working at the store, Tom gave a basket to" → "Michael" vs. "Tom", clean gap +4.59) with verified Gemma Scope 2 feature meanings. (a) True FP32 knockout top-10. (b) Linear `circuit-tracer` influence top-10 (4/10 correct; misses S₂ at pos 11 and output routers at pos 15). (c) Directed GINE top-10 (7/10 correct, 94% of top-10 |effect|), recovering IO detection, S₁ vs. S₂ polarity flip (`L16 f4257`), and output routing. (d) Gemma Scope 2 corpus examples.*
 
 *(Downstream bonus: plugging our zero-shot `1B → 4B` `DirGINE` into automated *SHIFT* [14] gender-shortcut removal on `Bias-in-Bios` lifted worst-group accuracy on minority male nurses / female surgeons from **`60.0%` to `70.0%`**!)*
@@ -414,7 +414,7 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
 #### AQ3: How much computation does amortized graph learning save — and how does it scale?
 We benchmarked sequential knockouts (`bs=1`), custom batched knockouts (`bs=250`), feature extraction, and GNN inference apples-to-apples on the **same `Tesla V100-PCIE-32GB` GPU (strict FP32)** across 25 stratified prompts (3–27 tokens):
 
-![Wall-clock speed comparison](/home/mridulag/cs224w-final-project/artifacts/gnn-faithfulness/speed_comparison.png)
+![Wall-clock speed comparison](../artifacts/gnn-faithfulness/speed_comparison.png)
 *Figure 9. Left: Time to score all 1,000 feature nodes of one prompt on a V100-32GB GPU (log scale). Right: Latency vs. prompt length — batched LLM knockouts grow 7.5× from 3 to 27 tokens, while GNN inference stays flat at 2–6 ms.*
 
 | Scoring Method (all 1,000 nodes / prompt) | Device | Latency / prompt | Time for 1,000 prompts | Speedup vs. 1-by-1 | Speedup vs. batched (250) |
