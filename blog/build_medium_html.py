@@ -145,10 +145,10 @@ def inline_md(text: str) -> str:
     text = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r'<a href="\2">\1</a>', text)
     # Inline code `...`
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
-    # Bold **...**
-    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    # Bold **...** (non-greedy so nested *italic* inside **bold** works!)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
     # Italic *...*
-    text = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", text)
+    text = re.sub(r"\*([^*]+?)\*", r"<em>\1</em>", text)
     return text
 
 
@@ -156,14 +156,11 @@ def convert(md_text: str) -> str:
     # Remove the Lor-specific reading tip about collapsible boxes (in Medium they are blockquotes)
     md_text = re.sub(r"\*Reading tip:.*?\*\n+", "", md_text)
 
-    # Convert <details><summary>...</summary> ... </details> into styled blockquote blocks
+    # Convert <details><summary>...</summary> ... </details> into clean, native Medium subsections/lists (Readability drops multi-paragraph <blockquote>s!)
     def _details_to_quote(m):
         summary = re.sub(r"</?strong>", "", m.group(1)).strip()
         body = m.group(2).strip()
-        q_lines = [f"> **Primer — {summary}**"]
-        for ln in body.splitlines():
-            q_lines.append("> " + ln if ln.strip() else ">")
-        return "\n".join(q_lines)
+        return f"\n**💡 Primer — {summary}**\n\n{body}\n"
 
     md_text = re.sub(
         r"<details>\s*<summary>(.*?)</summary>(.*?)</details>",
@@ -239,22 +236,26 @@ def convert(md_text: str) -> str:
             i += 1
             continue
 
-        # Horizontal rule
+        # Horizontal rule (skip any <hr> in the first 8 elements so Readability doesn't discard header above <hr>!)
         if ln.strip() == "---":
-            out.append("<hr>")
+            if len(out) >= 8:
+                out.append("<hr>")
             i += 1
             continue
 
-        # Blockquote
+        # Blockquote -> render multi-line callouts (like Dataset/Code/Colab links) as clean <p> lines, and single-line prompt examples as a crisp <p><em>...</em></p> so Medium Readability NEVER strips them!
         if ln.startswith(">"):
             q = []
             while i < len(lines) and lines[i].startswith(">"):
-                q.append(lines[i][1:].lstrip())
+                val = lines[i][1:].strip()
+                if val:
+                    q.append(val)
                 i += 1
-            # split blockquote paragraphs on blank lines
-            paras = "\n".join(q).split("\n\n")
-            inner = "".join(f"<p>{inline_md(p.replace(chr(10), ' '))}</p>" for p in paras if p.strip())
-            out.append(f"<blockquote>{inner}</blockquote>")
+            if len(q) >= 2 and "Dataset" in q[0]:
+                out.append("<p>" + "<br>".join(inline_md(x) for x in q) + "</p>")
+            else:
+                for x in q:
+                    out.append(f"<p style=\"padding-left:18px;border-left:3px solid #248788;\">{inline_md(x)}</p>")
             continue
 
         # Unordered list
@@ -294,7 +295,9 @@ def convert(md_text: str) -> str:
 <head>
 <meta charset="utf-8">
 <title>Learning to Prune Language Model Circuits with Graph Neural Networks</title>
+<meta property="og:title" content="Learning to Prune Language Model Circuits with Graph Neural Networks">
 <meta name="author" content="Arjun Gupte, Mridul Agarwal, Sarthak Mangla">
+<meta property="article:published_time" content="2026-12-10T00:00:00Z">
 <style>
   body {{ font-family: Georgia, serif; max-width: 740px; margin: 40px auto; padding: 0 20px; line-height: 1.65; color: #242424; }}
   h1, h2, h3 {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #191919; }}
