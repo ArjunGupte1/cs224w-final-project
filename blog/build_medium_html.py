@@ -100,6 +100,29 @@ INLINE_MATH = [
     (r"$l / L$", "l / L"),
     (r"$p / (T - 1)$", "p / (T − 1)"),
     (r"$T_v$", "T_v"),
+    (r"$\mathcal{G} = (\mathcal{V}, \mathcal{E})$", "G = (V, E)"),
+    (r"$v \in \mathcal{V}_{\text{feat}}$", "v ∈ V_feat"),
+    (r"$(u \to v) \in \mathcal{E}$", "(u → v) ∈ E"),
+    (r"$w_{uv} = A[v, u]$", "w_uv = A[v, u]"),
+    (r"$f_\theta(\mathcal{G})_v$", "f_θ(G)_v"),
+    (r"$\mathcal{G}$", "G"),
+    (r"$\times$", "×"),
+    (r"$a \ne f$", "a ≠ f"),
+    (r"$k = 16$", "k = 16"),
+    (r"$\approx 15{,}600$", "≈ 15,600"),
+    (r"$s_v = w^\top h_v^{(4)}$", "s_v = wᵀ h_v^(4)"),
+    (r"$(u \to v)$", "(u → v)"),
+    (r"$(v \to u)$", "(v → u)"),
+    (r"$10\%\text{–}25\%$", "10%–25%"),
+    (r"$R^2 = -47$", "R² = −47"),
+    (r"$z = +91.3$", "z = +91.3"),
+    (r"$w_{uv} > a_v - \theta_v$", "w_uv > a_v − θ_v"),
+    (r"$O(N^2)$", "O(N²)"),
+    (r"$p < 10^{-23}$", "p < 10⁻²³"),
+    (r"$s_v$", "s_v"), (r"$u$", "u"),
+    (r"$\le 2.6 \times 10^{-5}$", "≤ 2.6 × 10⁻⁵"),
+    (r"$|\Delta_v| < 1\%$", "|Δ_v| < 1%"),
+    (r"$k = 200$", "k = 200"),
     (r"$m = +6.33$", "m = +6.33"),
     (r"$m = +4.59$", "m = +4.59"),
     (r"$S_2$", "S₂"), (r"$S_1$", "S₁"),
@@ -209,6 +232,10 @@ def convert(md_text: str) -> str:
             continue
         if ln.startswith("### "):
             out.append(f"<h3>{inline_md(ln[4:].strip())}</h3>")
+            i += 1
+            continue
+        if ln.startswith("#### "):
+            out.append(f"<h3>{inline_md(ln[5:].strip())}</h3>")
             i += 1
             continue
 

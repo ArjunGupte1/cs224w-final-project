@@ -133,11 +133,11 @@ render_table(
     ['Model Variant', 'Mode', 'Test Spearman', 'P@10', 'FineWeb OOD', '0-Shot 4B/12B'],
     [
         ['DirGINE (512 × 4) + JumpReLU cliffs', 'Inductive', '0.680 ± 0.000', '0.631', '0.576', 'Yes (+0.42 on 12B)'],
-        ['DirGATv2 (256 × 4) + v2 features', 'Inductive', '0.682 ± 0.001', '0.647', '**0.586**', 'Yes (ID-free)'],
+        ['DirGATv2 (256 × 4) + v3 (v2 + cliffs)', 'Inductive', '0.682 ± 0.000', '0.650', '**0.586**', 'Yes (ID-free)'],
         ['GraphGPS (DirGINE + global attn)', 'Inductive', '0.675', '0.630', '0.581', 'Yes (3× cost)'],
         ['Node MLP (512) + 64-d Feature-ID', 'Transductive', '0.713 ± 0.000', '0.639', '0.542 (−0.04)', 'No (1B IDs)'],
         ['DirGATv2 + v2 + 64-d Feature-ID', 'Transductive', '**0.719 ± 0.001**', '0.642', '0.549 (−0.04)', 'No (1B IDs)'],
-        ['Blend: 3 ID + 3 non-ID DirGATv2', 'Hybrid (1B)', '**0.724**', '**0.664**', '**0.591**', 'Partial'],
+        ['Blend: 3 ID + 3 non-ID DirGATv2 (v3)', 'Hybrid (1B)', '**0.725**', '**0.666**', '**0.592**', 'Partial'],
     ],
     col_widths=[3.15, 1.35, 1.55, 0.90, 1.55, 1.95],
     highlight_rows=(1, 4, 5),
