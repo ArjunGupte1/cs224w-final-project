@@ -1,0 +1,30 @@
+/usr/local/lib/python3.12/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+{'train': 3326, 'val': 712, 'test': 714, 'test_ood': 500}
+device cuda | features kept 17 of 17
+{
+ "influence": {
+  "spearman": 0.5493897726199881,
+  "p@10": 0.36022408963585434,
+  "p@20": 0.38662464985994394,
+  "p@50": 0.41162464985994396,
+  "r2": -0.9726041298286587,
+  "n": 714
+ },
+ "abs_direct": {
+  "spearman": 0.41050421567709344,
+  "p@10": 0.45938375350140054,
+  "p@20": 0.4438375350140056,
+  "p@50": 0.41773109243697476,
+  "r2": -0.7031578522603384,
+  "n": 714
+ },
+ "random": {
+  "spearman": -0.0015425012889276465,
+  "p@10": 0.007422969187675071,
+  "p@20": 0.01673669467787115,
+  "p@50": 0.04663865546218487,
+  "r2": -0.6519281710563254,
+  "n": 714
+ }
+}

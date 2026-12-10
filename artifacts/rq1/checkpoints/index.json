@@ -1,0 +1,357 @@
+{
+ "note": "State dicts of gnn/model.Scorer(in_dim=17, edge_dim=2, dim, layers=4, model=\"mlp\"). Inputs must be normalised with input_norm.pt (train-set mean/std over all nodes). Outputs are predictions of t = log(1+100|delta|) (ranking runs: only the order is meaningful; regression runs: calibrated in t). Metrics: gnn/train.py conventions (ordinal Spearman, mean per-graph R^2).",
+ "input_norm": "checkpoints/input_norm.pt",
+ "runs": [
+  {
+   "name": "mlp_d256_rank_seed0",
+   "checkpoint": "checkpoints/mlp_d256_rank_seed0.pt",
+   "sha256": "dc1f28771e0649e411a4a0cce495b91fa1d4aa05b08e680abfb20e6cf8c926f5",
+   "model": "mlp",
+   "dim": 256,
+   "layers": 4,
+   "lam": 0.9,
+   "seed": 0,
+   "selected_on": "val_spearman",
+   "selected_epoch": 52,
+   "epochs_run": 65,
+   "n_params": 599041,
+   "val": {
+    "spearman": 0.6534,
+    "p@10": 0.6114,
+    "p@20": 0.6117,
+    "p@50": 0.5938,
+    "r2": -0.1798,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6539,
+    "p@10": 0.5964,
+    "p@20": 0.6051,
+    "p@50": 0.5892,
+    "r2": -0.1622,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.5515,
+    "p@10": 0.4328,
+    "p@20": 0.4439,
+    "p@50": 0.4558,
+    "r2": -11.5335,
+    "n": 500
+   },
+   "config": "configs/mlp_d256_rank_seed0.json"
+  },
+  {
+   "name": "mlp_d256_rank_seed1",
+   "checkpoint": "checkpoints/mlp_d256_rank_seed1.pt",
+   "sha256": "3e5e9986e85dbbc86abd6993b4bcc965976dc7e2930d6f5f3957e328f1aac5db",
+   "model": "mlp",
+   "dim": 256,
+   "layers": 4,
+   "lam": 0.9,
+   "seed": 1,
+   "selected_on": "val_spearman",
+   "selected_epoch": 54,
+   "epochs_run": 67,
+   "n_params": 599041,
+   "val": {
+    "spearman": 0.6529,
+    "p@10": 0.6139,
+    "p@20": 0.6111,
+    "p@50": 0.5947,
+    "r2": -0.2076,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6526,
+    "p@10": 0.5987,
+    "p@20": 0.6064,
+    "p@50": 0.5889,
+    "r2": -0.1875,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.5498,
+    "p@10": 0.4268,
+    "p@20": 0.4236,
+    "p@50": 0.4399,
+    "r2": -12.149,
+    "n": 500
+   },
+   "config": "configs/mlp_d256_rank_seed1.json"
+  },
+  {
+   "name": "mlp_d256_rank_seed2",
+   "checkpoint": "checkpoints/mlp_d256_rank_seed2.pt",
+   "sha256": "0f4952426ed1ec03dd919af8dda034202949e5721f06eea7d3b091a930a474f6",
+   "model": "mlp",
+   "dim": 256,
+   "layers": 4,
+   "lam": 0.9,
+   "seed": 2,
+   "selected_on": "val_spearman",
+   "selected_epoch": 50,
+   "epochs_run": 63,
+   "n_params": 599041,
+   "val": {
+    "spearman": 0.6536,
+    "p@10": 0.6131,
+    "p@20": 0.6105,
+    "p@50": 0.5926,
+    "r2": -0.1562,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6539,
+    "p@10": 0.5898,
+    "p@20": 0.6034,
+    "p@50": 0.5892,
+    "r2": -0.1402,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.5511,
+    "p@10": 0.4144,
+    "p@20": 0.4237,
+    "p@50": 0.4412,
+    "r2": -11.1937,
+    "n": 500
+   },
+   "config": "configs/mlp_d256_rank_seed2.json"
+  },
+  {
+   "name": "mlp_d256_reg_seed0",
+   "checkpoint": "checkpoints/mlp_d256_reg_seed0.pt",
+   "sha256": "e014d38b7a426db0c2e3ae1ed6df3f5baca0865b14cb9fb3863876d795ab9e27",
+   "model": "mlp",
+   "dim": 256,
+   "layers": 4,
+   "lam": 0.0,
+   "seed": 0,
+   "selected_on": "val_r2",
+   "selected_epoch": 57,
+   "epochs_run": 70,
+   "n_params": 599041,
+   "val": {
+    "spearman": 0.6433,
+    "p@10": 0.6201,
+    "p@20": 0.6143,
+    "p@50": 0.5947,
+    "r2": 0.5679,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6436,
+    "p@10": 0.6031,
+    "p@20": 0.6085,
+    "p@50": 0.5894,
+    "r2": 0.563,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.5478,
+    "p@10": 0.4112,
+    "p@20": 0.4254,
+    "p@50": 0.4466,
+    "r2": -2.1373,
+    "n": 500
+   },
+   "config": "configs/mlp_d256_reg_seed0.json"
+  },
+  {
+   "name": "mlp_d256_reg_seed1",
+   "checkpoint": "checkpoints/mlp_d256_reg_seed1.pt",
+   "sha256": "cbf7a02f4bdb98306206073b3bea31ebddf3b484daa0e80f5e643c550e54fd9c",
+   "model": "mlp",
+   "dim": 256,
+   "layers": 4,
+   "lam": 0.0,
+   "seed": 1,
+   "selected_on": "val_r2",
+   "selected_epoch": 56,
+   "epochs_run": 69,
+   "n_params": 599041,
+   "val": {
+    "spearman": 0.6433,
+    "p@10": 0.6204,
+    "p@20": 0.6192,
+    "p@50": 0.5935,
+    "r2": 0.5663,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6437,
+    "p@10": 0.6067,
+    "p@20": 0.6118,
+    "p@50": 0.5906,
+    "r2": 0.5623,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.547,
+    "p@10": 0.4222,
+    "p@20": 0.4288,
+    "p@50": 0.4444,
+    "r2": -2.3737,
+    "n": 500
+   },
+   "config": "configs/mlp_d256_reg_seed1.json"
+  },
+  {
+   "name": "mlp_d256_reg_seed2",
+   "checkpoint": "checkpoints/mlp_d256_reg_seed2.pt",
+   "sha256": "6376f664a3c3f48dfc6d9ecac12fe1b5b681e5ac56fd560091f154c767c81d34",
+   "model": "mlp",
+   "dim": 256,
+   "layers": 4,
+   "lam": 0.0,
+   "seed": 2,
+   "selected_on": "val_r2",
+   "selected_epoch": 52,
+   "epochs_run": 65,
+   "n_params": 599041,
+   "val": {
+    "spearman": 0.6441,
+    "p@10": 0.624,
+    "p@20": 0.6176,
+    "p@50": 0.593,
+    "r2": 0.5691,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6442,
+    "p@10": 0.6052,
+    "p@20": 0.6083,
+    "p@50": 0.5888,
+    "r2": 0.5632,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.549,
+    "p@10": 0.4394,
+    "p@20": 0.4411,
+    "p@50": 0.4523,
+    "r2": -2.1336,
+    "n": 500
+   },
+   "config": "configs/mlp_d256_reg_seed2.json"
+  },
+  {
+   "name": "mlp_d512_rank_seed0",
+   "checkpoint": "checkpoints/mlp_d512_rank_seed0.pt",
+   "sha256": "f024c8d1aadb1f153d285c4f7c66a521de2036ae9cc8da092341cb4ad4887fef",
+   "model": "mlp",
+   "dim": 512,
+   "layers": 4,
+   "lam": 0.9,
+   "seed": 0,
+   "selected_on": "val_spearman",
+   "selected_epoch": 46,
+   "epochs_run": 59,
+   "n_params": 2377729,
+   "val": {
+    "spearman": 0.6556,
+    "p@10": 0.6143,
+    "p@20": 0.611,
+    "p@50": 0.599,
+    "r2": -0.2154,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6553,
+    "p@10": 0.5885,
+    "p@20": 0.6035,
+    "p@50": 0.5924,
+    "r2": -0.1952,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.5525,
+    "p@10": 0.4304,
+    "p@20": 0.4316,
+    "p@50": 0.4456,
+    "r2": -11.9346,
+    "n": 500
+   },
+   "config": "configs/mlp_d512_rank_seed0.json"
+  },
+  {
+   "name": "mlp_d512_rank_seed1",
+   "checkpoint": "checkpoints/mlp_d512_rank_seed1.pt",
+   "sha256": "9f1210ec3090ce3e2fabd82205cfe879d5a4bdfb7e9540dd64000a3cb48ce3e9",
+   "model": "mlp",
+   "dim": 512,
+   "layers": 4,
+   "lam": 0.9,
+   "seed": 1,
+   "selected_on": "val_spearman",
+   "selected_epoch": 50,
+   "epochs_run": 63,
+   "n_params": 2377729,
+   "val": {
+    "spearman": 0.6547,
+    "p@10": 0.6097,
+    "p@20": 0.6112,
+    "p@50": 0.5983,
+    "r2": -0.1326,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6547,
+    "p@10": 0.594,
+    "p@20": 0.6063,
+    "p@50": 0.592,
+    "r2": -0.1185,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.5495,
+    "p@10": 0.4398,
+    "p@20": 0.4377,
+    "p@50": 0.4466,
+    "r2": -10.6586,
+    "n": 500
+   },
+   "config": "configs/mlp_d512_rank_seed1.json"
+  },
+  {
+   "name": "mlp_d512_rank_seed2",
+   "checkpoint": "checkpoints/mlp_d512_rank_seed2.pt",
+   "sha256": "88c67d843c51bfa9f8acc8c11ae50bda1b15f9fd94e5f922932b5711ad52a82e",
+   "model": "mlp",
+   "dim": 512,
+   "layers": 4,
+   "lam": 0.9,
+   "seed": 2,
+   "selected_on": "val_spearman",
+   "selected_epoch": 52,
+   "epochs_run": 65,
+   "n_params": 2377729,
+   "val": {
+    "spearman": 0.6556,
+    "p@10": 0.6096,
+    "p@20": 0.6131,
+    "p@50": 0.5971,
+    "r2": -0.2032,
+    "n": 712
+   },
+   "test": {
+    "spearman": 0.6554,
+    "p@10": 0.5948,
+    "p@20": 0.6067,
+    "p@50": 0.5916,
+    "r2": -0.1839,
+    "n": 714
+   },
+   "fineweb_ood": {
+    "spearman": 0.5495,
+    "p@10": 0.4352,
+    "p@20": 0.433,
+    "p@50": 0.4461,
+    "r2": -11.4533,
+    "n": 500
+   },
+   "config": "configs/mlp_d512_rank_seed2.json"
+  }
+ ]
+}

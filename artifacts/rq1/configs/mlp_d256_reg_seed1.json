@@ -1,0 +1,21 @@
+{
+ "model": "mlp",
+ "split": "random",
+ "drop_features": "",
+ "dropout": 0.0,
+ "wd": 0.0,
+ "cosine": true,
+ "lam": 0.0,
+ "seed": 1,
+ "dim": 256,
+ "layers": 4,
+ "lr": 0.001,
+ "batch_size": 8,
+ "epochs": 80,
+ "patience": 12,
+ "pairs": 4096,
+ "max_train": 0,
+ "baselines": false,
+ "select": "r2",
+ "data": "graphs_k16.pt (gnn/build_dataset.py --k 16 --seed 0, dataset rev e97cec3f)"
+}

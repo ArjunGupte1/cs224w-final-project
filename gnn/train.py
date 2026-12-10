@@ -163,6 +163,8 @@ def main():
     ap.add_argument('--max-train', type=int, default=0, help='subsample training graphs (0 = all)')
     ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--baselines', action='store_true')
+    ap.add_argument('--select', choices=['spearman', 'r2'], default='spearman',
+                    help='validation metric for checkpoint selection and early stopping')
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
@@ -208,7 +210,9 @@ def main():
     gen = torch.Generator().manual_seed(args.seed)
     # fixed probe of training graphs, scored like val each epoch: train vs val Spearman separates under- from overfitting
     train_probe = sets['train'][::max(1, len(sets['train']) // 300)][:300]
-    history, best, best_state, bad = [], -1.0, None, 0
+    # --select r2 (added for RQ1's pure-regression runs) keeps the epoch with the best mean per-graph validation R^2;
+    # the default (spearman) is the original behaviour, unchanged.
+    history, best, best_state, bad = [], (-1.0 if args.select == 'spearman' else -float('inf')), None, 0
     for epoch in range(args.epochs):
         model.train()
         t0, tot = time.time(), {'reg': 0.0, 'rank': 0.0, 'loss': 0.0, 'n': 0}
@@ -236,8 +240,8 @@ def main():
                **{f'val_{k}': v for k, v in val.items() if k != 'n'}}
         history.append(row)
         print(json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in row.items()}), flush=True)
-        if val['spearman'] > best:
-            best, bad = val['spearman'], 0
+        if val[args.select] > best:
+            best, bad = val[args.select], 0
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
@@ -247,7 +251,8 @@ def main():
     model.eval()
     per = {}
     result = {'args': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}, 'history': history,
-              'best_val_spearman': best, 'n_params': sum(p.numel() for p in model.parameters()),
+              'best_val_spearman': max(r['val_spearman'] for r in history) if args.select != 'spearman' else best,
+              'best_val_selected': best, 'select': args.select, 'n_params': sum(p.numel() for p in model.parameters()),
               'n_graphs': {k: len(v) for k, v in sets.items()}, 'features': [blob['features'][i] for i in keep],
               **{s: evaluate(model, sets[s], fams, norm, per_graph_out=per if s in ('test', 'test_ood') else None, **ev)
                  for s in ('val', 'test', 'test_ood')}}
