@@ -279,7 +279,7 @@ def figures(out, A, P, F, B, groups, te, C, mu):
         'Random': 'Random',
         '|Direct effect|': '|Direct Effect|',
         'Circuit-tracer influence': 'Circuit-Tracer Influence',
-        'Node MLP 256 (rank)': 'Node MLP 256 (Rank)',
+        'Node MLP 256 (rank)': 'Node MLP 256 (λ = 0.9)',
     }
     w = 0.2
     for i, m in enumerate(main4):
