@@ -227,7 +227,7 @@ Sweeping the loss weight $\lambda \in \{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1\}$ (`32 
 - **Hard clipping hurts:** Capping $t_v$ at its 99th percentile (`2.26`) dropped P@10 from `0.532` to `0.494` ($\lambda = 0$), blurring distinctions among the largest needles; log compression alone is ideal.
 
 #### RQ2: Does message passing add value over node features alone in learning graph structure?
-A natural skeptic's question is: *if a simple `Node MLP` that ignores all graph edges already beats linear attribution (`0.655` vs. `0.549`), do we even need a GNN?*
+A natural skeptic's question is: *if a simple `Node MLP` that ignores all graph edges (`0.655` Spearman) already gets so close to our GNN (`0.677–0.682`), do we even need message passing at all?*
 
 The hidden catch is that our standard 17 node features are **not** graph-blind — they already hand the `Node MLP` precomputed graph summaries (node degrees, incoming/outgoing edge sums, direct logit weight, and `circuit-tracer` influence). To separate **what message passing actually learns from the graph edges** from what those summary features give away, we ran a clean three-tier ablation shown in **Figure 6**:
 
