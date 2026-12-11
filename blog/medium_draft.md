@@ -319,22 +319,12 @@ We benchmarked sequential knockouts (`bs=1`), custom batched knockouts (`bs=250`
 
 Including full topological feature calculation (`20.4 ms` CPU; `22.2 ms` with JumpReLU cliffs), our best inductive **`DirGAT (256×4)`** scores all 1,000 nodes in **`27.2 ms`** (`6.81 ms` idle A100 GPU forward pass — **`1,608×` faster** than 1-by-1 knockouts and **`60×` faster** than `bs=250` V100 knockouts; lightweight `17-d` features + `DirGINE` take **`8.64 ms`**, `5,073×` / `190×`). End-to-end including `circuit-tracer` attribution (`1.30 s` on H100), `attribution + feat + DirGAT` finishes in **`1.33 s`** vs. **`2.15 s`** for `attribution + batched knockouts` (`1.61×` faster end-to-end on short 1B prompts, `~33×` vs. 1-by-1) — and as **Figure 11(b)** shows, LLM knockout cost grows `7.5×` with prompt length and explodes with model size (on `Gemma-3-12B` FP32, `bs=256` OOMs an 80 GB H100 while our inductive GNN stays flat at milliseconds, `700×` faster than 500 knockouts!).
 
-#### AQ4: Where do single-node scores fail, and how can we fix them?
+#### AQ4: What are the limitations of our approach, and how could they be addressed?
 
-**The failure: very small circuits.** Look at the left side of **Figure 9**. When we keep only 10 or 25 of the 1,000 nodes, plain `influence` preserves the model's answer better than our GNN, and even better than the true single-node knockout ranking. So this is not a GNN error: ranking nodes *one at a time* is the wrong question for tiny circuits.
-
-**Why it happens.** A single-node score answers *"how much does the answer change if I remove only this node?"* The nodes that score highest are mostly late-layer features at the final token, close to the output. But those features need inputs from earlier layers. If we keep only 10 nodes, almost everything feeding them is removed too, so they stop firing and the circuit falls apart. It is like picking a team by ranking each player alone: the ten best individuals may not be able to play together.
-
-**The fix: score whole sets of nodes, not single nodes.** For each training prompt we ran Gemma once on 32 random subsets of nodes (all in one batch, about 57 ms per prompt) and recorded how well each subset preserved the answer. We then trained a GNN that reads the graph *plus* a mask marking which nodes are kept, and predicts how well that set preserves the answer. To build a circuit for a new prompt, we search for the best set of *k* nodes using this GNN alone, with no extra language-model runs.
-
-**What we found.** We tested on prompts whose people, places and facts never appeared in training:
-- Reading the graph's edges helps predict how well a *set* works: the GNN explains twice as much of the variation as the same model without edges ($R^2$ of `0.21` vs. `0.10`).
-- At the smallest budgets the set-level GNN fixes the failure: its circuits of 5, 10 and 20 nodes keep the answer better than `influence` (faithfulness `0.54`, `0.59` and `0.63` vs. `0.49`, `0.50` and `0.53`).
-- It is not a universal winner. An edge-free set model does about as well at 5 and 10 nodes, single-node scoring is still best for large circuits (200 nodes), and none of the set models transferred well to FineWeb text. Scoring sets is the right idea for tiny circuits, but it needs more data than 32 subsets per prompt.
-
-**What no graph-based model can see.** Two limits apply to every method that reads the attribution graph, including ours:
-1. **Features outside the graph.** The graph contains only the ~1,000 features active on the prompt. Removing some of them can switch on other features that were silent and are not in the graph, and attention patterns can also shift. Neither is visible in the graph, which caps how accurate single-node predictions can get.
-2. **Single-token answers.** Our prompts end in a one-token answer. Extending this to multi-token answers and step-by-step reasoning, where running every knockout would take hours, is the natural next step.
+1. **Very small circuits.** Our GNN scores each node on its own. That works well for circuits of 50 or more nodes, but for tiny circuits of 10–25 nodes, plain `influence` keeps the answer better (Figure 9), because the best individual nodes depend on earlier nodes that a tiny circuit throws away. *How to address it:* score whole sets of nodes instead of single nodes, by training the GNN on knockouts of random node subsets. An early experiment in our repository already beats `influence` on 5–20 node circuits.
+2. **What the graph does not show.** The attribution graph contains only the ~1,000 features active on the prompt, and its edges assume attention stays fixed. Removing features can switch on others that are not in the graph, and can change attention, so no model that reads the graph can see these effects. *How to address it:* add more candidate features and attention-based edges to the graph.
+3. **Larger models.** Our GNN trained on Gemma-3-1B transfers to bigger models without retraining, but its accuracy drops a lot on the 12× larger Gemma-3-12B. *How to address it:* fine-tune on a small number of knockouts from the larger model, which is far cheaper than labelling every prompt.
+4. **One-token answers.** Every prompt in our dataset ends in a single-token answer. *How to address it:* extend the dataset and targets to multi-token answers and step-by-step reasoning, where running every knockout is slowest and a learned pruner would save the most time.
 
 ---
 
