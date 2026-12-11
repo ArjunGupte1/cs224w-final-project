@@ -24,7 +24,7 @@ Even for a short 15-word sentence, **4,000–27,000 transcoder features** fire a
 
 Standard pruning ranks nodes using **linear attribution scores** (such as `circuit-tracer`'s multi-hop *influence* score [1]), which hold attention patterns and layer norms fixed. That linear approximation is fast, but it misses how other features respond when a feature is removed: **neural networks have nonlinear activation thresholds, backups, and cancellations** [3].
 
-![Why linear attribution misranks nodes and our GNN pipeline](/home/mridulag/cs224w-final-project/blog/figures/fig1_concept_pipeline.png)
+![Why linear attribution misranks nodes and our GNN pipeline](figures/fig1_concept_pipeline.png)
 *Figure 1. Three neighborhood interactions that cause linear attribution to disagree with true knockouts: (a) activation thresholds — knocking out either A₁ (+0.9) or A₂ (+0.3) drops B below threshold 1.0 and switches it off; (b) backups — removing A₁ (+1.3) leaves B active because A₂ (+1.2) covers for it; (c) cancellations — removing an inhibitory feature A₂ (−1.8) raises the logit gap from +0.2 to +2.0. (d) Our pipeline: pay the cost of real FP32 knockouts once to train a Directed GNN that scores all 1,000 candidate nodes of any new prompt in milliseconds.*
 
 A direct **feature knockout** measures true causal importance by removing a feature's contribution and observing how the prediction changes—but testing all 1,000 candidate nodes one by one takes **1,000 forward passes per prompt** (~**44 seconds** sequentially on a V100 GPU). **Our central hypothesis:** because thresholds, backups, and cancellations are governed by a feature's **multi-hop graph neighborhood**, we can train a **Graph Neural Network (GNN)** once on measured FP32 knockouts to predict causal importance in **milliseconds**.
@@ -67,12 +67,12 @@ How $f$ is chosen spans three standard regimes: **SVA** and **IOI** use canonica
 | **Multi-hop geography** | 252 | *"Louisville is in the state whose capital is"* | `Frankfort` vs. `Columbus` | 3.06 | 0.62 |
 | **FineWeb (OOD test only)** | 500 | Natural web prefix (10–24 tokens) | true next token vs. mean logit | 27.13 | 0.50 |
 
-![Distribution of knockout labels across 4.7M nodes](/home/mridulag/cs224w-final-project/artifacts/gemma3-1b-counterfactual/label_distribution.png)
+![Distribution of knockout labels across 4.7M nodes](../artifacts/dataset/label_distribution.png)
 *Figure 2. Distribution of the 4.74 million FP32 knockout labels across the five task families. Left: log-compressed target t = log(1 + 100|Δ|). Middle: |Δ| on a log scale by family (51% positive promoters, 49% negative inhibitors). Right: extreme heavy tail — ~80% of nodes move the gap by < 1%, while ~8 nodes per graph exceed 10%.*
 
 To make a single training example concrete, **Figure 3** opens `facts_01065` (*"The currency of Japan is the"* $\to$ `'yen'` vs. `'dollar'`, $m = +6.33$), attaching each node's verified meaning from Gemma Scope 2's corpus index: linear `influence` gets **only `1/10`** true top-10 nodes right (fooled by downstream cancellation on `"dollar"`, early `"Japan"` backups, and `"The"` chains), whereas our GNN isolates **`6/10`** (`"Japan"` router + anti-`$` filter + currency-unit writer + calibrating brake):
 
-![Concrete training example: unpruned vs. semantically labeled pruned attribution graph](/home/mridulag/cs224w-final-project/blog/figures/fig2_train_unpruned_vs_pruned.png)
+![Concrete training example: unpruned vs. semantically labeled pruned attribution graph](figures/fig3_train_example.png)
 *Figure 3. Inside one training graph (`facts_01065`, "The currency of Japan is the" → "yen" vs. "dollar", clean gap +6.33), with verified Gemma Scope 2 feature meanings. (a) Full 1,000-feature candidate graph (15,790 top-16 edges). (b) Top-10 by `circuit-tracer` influence (only 1/10 in true top-10!). (c) Top-10 predicted by our Directed GNN (6/10 true top-10, 80% of top-10 |effect|). (d) Gemma Scope 2 corpus examples and logit readouts.*
 
 ### 2.3 PyTorch Geometric Representation & Feature Vector Construction
@@ -137,7 +137,7 @@ Attribution graphs are **directed, signed DAGs**: incoming edges ($u \to v$) tel
 
 $$h_v^{(l+1)} = \mathrm{LayerNorm}\!\left(h_v^{(l)} + \mathrm{MLP}\!\left((1 + \epsilon)\, h_v^{(l)} + \alpha \sum_{u \to v} \mathrm{ReLU}\!\big(h_u^{(l)} + W_{\text{in}} e_{uv}\big) + (1 - \alpha) \sum_{v \to w} \mathrm{ReLU}\!\big(h_w^{(l)} + W_{\text{out}} e_{vw}\big)\right)\right)$$
 
-![Inside one Directed GINE layer](/home/mridulag/cs224w-final-project/blog/figures/fig3_dirgine_architecture.png)
+![Inside one Directed GINE layer](figures/fig4_architecture.png)
 *Figure 4. Bidirectional edge-conditioned message passing (`DirGINE` / `DirGAT`). Node v combines its own state with separately parameterized upstream parent messages (u → v, weight α) and downstream child messages (v → w, weight 1 − α), followed by a residual MLP update and LayerNorm.*
 
 **Baselines compared on identical splits and skeletons:**
@@ -220,7 +220,7 @@ Every learned model (`Node MLP`, `GCN`, `GraphSAGE`, `GAT`, `DirGINE`, `DirGAT`)
 
 Sweeping the loss weight $\lambda \in \{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1\}$ (`32 × 4`, 2 seeds) shows *why* combining regression and ranking is critical:
 
-![Loss weight ablation](/home/mridulag/cs224w-final-project/artifacts/gnn-loss-ablation/loss_weight.png)
+![Loss weight ablation](../artifacts/rq1-loss-ablation/loss_weight.png)
 *Figure 5. Test metrics against ranking weight λ (mean ± spread over 2 seeds, width 32 × 4). Increasing λ lifts Spearman, while P@10 peaks at λ = 0.75–0.9 and drops sharply at pure ranking (λ = 1).*
 
 - **Pure ranking ($\lambda = 1$) hurts top-10 precision:** Spearman rises to `0.639`, but **P@10 drops from `0.532` to `0.487`** ($R^2 = -47$) because random pairs mostly compare tiny tail nodes while letting top-10 magnitudes drift. Anchoring with $10\%\text{–}25\%$ MSE ($\lambda = 0.75\text{–}0.9$) maximizes P@10.
@@ -231,14 +231,14 @@ A natural skeptic's question is: *if a simple `Node MLP` that ignores all graph 
 
 The catch is that our full node features already include precomputed graph summaries (degrees, edge sums, direct logit weight, and `circuit-tracer` influence). Stripping those precomputed summaries away and comparing the edge-free `Node MLP` against `DirGINE` on **intrinsic node features only** (node type, layer, position, and activation) reveals the true value of message passing (**Figure 6**):
 
-![RQ2 message passing vs node features alone](/home/mridulag/cs224w-final-project/blog/figures/fig_rq2_message_passing.png)
+![RQ2 message passing vs node features alone](figures/fig6_rq2_message_passing.png)
 
 - **Intrinsic features only (zero precomputed graph summaries):** Without graph summaries, the edge-free `Node MLP` collapses below linear `influence`, while 4 layers of directed message passing (`DirGINE`) jump dramatically on Spearman, Precision@10, and FineWeb OOD — beating the `Node MLP` on **`100%` (`714 / 714`)** of held-out test prompts.
 
 #### RQ3: Which graph design choices matter most — message-passing operator, edge directionality, or extended node and edge features?
 To understand *which* graph design choices actually drive causal circuit prediction, we varied three clean axes: the message-passing architecture, edge directionality and depth, and the extended signed-path and JumpReLU threshold features introduced in Section 2.3 (**Figure 7**):
 
-![RQ3 graph design choices](/home/mridulag/cs224w-final-project/blog/figures/fig7_rq3_design_choices.png)
+![RQ3 graph design choices](figures/fig7_rq3_design_choices.png)
 
 1. **Directed edge-aware attention (`DirGAT`) outperforms standard undirected GNNs (`Figure 7a`):** Standard undirected baselines (`GCN`, `GraphSAGE`, `GAT`) lag on finding the true top-10 causal nodes because they blur away edge signs and flow direction. Conditioning multi-head attention on both incoming and outgoing edge vectors makes **`DirGAT`** our strongest model overall.
 2. **Bidirectional flow and moderate depth match the directed graph structure (`Figure 7b`):** Inside `DirGINE`, passing messages in *both* directions outperforms incoming-only or outgoing-only message passing (outgoing-only barely beats an edge-free MLP), because every node needs to see both what activates it upstream and whether its output survives cancellation downstream. Four layers hit the sweet spot before deeper stacks begin to overfit.
@@ -250,7 +250,7 @@ To understand *which* graph design choices actually drive causal circuit predict
 
 #### AQ1: Does learned causal importance generalize across tasks, natural text (`FineWeb`), and 12× larger LLMs (`Gemma-3-4B` & `12B`)?
 
-![AQ1 generalization of inductive DirGAT across unseen task families, FineWeb OOD, and zero-shot 4B/12B/CLT transfer](/home/mridulag/cs224w-final-project/blog/figures/fig_aq1_generalization_dirgatv2.png)
+![AQ1 generalization of inductive DirGAT across unseen task families, FineWeb OOD, and zero-shot 4B/12B/CLT transfer](figures/fig8_aq1_generalization.png)
 *Figure 8. Generalization of our strictly inductive GNNs (zero feature IDs, zero target tuning). (a) Complete 5-family Leave-One-Family-Out (LOFO): inductive DirGAT beats circuit-tracer influence on 5/5 unseen task families (+13.2 pts macro P@10, +5.3 pts macro Spearman). (b) Natural web text (500 FineWeb OOD prompts): inductive DirGAT reaches 0.586, versus 0.497 for linear influence. (c) 100% zero-shot transfer of frozen Gemma-3-1B GNNs to 4× larger Gemma-3-4B (+10.3 pts P@10 for DirGAT), 12× larger 48-layer Gemma-3-12B (rescuing influence's collapse from 4.5% to 10.5%–15.5% P@10), and Cross-Layer Transcoders (CLT-262k).*
 
 - **Beats linear attribution on 5/5 unseen task families (`Figure 8a`):** One pooled GNN matches or beats per-family specialists, and under **5-family Leave-One-Family-Out** (holding an entire task family out of train + val), inductive **`DirGAT`** beats `circuit-tracer influence` on **every single unseen family** (`SVA`, `IOI`, `Facts`, `Antonyms`, `Multi-hop`), averaging **`0.620` Spearman** (`+5.3 pts` vs. `0.567` `influence`) and **`51.3%` P@10** (`+13.2 pts` vs. `38.1%`) while holding FineWeb OOD steady at `0.580` (on a strict **zero-entity-overlap split**, inductive `DirGINE` also reaches `0.655` ID / `0.577` FineWeb).
@@ -277,7 +277,7 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
     layer_deltas[layer] = delta                                 # added at post_feedforward_layernorm
 ```
 
-![Joint circuit pruning faithfulness curves with inductive DirGAT](/home/mridulag/cs224w-final-project/blog/figures/fig7_aq2_faithfulness_dirgatv2.png)
+![Joint circuit pruning faithfulness curves with inductive DirGAT](figures/fig9_aq2_faithfulness.png)
 *Figure 9. Real joint circuit pruning in Gemma-3-1B (strict FP32, 714 held-out test prompts, cross-checked to <2e-5 logits against circuit-tracer). (a) Logit-gap MAE |m_clean − m_kept| (↓ lower is better): our inductive DirGAT (256×4, ID-free) is #1 at k = 50 (1.566) and k = 100 (1.209), beating circuit-tracer influence, DirGINE, single-knockout oracle, and both transductive +64-d ID models. (b) Exact normalized faithfulness 1 − |m_clean − m_kept|/|m_clean| (↑ higher is better; AUC[0..200] = 0.722 for inductive DirGAT vs. 0.698 influence). (c) Retained margin ratio m_kept / m_clean (94.1% retained and 100% answer preservation at k = 200).*
 
 | Selector (`714` test prompts, strict FP32) | `k=10` MAE | `k=25` MAE | `k=50` MAE | `k=100` MAE | `k=200` MAE | Preserved (`k=50/100/200`) | Faith. AUC (`0..200`) |
@@ -295,7 +295,7 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
 - **Unsigned $|\Delta_v|$ is essential:** Pruning by *signed* $+\Delta_v$ removes counterbalancing `−` inhibitors and causes the logit gap to explode to **`1.74×` clean at $k = 50$ and `3.24×` at $k = 500$**!
 - **Qualitative proof on held-out IOI (`Figure 10`):** On `ioi_00995` (*"While Michael and Tom were working at the store, Tom gave a basket to"* $\to$ `"Michael"` vs. `"Tom"`), linear `influence` (`4/10` correct) wastes 5 picks on `"While"` and **completely misses the repeated subject `"Tom"` at position 11 ($S_2$)**! In 2 ms, our GNN (`7/10` correct, `94%` of top-10 $|\text{effect}|$) recovers the exact Wang et al. [12] IOI circuit — including the **same `"Tom"` feature (`L16 f4257`) flipping causal sign** from 1st `"Tom"` (`pos 4`, `-0.61`) to 2nd `"Tom"` (`pos 11`, `+0.36`, S-Inhibition!):
 
-![Semantically labeled held-out IOI test circuit](/home/mridulag/cs224w-final-project/blog/figures/fig8_test_ioi_semantic.png)
+![Semantically labeled held-out IOI test circuit](figures/fig10_test_ioi_circuit.png)
 *Figure 10. Held-out test IOI prompt (`ioi_00995`, "While Michael and Tom were working at the store, Tom gave a basket to" → "Michael" vs. "Tom", clean gap +4.59) with verified Gemma Scope 2 feature meanings. (a) True FP32 knockout top-10. (b) Linear `circuit-tracer` influence top-10 (4/10 correct; misses S₂ at pos 11 and output routers at pos 15). (c) Directed GINE top-10 (7/10 correct, 94% of top-10 |effect|), recovering IO detection, S₁ vs. S₂ polarity flip (`L16 f4257`), and output routing. (d) Gemma Scope 2 corpus examples.*
 
 *(Downstream bonus: plugging our zero-shot `1B → 4B` `DirGINE` into automated *SHIFT* [14] gender-shortcut removal on `Bias-in-Bios` lifted worst-group accuracy on minority male nurses / female surgeons from **`60.0%` to `70.0%`**!)*
@@ -303,7 +303,7 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
 #### AQ3: How much computation does amortized graph learning save — and how does it scale?
 We benchmarked sequential knockouts (`bs=1`), custom batched knockouts (`bs=250`), graph feature extraction, inductive **`DirGAT (256×4)`** & **`DirGINE (512×4)`** forward passes, and full end-to-end `circuit-tracer` attribution + scoring in strict FP32 across 25 stratified prompts (`3–27` tokens) and all `714` test prompts (`1,214` graphs for idle A100 latency):
 
-![Wall-clock speed comparison with inductive DirGAT, feature prep, and end-to-end time](/home/mridulag/cs224w-final-project/blog/figures/fig9_aq3_speed_dirgatv2.png)
+![Wall-clock speed comparison with inductive DirGAT, feature prep, and end-to-end time](figures/fig11_aq3_speed.png)
 *Figure 11. (a) Per-prompt wall-clock latency (log scale) for scoring all 1,000 feature nodes of one prompt, explicitly separating forward-only GNN time, CPU feature calculation (`20.4 ms` topological / `2.9 ms` base-17), and full end-to-end `circuit-tracer` attribution + scoring (`1.33 s` with inductive `DirGAT` vs. `2.15 s` with batched H100 knockouts). (b) Latency vs. prompt length (`3–27` tokens): batched LLM knockouts grow `7.5×` (`0.45 s → 3.4 s`), while `Feature Calc + DirGAT` stays completely flat at `~27 ms`.*
 
 | Scoring Method (all 1,000 nodes / prompt, FP32) | Device | Latency / prompt | Time for 1,000 prompts | Speedup vs. 1-by-1 | Speedup vs. batched (250) |

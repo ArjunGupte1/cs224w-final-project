@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Build upgraded AQ2 Figure 7 (Joint Circuit Pruning Faithfulness with Inductive DirGAT)
 directly from verified 714-prompt FP32 Gemma-3-1B joint-pruning logs
-(origin/exp/beyond-dirgine:artifacts/beyond-dirgine/faithfulness/margins.jsonl).
+(artifacts/dirgat/faithfulness/margins.jsonl).
 """
 import json
-import subprocess
 from pathlib import Path
 
 import matplotlib
@@ -12,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-REPO = Path("/home/mridulag/cs224w-final-project")
+REPO = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO / "blog" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -30,10 +29,7 @@ SELECTORS = [
 
 
 def load_test_margins():
-    raw = subprocess.check_output(
-        ["git", "-C", str(REPO), "show", "origin/exp/beyond-dirgine:artifacts/beyond-dirgine/faithfulness/margins.jsonl"],
-        text=True,
-    )
+    raw = (REPO / "artifacts" / "dirgat" / "faithfulness" / "margins.jsonl").read_text()
     rows = [json.loads(line) for line in raw.splitlines() if line.strip()]
     return [r for r in rows if r["split"] == "test"]
 
@@ -117,7 +113,7 @@ def main():
         print(f"{label:38s} | {vals}")
 
     # Save exact summary JSON
-    out_json = REPO / "artifacts" / "gnn-faithfulness" / "aq2_dirgatv2_summary.json"
+    out_json = REPO / "artifacts" / "aq2-aq3-faithfulness-speed" / "aq2_dirgat_summary.json"
     with open(out_json, "w") as f:
         json.dump({"n_test_prompts": len(rows), "ks": KS, "stats": stats}, f, indent=2)
 
@@ -234,7 +230,7 @@ def main():
     plt.tight_layout(rect=[0, 0.09, 1, 0.95])
 
     for ext in ("png", "pdf"):
-        out_path = OUT_DIR / f"fig7_aq2_faithfulness_dirgatv2.{ext}"
+        out_path = OUT_DIR / f"fig9_aq2_faithfulness.{ext}"
         fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
         print(f"Saved {out_path}")
 

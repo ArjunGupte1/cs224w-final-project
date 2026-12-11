@@ -1,15 +1,0 @@
-Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files:  40%|████      | 4/10 [00:00<00:01,  5.71it/s]Fetching 10 files:  80%|████████  | 8/10 [00:05<00:01,  1.56it/s]Fetching 10 files: 100%|██████████| 10/10 [00:12<00:00,  1.20s/it]
-{
-  "model_revision": "c5ebcd40d208330abc697524c919956e692655cf",
-  "transcoder_weight_revision": "50eec2f25c60545a9a74c1c3a26a0afdd0b4b872",
-  "cached_transcoder_files": 26,
-  "prompt_token_ids_without_bos": [
-    651,
-    6037,
-    576,
-    6081,
-    603
-  ],
-  "continuation_is_single_token": true,
-  "continuation_token_id": 7127
-}

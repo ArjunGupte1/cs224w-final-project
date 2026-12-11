@@ -53,7 +53,7 @@ def time_knockouts(hf, W_dec, tokens, feats, acts, batch_size, n_eval=None):
     fid = feats[:m, 2].long().to(dev)
     acts_d = acts[:m].float().to(dev)
 
-    # Precompute -act * W_dec[l, fid] (same as build_graphs_v2.py)
+    # Precompute -act * W_dec[l, fid] (same as build_graphs.py)
     D = torch.empty(m, W_dec[0].shape[1], device=dev, dtype=torch.float32)
     for l in layer.unique().tolist():
         s = (layer == l).nonzero(as_tuple=True)[0]

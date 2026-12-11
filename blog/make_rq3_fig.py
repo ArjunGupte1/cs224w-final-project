@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-REPO = Path("/home/mridulag/cs224w-final-project")
+REPO = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO / "blog" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -121,7 +121,7 @@ def main():
     plt.tight_layout(rect=[0, 0, 1, 0.94])
 
     for ext in ("png", "pdf"):
-        out_path = OUT_DIR / f"fig_rq3_inductive_design.{ext}"
+        out_path = OUT_DIR / f"fig7_rq3_design_choices.{ext}"
         fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
         print(f"Saved {out_path}")
 

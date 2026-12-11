@@ -7,7 +7,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
 NAVY, TEAL, ORANGE, LIGHT, ALT, BORDER = '#233b53', '#248788', '#c9653e', '#e8f3f3', '#f7f9fb', '#d5dde4'
-OUT = Path('/home/mridulag/cs224w-final-project/blog/figures')
+OUT = Path(__file__).resolve().parent / 'figures'
 OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({'font.family': 'DejaVu Sans', 'pdf.fonttype': 42, 'savefig.facecolor': 'white'})
 
@@ -74,28 +74,9 @@ render_table(
     right_align_from=4,
 )
 
-render_table(
-    'table2_architectures',
-    'Table 2. Test-Set Ranking Results Across Baselines & GNN Architectures (714 Test + 500 FineWeb OOD)',
-    ['Model', 'Test Spearman', 'P@10', 'P@50', 'FineWeb OOD'],
-    [
-        ['Random', '-0.002', '0.007', '0.047', '-0.002'],
-        ['|Direct effect| (attribution)', '0.411', '0.459', '0.418', '0.393'],
-        ['Influence (circuit-tracer baseline)', '0.549', '0.360', '0.412', '0.497'],
-        ['Node MLP (no edges, 512 × 4)', '0.655', '0.596', '0.591', '0.552'],
-        ['Directed GINE (256 × 4)', '0.674', '0.613', '0.622', '0.568'],
-        ['Directed GINE (512 × 4, ours)', '**0.677**', '**0.623**', '**0.626**', '0.569'],
-        ['GraphSAGE (256 × 4)', '**0.678**', '—', '—', '0.568'],
-        ['GAT (256 × 4)', '0.675', '—', '—', '**0.575**'],
-        ['GCN (256 × 4)', '0.664', '—', '—', '0.562'],
-    ],
-    col_widths=[3.4, 1.35, 1.0, 1.0, 1.35],
-    highlight_rows=(5,),
-    right_align_from=1,
-)
 
 render_table(
-    'table3_faithfulness',
+    'table2_faithfulness',
     'Table 2. Real Joint Circuit-Pruning in Gemma-3-1B FP32 (714 Test Prompts — Logit MAE ↓ & Faithfulness AUC ↑)',
     ['Selector (714 Test Prompts)', 'k=10 MAE', 'k=25 MAE', 'k=50 MAE', 'k=100 MAE', 'k=200 MAE', 'Preserved (50/100/200)', 'AUC [0..200]'],
     [
@@ -114,7 +95,7 @@ render_table(
 )
 
 render_table(
-    'table4_speed',
+    'table3_speed',
     'Table 3. Wall-Clock Latency per Prompt (1,000 Nodes, FP32) — DirGAT, Feature Prep & End-to-End',
     ['Scoring Method', 'Device', 'Time / prompt', '1,000 prompts', 'vs. 1-by-1', 'vs. Batched'],
     [
@@ -129,23 +110,6 @@ render_table(
     ],
     col_widths=[3.25, 1.35, 1.25, 1.25, 1.05, 1.15],
     highlight_rows=(3, 4, 6),
-    right_align_from=2,
-)
-render_table(
-    'table5_beyond',
-    'Table 3. Inductive Architecture & Feature Progression vs. Transductive Feature-ID Control (714 Test + 500 FineWeb)',
-    ['Model Variant', 'Mode', 'Test Spearman', 'P@10', 'FineWeb OOD', 'Joint Pruning / Transfer'],
-    [
-        ['DirGINE (512 × 4) + Base (17-d)', 'Inductive', '0.677 ± 0.000', '0.626', '0.571', '1.581 / 1.257 MAE (256×4)'],
-        ['DirGINE (512 × 4) + JumpReLU cliffs', 'Inductive', '0.680 ± 0.000', '0.631', '0.576', '0-shot 12B: +0.417 vs −0.001'],
-        ['GraphGPS (DirGINE + global attn)', 'Inductive', '0.675', '0.630', '0.581', 'Yes (3× training cost)'],
-        ['DirGAT (256 × 4) + Topological (3-seed)', 'Inductive', '**0.682 ± 0.001**', '**0.647**', '**0.586**', '**1.566 / 1.209 MAE (#1)**'],
-        ['DirGAT (256 × 4) + Topological + Cliffs', 'Inductive', '**0.682**', '**0.652**', '**0.586**', '**ID-free / 0-shot ready**'],
-        ['8-Model Inductive GNN Ensemble', 'Inductive', '**0.696**', '**0.661**', '**0.597**', '**Best OOD inductive**'],
-        ['Neg. Control: DirGAT + 64-d Feature-ID', 'Transductive', '0.719 ± 0.001', '0.642', '0.549 (−0.037)', '1.635 / 1.253 (worse; no 4B/12B)'],
-    ],
-    col_widths=[3.25, 1.15, 1.45, 0.80, 1.35, 2.35],
-    highlight_rows=(3, 4, 5),
     right_align_from=2,
 )
 

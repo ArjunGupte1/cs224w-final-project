@@ -1,7 +1,0 @@
-# Initial compatible version set; freeze the full environment after validation.
-torch==2.9.1
-transformer-lens==2.16.1
-transformers==4.57.3
-numpy==1.26.4
-# PyArrow 26 imports require NumPy 2, incompatible with TransformerLens 2.16.1.
-pyarrow==21.0.0

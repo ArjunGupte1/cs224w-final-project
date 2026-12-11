@@ -1,7 +1,0 @@
-{
-  "keep_count": 64,
-  "ranking": "absolute direct target-logit edge; stable graph-row tie break",
-  "freeze_attention": false,
-  "constrained_layers": null,
-  "boundary": "Mask only selected graph feature candidates; features outside this set remain in the original network. Error/input/output nodes are untouched. At intervention sites preserve current-input MLP residual error; downstream original computation recomputes."
-}

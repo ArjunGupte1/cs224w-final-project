@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Distribution of the knockout labels (|Delta| = |effect| / logit gap) and of the training target.
 
-    python gnn/plot_label_distribution.py --graphs graphs_k16.pt --out artifacts/gemma3-1b-counterfactual
+    python gnn/plot_label_distribution.py --graphs graphs_k16.pt --out artifacts/dataset
 """
 import argparse
 import sys

@@ -1,8 +1,0 @@
-{
-  "host": "oat-02",
-  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
-  "torch": "2.9.1+cu128",
-  "cuda_build": "12.8",
-  "gpu": "NVIDIA L40S",
-  "slurm_job_id": "1967796"
-}

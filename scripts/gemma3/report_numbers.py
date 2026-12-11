@@ -2,7 +2,7 @@
 """Write the LaTeX macros and the per-family table used by the milestone report.
 
 Inputs: measurements.json from scripts/family_charts.py and the records*.jsonl files written by
-build_graphs_v2.py (one line of statistics per labelled prompt). Output: gemma3_numbers.tex.
+build_graphs.py (one line of statistics per labelled prompt). Output: gemma3_numbers.tex.
 """
 import argparse
 import json

@@ -10,6 +10,7 @@ Compares:
   (d) Gemma Scope 2 feature cards proving the exact polarity flip of feature L16 f4257 between S1 'Tom' (-0.61)
       and repeated S2 'Tom' (+0.36, S-inhibition).
 """
+import os
 import sys
 from pathlib import Path
 import numpy as np
@@ -237,11 +238,11 @@ def draw_ioi_cards(ax):
 
 def main():
     pid = "ioi_00995"
-    blob = torch.load("/home/mridulag/attrgnn/gnn/graphs_k16.pt", map_location="cpu", weights_only=False)
+    blob = torch.load(os.environ.get("ATTRGNN_GRAPHS", "data/graphs_k16.pt"), map_location="cpu", weights_only=False)
     assert blob["split"][pid] == "test"
     g = next(x for x in blob["graphs"] if x.pid == pid)
-    d = torch.load(f"/home/mridulag/attrgnn/hub/data/{pid}.pt", map_location="cpu", weights_only=False)
-    model, norm_stats = load_model(str(ROOT / "artifacts/gnn-next/long_dirgine_lam0.75_seed0.pt"), blob, 32, 4)
+    d = torch.load(os.path.join(os.environ.get("ATTRGNN_DATA_DIR", "data/hf/data"), f"{pid}.pt"), map_location="cpu", weights_only=False)
+    model, norm_stats = load_model(str(ROOT / "artifacts/rq3-architectures/long_dirgine_lam0.75_seed0.pt"), blob, 32, 4)
     gnn_scores = score_all(model, norm_stats, [g])[pid]
 
     tok = AutoTokenizer.from_pretrained("unsloth/gemma-3-1b-pt")
@@ -318,8 +319,8 @@ def main():
     ax_cards = fig.add_subplot(gs[1, :])
     draw_ioi_cards(ax_cards)
 
-    out_png = OUT / "fig8_test_ioi_semantic.png"
-    out_pdf = OUT / "fig8_test_ioi_semantic.pdf"
+    out_png = OUT / "fig10_test_ioi_circuit.png"
+    out_pdf = OUT / "fig10_test_ioi_circuit.pdf"
     fig.savefig(out_png, dpi=200)
     fig.savefig(out_pdf)
     plt.close(fig)

@@ -902,10 +902,10 @@ if RUN_GEMMA_FAITHFULNESS:
                                                   torch.stack(masks), int(d["answer_id"]), int(d["foil_id"]))
         print(f"{g.pid}: m_clean={m_clean:.2f} | keep-50 ratio: infl={m_kept[0]/m_clean:.2f}, DirGAT={m_kept[1]/m_clean:.2f}")
 else:
-    print("Skipped live Gemma-3-1B download (RUN_GEMMA_FAITHFULNESS=False). Full 714-test-prompt FP32 results are in artifacts/gnn-faithfulness/ and Section AQ2 of the blog.")
+    print("Skipped live Gemma-3-1B download (RUN_GEMMA_FAITHFULNESS=False). Full 714-test-prompt FP32 results are in artifacts/aq2-aq3-faithfulness-speed/ and artifacts/dirgat/faithfulness/ (Section AQ2 of the blog).")
 ''')
 
 nb.cells = cells
-out_path = Path("/home/mridulag/cs224w-final-project/blog/cs224w_gnn_attribution_pruning.ipynb")
+out_path = Path(__file__).resolve().parent / "cs224w_gnn_attribution_pruning.ipynb"
 nbf.write(nb, out_path)
 print("Wrote", out_path, "with", len(cells), "cells")

@@ -2,7 +2,7 @@
 
 One prefix per document: the first --min-tok..--max-tok tokens (random length). Kept if the true next token is
 the model's top-1 prediction with probability >= --min-p and is a word-like token (letters, leading space).
-There is no foil: foil_id = -1, and build_graphs_v2.py then uses m = logit(answer) - mean(logits).
+There is no foil: foil_id = -1, and build_graphs.py then uses m = logit(answer) - mean(logits).
 """
 
 import argparse

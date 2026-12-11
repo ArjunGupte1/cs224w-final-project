@@ -1,9 +1,0 @@
-{
-  "id": "smoke-geography-france-qa-002",
-  "family": "geographic_fact",
-  "source": "handwritten exploratory smoke test; one Germany/Berlin example specifies short-answer format; revised after bare completion ranked Paris eighth",
-  "text": "Q: What is the capital of Germany?\nA: Berlin\nQ: What is the capital of France?\nA:",
-  "expected_continuation": " Paris",
-  "split": "exploratory",
-  "status": "tokenizer_and_top_prediction_verified_job_1967796"
-}

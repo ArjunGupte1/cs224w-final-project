@@ -2,7 +2,7 @@
 
 Owner: Mridul. This is a **separate protocol** from the Gemma-2-2B pipeline in `src/ag_pruning`
 (see [FIRST_KNOCKOUT_PROTOCOL.md](FIRST_KNOCKOUT_PROTOCOL.md)); nothing in that pipeline was changed.
-Per-family numbers are in `artifacts/gemma3-1b-counterfactual/measurements.json` and `families.tex`.
+Per-family numbers are in `artifacts/dataset/measurements.json` and `families.tex`.
 
 ## What differs from the Gemma-2-2B pipeline
 
@@ -19,7 +19,7 @@ Per-family numbers are in `artifacts/gemma3-1b-counterfactual/measurements.json`
 
 ## Prompts and foils
 
-`scripts/gemma3/make_prompts_v2.py` writes an over-sized pool; `scripts/gemma3/resolve_prompts.py` runs the
+`scripts/gemma3/make_prompts.py` writes an over-sized pool; `scripts/gemma3/resolve_prompts.py` runs the
 model over it and keeps a prompt only if
 
 1. answer and foil are single, different tokens;
@@ -72,11 +72,11 @@ Hosted at https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockou
 
 ```bash
 pip install "git+https://github.com/safety-research/circuit-tracer@255d989" scipy datasets
-python scripts/gemma3/make_prompts_v2.py --out pool.jsonl
+python scripts/gemma3/make_prompts.py --out pool.jsonl
 python scripts/gemma3/resolve_prompts.py --pool pool.jsonl --out prompts          # needs a GPU
-python scripts/gemma3/build_graphs_v2.py --prompts prompts.jsonl --out out/full \
+python scripts/gemma3/build_graphs.py --prompts prompts.jsonl --out out/full \
     --f64-check --f64-every 10 --check-every 25                                  # resumable; --shard i/n
-python scripts/family_charts.py --data out/full/data --out artifacts/gemma3-1b-counterfactual
+python scripts/family_charts.py --data out/full/data --out artifacts/dataset
 ```
 
 `family_charts.py` needs only CPU, `torch`, `matplotlib` and the tokenizer.

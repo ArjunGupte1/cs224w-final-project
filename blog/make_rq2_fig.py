@@ -2,7 +2,7 @@
 """Build crisp single-panel RQ2 Figure (Intrinsic-Only Message-Passing Ablation):
 Compares truly edge-blind Node MLP vs. DirGINE when precomputed graph summaries are stripped
 (8 intrinsic node features only: node type, layer, position, is_last_position, log_activation).
-Uses exact saved 2-seed ablation logs in artifacts/gnn-thresholds/*.json.
+Uses exact saved 2-seed ablation logs in artifacts/rq2-rq3-feature-ablation/*.json.
 """
 import json
 from pathlib import Path
@@ -12,8 +12,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-REPO = Path("/home/mridulag/cs224w-final-project")
-THR_DIR = REPO / "artifacts" / "gnn-thresholds"
+REPO = Path(__file__).resolve().parents[1]
+THR_DIR = REPO / "artifacts" / "rq2-rq3-feature-ablation"
 OUT_DIR = REPO / "blog" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -81,7 +81,7 @@ def main():
 
     plt.tight_layout()
     for ext in ("png", "pdf"):
-        out_path = OUT_DIR / f"fig_rq2_message_passing.{ext}"
+        out_path = OUT_DIR / f"fig6_rq2_message_passing.{ext}"
         fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
         print(f"Saved {out_path}")
 

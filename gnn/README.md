@@ -1,20 +1,26 @@
 # GNN: predicting knockout effects from attribution graphs
 
-Trains a directed, edge-aware GINE (the model in the proposal) to score every feature node of a Gemma-3-1B
+Trains directed, edge-aware GNNs (`DirGINE`, `DirGAT`) to score every feature node of a Gemma-3-1B
 attribution graph by its knockout effect, and compares it with the attribution baselines and a node MLP that sees
 the same node features but no edges. Data: https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts
 (see `docs/GEMMA3_COUNTERFACTUAL_DATASET.md`).
 
 | File | Purpose |
 |---|---|
-| `build_dataset.py` | per-prompt `.pt` files -> PyG graphs (node/edge features, labels) + fixed split |
-| `model.py` | `Scorer`: encoder -> 4 Directed-GINE layers (or node-only layers) -> linear head |
-| `train.py` | training with `L = (1 - lam) * regression + lam * ranking`, evaluation, `--baselines` |
-| `run_ablation.sh` | the loss-weight grid, 2 runs at a time on CPU, resumable |
-| `summarize_ablation.py` | table (`ablation.md`) and figure (`loss_weight.pdf`) |
-| `run_suite.sh` | the final-report experiment suite (below), parallel, resumable |
-| `slurm_suite.sh` | submits suite groups as a SLURM job array, several runs per GPU |
-| `summarize_suite.py` | suite table with paired Wilcoxon tests (`suite.md`) and transfer heatmaps (`transfer_*.png`) |
+| `build_dataset.py` | per-prompt `.pt` files -> PyG graphs (17 base node features, edge features, labels) + fixed split |
+| `model.py` | `Scorer`: encoder -> 4 `DirGINE` layers (or node-only / standard PyG layers) -> linear head |
+| `train.py` | training with `L = (1 - lam) * regression + lam * ranking`, evaluation, `--baselines` (RQ1, RQ3) |
+| `run_ablation.sh`, `summarize_ablation.py` | loss-weight grid and its table/figure (RQ1) |
+| `run_suite.sh`, `slurm_suite.sh`, `slurm_pool.sh`, `summarize_suite.py`, `summarize_sweep.py` | architecture / direction / depth suite and summaries (RQ3) |
+| `rq2_rq3_feature_ablation.py` | intrinsic-features-only vs. all-features ablation and JumpReLU margin features (RQ2, RQ3) |
+| `dirgat/` | `DirGAT`: signed-path features (`features.py`), JumpReLU threshold features (`threshold_features.py`), model (`models.py`), training (`train_dirgat.py`), joint-pruning faithfulness (`eval_dirgat_faithfulness.py`), latency (`bench_latency.py`) |
+| `aq1_generalization.py` | leave-one-family-out training and zero-shot DirGAT transfer (AQ1) |
+| `aq1_scale_transfer.py`, `attribution_baselines.py` | zero-shot transfer to Gemma-3-4B/12B and cross-layer transcoders; attribution baselines it compares against (AQ1) |
+| `eval_faithfulness.py`, `pack_faithfulness_inputs.py`, `plot_faithfulness.py` | joint circuit-pruning faithfulness for DirGINE (AQ2) |
+| `aq2_shift_debias.py` | downstream use: GNN-selected features for gender-shortcut removal on Bias-in-Bios (AQ2) |
+| `bench_speed.py`, `plot_speed.py` | wall-clock benchmark vs. knockouts (AQ3) |
+| `aq4_mask_surrogate.py` | mask-conditioned GNN for small circuits (AQ4) |
+| `visualize_circuit.py`, `plot_label_distribution.py` | helpers for the circuit and label-distribution figures |
 
 ```bash
 python gnn/build_dataset.py --data <dir of data/*.pt> --out graphs_k16.pt --k 16
@@ -41,7 +47,7 @@ bash gnn/run_ablation.sh graphs_k16.pt runs "0 1" "0 0.1 0.25 0.5 0.75 0.9 1" --
 - **Metrics:** computed on each test graph's 1,000 feature nodes, then averaged over graphs.
   Spearman(score, |delta|); P@k = overlap of the top-k nodes by score and by |delta|.
 
-Results: `artifacts/gnn-loss-ablation/ablation.md` and `loss_weight.png`.
+Results: `artifacts/rq1-loss-ablation/ablation.md` and `loss_weight.png`.
 
 ## Experiment suite for the final report
 

@@ -7,13 +7,13 @@ import re
 from pathlib import Path
 
 BASE_IMG = "https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts/resolve/main/blog_assets/"
-MD_PATH = Path("/home/mridulag/cs224w-final-project/blog/medium_draft.md")
-OUT_PATH = Path("/home/mridulag/cs224w-final-project/blog/medium_import.html")
+MD_PATH = Path(__file__).resolve().parent / "medium_draft.md"
+OUT_PATH = Path(__file__).resolve().parent / "medium_import.html"
 
 TABLE_MAP = [
     ("table1_dataset.png", "Table 1. Public Gemma-3-1B FP32 knockout dataset across five task families plus FineWeb out-of-distribution test prompts."),
-    ("table3_faithfulness.png", "Table 2. Real joint circuit-pruning logit-gap MAE and exact faithfulness in Gemma-3-1B FP32 (714 test prompts), led by inductive DirGAT."),
-    ("table4_speed.png", "Table 3. Controlled wall-clock latency per prompt for inductive DirGAT and DirGINE, including CPU feature calculation and full end-to-end attribution + scoring."),
+    ("table2_faithfulness.png", "Table 2. Real joint circuit-pruning logit-gap MAE and exact faithfulness in Gemma-3-1B FP32 (714 test prompts), led by inductive DirGAT."),
+    ("table3_speed.png", "Table 3. Controlled wall-clock latency per prompt for inductive DirGAT and DirGINE, including CPU feature calculation and full end-to-end attribution + scoring."),
 ]
 
 # Clean Unicode conversions for LaTeX expressions in our draft

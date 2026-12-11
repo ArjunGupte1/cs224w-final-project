@@ -2,12 +2,12 @@
 """Build upgraded AQ3 Figure 9 (Wall-Clock Latency & Prompt-Length Scaling with Inductive DirGAT,
 Feature-Calculation Latency, and Full End-to-End Attribution + Scoring Time).
 All numbers come directly from:
-  - artifacts/gnn-faithfulness/speed_results.json (25 stratified prompts, V100 + H100)
-  - origin/exp/beyond-dirgine:artifacts/beyond-dirgine/latency.json (idle A100-80GB, n=1,214)
+  - artifacts/aq2-aq3-faithfulness-speed/speed_results.json (25 stratified prompts, V100 + H100)
+  - artifacts/dirgat/latency.json (idle A100-80GB, n=1,214)
   - Measured CPU convert_v2(d, k=16) feature extraction on the exact 25 stratified prompts.
 """
 import json
-import subprocess
+import os
 import sys
 import time
 from pathlib import Path
@@ -18,21 +18,18 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-REPO = Path("/home/mridulag/cs224w-final-project")
+REPO = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO / "blog" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(REPO / "gnn"))
-sys.path.insert(0, str(REPO / "gnn" / "beyond"))
-from build_v2 import convert_v2
+sys.path.insert(0, str(REPO / "gnn" / "dirgat"))
+from features import convert_v2
 
 
 def main():
-    sr = json.loads((REPO / "artifacts" / "gnn-faithfulness" / "speed_results.json").read_text())
-    lat_raw = subprocess.check_output(
-        ["git", "-C", str(REPO), "show", "origin/exp/beyond-dirgine:artifacts/beyond-dirgine/latency.json"],
-        text=True,
-    )
+    sr = json.loads((REPO / "artifacts" / "aq2-aq3-faithfulness-speed" / "speed_results.json").read_text())
+    lat_raw = (REPO / "artifacts" / "dirgat" / "latency.json").read_text()
     lat = json.loads(lat_raw)
 
     # Idle A100 GPU latency across 1,214 graphs
@@ -45,7 +42,7 @@ def main():
 
     # Measure CPU v2 feature calculation on the exact 25 prompts (5 repeats, median)
     ko_rows = sr["knockouts"]
-    data_dir = Path("/home/mridulag/attrgnn/hub/data")
+    data_dir = Path(os.environ.get("ATTRGNN_DATA_DIR", "data/hf/data"))
     raws = [torch.load(data_dir / f"{r['id']}.pt", map_location="cpu", weights_only=False) for r in ko_rows]
     for d in raws[:3]:
         convert_v2(d, 16)
@@ -96,7 +93,7 @@ def main():
         "feat_base17_plus_dirgine512_v100_ms": feat_base_mean + sr["gnn"]["dirgine_d512_gpu"]["mean_ms"],
     }
     print(json.dumps(summary, indent=2))
-    (REPO / "artifacts" / "gnn-faithfulness" / "aq3_dirgatv2_speed_summary.json").write_text(json.dumps(summary, indent=2))
+    (REPO / "artifacts" / "aq2-aq3-faithfulness-speed" / "aq3_dirgat_speed_summary.json").write_text(json.dumps(summary, indent=2))
 
     # Plot 2-panel AQ3 figure
     plt.rcParams.update({
@@ -192,7 +189,7 @@ def main():
     )
     plt.tight_layout(rect=[0, 0.08, 1, 0.95])
     for ext in ("png", "pdf"):
-        out_path = OUT_DIR / f"fig9_aq3_speed_dirgatv2.{ext}"
+        out_path = OUT_DIR / f"fig11_aq3_speed.{ext}"
         fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
         print(f"Saved {out_path}")
 

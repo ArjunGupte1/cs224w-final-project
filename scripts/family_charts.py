@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-family charts for the Gemma-3-1B counterfactual-foil knockout dataset.
 
-Input: the per-prompt ``.pt`` files written by ``scripts/gemma3/build_graphs_v2.py`` (one attribution graph
+Input: the per-prompt ``.pt`` files written by ``scripts/gemma3/build_graphs.py`` (one attribution graph
 plus float32 knockout labels per prompt). For every task family this draws, in the style of
 ``scripts/milestone.py``:
 
@@ -23,7 +23,7 @@ the margin is logit(answer) - logit(counterfactual foil), not answer minus basel
 baselines are already attributed to that margin, so there are no separate "target" panels.
 
 Usage:
-  python scripts/family_charts.py --data path/to/data --out artifacts/gemma3-1b-counterfactual
+  python scripts/family_charts.py --data path/to/data --out artifacts/dataset
 """
 import argparse
 import hashlib
@@ -228,7 +228,7 @@ def family_summaries(stats, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data', type=Path, nargs='+', required=True, help='directories of per-prompt .pt files')
-    ap.add_argument('--out', type=Path, default=ROOT / 'artifacts/gemma3-1b-counterfactual')
+    ap.add_argument('--out', type=Path, default=ROOT / 'artifacts/dataset')
     ap.add_argument('--tokenizer', default='google/gemma-3-1b-pt', help='only used to print token strings')
     ap.add_argument('--source', default='', help='where the data came from, recorded in measurements.json')
     args = ap.parse_args(); out = args.out.resolve(); out.mkdir(parents=True, exist_ok=True)

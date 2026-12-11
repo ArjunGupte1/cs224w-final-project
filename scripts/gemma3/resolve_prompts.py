@@ -5,7 +5,7 @@ Checks (all on float32 logits of the real model, last position):
   2. counterfactual check: on the counterfactual prompt the model prefers the foil,
          logit(foil) - logit(answer) >= --min-margin
   3. margin: on the prompt, m = logit(answer) - logit(foil) >= --min-margin
-Selection among a record's candidates (see make_prompts_v2.py):
+Selection among a record's candidates (see make_prompts.py):
   only        the single candidate
   max_answer  valid candidate with the highest answer logit        (SVA verb pair)
   max_foil    candidate passing check 2 with the highest foil logit (confusable foil)

@@ -3,7 +3,7 @@
 (a) Complete 5-family Leave-One-Family-Out (LOFO) Precision@10 vs. circuit-tracer influence
 (b) Natural web text generalization (FineWeb OOD, 500 prompts)
 (c) 100% Zero-Shot Cross-Scale (Gemma-3-4B, 12B) & Cross-Architecture (CLT-262k) transfer.
-Reads exact numbers from artifacts/aq1-inductive-dirgatv2/{lofo_all5.json,scale_transfer_dirgatv2.json}.
+Reads exact numbers from artifacts/aq1-generalization/{lofo_all5.json,scale_transfer_dirgat.json}.
 """
 import json
 from pathlib import Path
@@ -13,15 +13,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-REPO = Path("/home/mridulag/cs224w-final-project")
-AQ1_DIR = REPO / "artifacts" / "aq1-inductive-dirgatv2"
+REPO = Path(__file__).resolve().parents[1]
+AQ1_DIR = REPO / "artifacts" / "aq1-generalization"
 OUT_DIR = REPO / "blog" / "figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def main():
     lofo = json.loads((AQ1_DIR / "lofo_all5.json").read_text())
-    st = json.loads((AQ1_DIR / "scale_transfer_dirgatv2.json").read_text())
+    st = json.loads((AQ1_DIR / "scale_transfer_dirgat.json").read_text())
 
     # Inspect schema robustly
     fams = ["sva", "ioi", "facts", "antonyms", "multihop"]
@@ -163,7 +163,7 @@ def main():
     plt.tight_layout(rect=[0, 0, 1, 0.94])
 
     for ext in ("png", "pdf"):
-        out_path = OUT_DIR / f"fig_aq1_generalization_dirgatv2.{ext}"
+        out_path = OUT_DIR / f"fig8_aq1_generalization.{ext}"
         fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
         print(f"Saved {out_path}")
 
