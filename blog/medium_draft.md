@@ -229,12 +229,11 @@ Sweeping the loss weight $\lambda \in \{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1\}$ (`32 
 #### RQ2: Does message passing add value over node features alone in learning graph structure?
 A natural skeptic's question is: *if a simple `Node MLP` that ignores all graph edges (`0.655` Spearman) already gets so close to our GNN (`0.677–0.682`), do we even need message passing at all?*
 
-The catch is that our full node features already include precomputed graph summaries (degrees, edge sums, direct logit weight, and `circuit-tracer` influence). Comparing the edge-free `Node MLP` against our inductive GNNs (`DirGINE` / `DirGATv2`) on **intrinsic node features only** versus **all features** reveals the real story (**Figure 6**):
+The catch is that our full node features already include precomputed graph summaries (degrees, edge sums, direct logit weight, and `circuit-tracer` influence). Stripping those precomputed summaries away and comparing the edge-free `Node MLP` against `DirGINE` on **intrinsic node features only** (node type, layer, position, and activation) reveals the true value of message passing (**Figure 6**):
 
 ![RQ2 message passing vs node features alone](/home/mridulag/cs224w-final-project/blog/figures/fig_rq2_message_passing.png)
 
-- **Intrinsic features only (zero graph summaries):** The edge-free `Node MLP` drops to **`0.518` Spearman / `30.5%` P@10 / `0.491` FineWeb** (worse than linear `influence`), while `DirGINE` jumps to **`0.644` Spearman / `56.2%` P@10 / `0.557` FineWeb** — winning on **`714 / 714` (`100%`)** of test prompts.
-- **All features (base + JumpReLU cliffs / topology):** Even with precomputed graph summaries, our GNNs still beat the `Node MLP` on **`95.9%` (`685 / 714`)** of test prompts (`0.677–0.682` vs. `0.655–0.663` Spearman, **`65.2%`** vs. `59.3%–60.7%` P@10), and diverge sharply on natural web text where `Node MLP` drops (`0.552 → 0.545`) while `DirGATv2` climbs to **`0.586`**.
+- **Intrinsic features only (zero precomputed graph summaries):** Without graph summaries, the edge-free `Node MLP` collapses below linear `influence`, while 4 layers of directed message passing (`DirGINE`) jump dramatically on Spearman, Precision@10, and FineWeb OOD — beating the `Node MLP` on **`100%` (`714 / 714`)** of held-out test prompts.
 
 #### RQ3: Which inductive graph design choices matter most — message-passing operator, edge directionality, or circuit-physics features?
 To understand *which* graph inductive biases actually drive causal circuit prediction, we systematically varied the message-passing operator, edge directionality and depth, and physics-informed features (**Figure 7**):
