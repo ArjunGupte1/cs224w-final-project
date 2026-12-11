@@ -39,7 +39,7 @@ Gemma Scope 2 JumpReLU thresholds from Hugging Face, then trains and evaluates e
 **Locally** (Python 3.11+, PyTorch, PyTorch Geometric):
 
 ```bash
-pip install torch torch_geometric huggingface_hub scipy matplotlib nbformat
+pip install -r requirements.txt
 huggingface-cli download mridulag/gemma3-1b-attribution-knockouts --repo-type dataset --local-dir data/hf
 
 # Build PyG graphs and train the models (CPU works for small widths; GPU recommended)

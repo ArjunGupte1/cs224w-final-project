@@ -1,8 +1,9 @@
 # Follow-up experiments (2026-11-25)
 
 All runs: Directed GINE or node MLP, width 32, 16 incoming edges per node, loss weight lambda = 0.75, same split as
-`artifacts/rq1-loss-ablation` (test = 714 graphs). Commands: `queue.txt`. Per-run JSON has val/test/FineWeb metrics
-by family and the training history; `.pt` files are the checkpoints (with input normalisation).
+`artifacts/rq1-loss-ablation` (test = 714 graphs). Runs were launched with `gnn/run_suite.sh`. Per-run JSON has val/test/FineWeb metrics
+by family and the training history. The 30-epoch Directed GINE checkpoint (`long_dirgine_lam0.75_seed0.pt`) is kept because
+the blog's circuit figures use it.
 
 ## 1. Training longer (30 epochs, cosine learning-rate decay; best epoch 24-27)
 
@@ -39,5 +40,5 @@ Pooled = mean of 2 seeds; family-only = 1 seed.
 
 ## 4. Circuits
 
-`circuits/circuit_<family>.png`: for the test prompt of each family with the median GNN P@10, the top 10 nodes by
-measured knockout, by influence and by the 30-epoch GINE.
+These per-family circuit plots were superseded by the blog's labelled circuit figures (Figures 3 and 10,
+`blog/make_train_example_fig.py` and `blog/make_ioi_semantic_fig.py`), which use the same 30-epoch GINE checkpoint.

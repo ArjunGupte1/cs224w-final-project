@@ -1,7 +1,7 @@
 # Joint-pruning circuit faithfulness of the DirGAT and related selectors (2026-12-09)
 
 Script: `gnn/dirgat/eval_faithfulness.py`. Full tables: `results.md`; every number: `results.json`; raw per-prompt
-margins: `margins.jsonl`; run metadata: `manifest.json`, `measure.log`.
+margins: `margins.jsonl`; run metadata: `manifest.json`.
 
 ## Protocol
 

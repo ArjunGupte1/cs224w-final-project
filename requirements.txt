@@ -1,0 +1,18 @@
+# GNN training, evaluation, blog figures and the Colab notebook.
+# Versions are the ones the repo was verified with; newer versions should also work.
+torch>=2.4
+torch_geometric>=2.6
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+huggingface_hub>=0.24
+nbformat>=5.9
+
+# Only for scripts that run Gemma models directly (GPU): gnn/aq1_scale_transfer.py,
+# gnn/aq2_shift_debias.py, gnn/aq4_mask_surrogate.py, gnn/dirgat/eval_dirgat_faithfulness.py,
+# and the optional joint-pruning cell in the Colab.
+transformers>=4.50
+safetensors>=0.4
+
+# Collecting the dataset itself (scripts/, src/ag_pruning/) needs the pinned circuit-tracer
+# environment described in docs/ENVIRONMENT.md and configs/environment-constraints.txt.

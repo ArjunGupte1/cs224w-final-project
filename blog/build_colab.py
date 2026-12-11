@@ -1155,6 +1155,23 @@ else:
     print("Skipped live Gemma-3-1B download (RUN_GEMMA_FAITHFULNESS=False). Full 714-test-prompt FP32 results are in artifacts/aq2-aq3-faithfulness-speed/ and artifacts/dirgat/faithfulness/ (Section AQ2 of the blog).")
 ''')
 
+md(r"""
+## 9. What This Notebook Reproduces, and Where the Rest Lives
+
+**Runs here, end to end:** loading the public dataset; building the 36-d node / 11-d edge PyG graphs (Section 2.3); every model family (`DirGAT`, `DirGINE`, standard PyG GNNs, Node MLP) and the loss (Section 2.4); RQ1 (learned vs. linear attribution, loss weight λ), RQ2 (intrinsic features only, with vs. without message passing) and RQ3 (architectures) on a stratified subset; the labelled pruned circuit; and the AQ3 speed numbers (feature calculation + GNN forward).
+
+**Needs a large GPU, so it lives in the repository** ([`ArjunGupte1/cs224w-final-project`](https://github.com/ArjunGupte1/cs224w-final-project)):
+
+| Blog result | Script | Saved results |
+|---|---|---|
+| Full-scale RQ1–RQ3 numbers (all 5,252 graphs, wider models, several seeds) | `gnn/train.py`, `gnn/dirgat/train_dirgat.py`, `gnn/rq2_rq3_feature_ablation.py` | `artifacts/rq1-loss-ablation/`, `artifacts/rq2-rq3-feature-ablation/`, `artifacts/rq3-architectures/`, `artifacts/dirgat/runs/` |
+| AQ1: unseen task families; zero-shot transfer to Gemma-3-4B/12B and cross-layer transcoders | `gnn/aq1_generalization.py`, `gnn/aq1_scale_transfer.py` | `artifacts/aq1-generalization/`, `artifacts/aq1-scale-transfer/` |
+| AQ2: joint circuit pruning in Gemma-3-1B on all 714 test prompts (Section 8 above runs it on 5) | `gnn/dirgat/eval_dirgat_faithfulness.py` | `artifacts/dirgat/faithfulness/` |
+| AQ4: mask-conditioned GNN | `gnn/aq4_mask_surrogate.py` | `artifacts/aq4-mask-surrogate/` |
+
+Every figure in the blog is regenerated from those saved results by `blog/make_*.py`.
+""")
+
 nb.cells = cells
 out_path = Path(__file__).resolve().parent / "cs224w_gnn_attribution_pruning.ipynb"
 nbf.write(nb, out_path)
