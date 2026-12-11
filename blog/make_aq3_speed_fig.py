@@ -116,7 +116,7 @@ def main():
         ("End-to-End: Attr + Batched KO\n(H100, 1.30s + 0.84s)", e2e_ko_all * 1000.0, "#D84315", "2.15 s  (20×)"),
         ("Batched Knockouts Only\n(V100, bs=250, 4 passes)", ko_b250_v100_s.mean() * 1000.0, "#EF6C00", "1.64 s  (27×)"),
         ("End-to-End: Attr + Feat + DirGATv2\n(H100 attr + CPU feat + A100)", e2e_dgat_all * 1000.0, "#00695C", "1.33 s  (33×; 1.61× e2e)"),
-        ("Feature Calc + DirGATv2 (256×4)\n(20.2 ms CPU + 6.8 ms A100)", feat_v2_mean + dgat_gpu_ms, "#1B5E20", "27.0 ms  (1,621×)"),
+        ("Feature Calc + DirGATv2 (256×4)\n(20.4 ms CPU + 6.8 ms A100)", feat_v2_mean + dgat_gpu_ms, "#1B5E20", "27.2 ms  (1,608×)"),
         ("Feature Calc + DirGINE (512×4)\n(2.9 ms CPU + 5.7 ms V100)", feat_base_mean + sr["gnn"]["dirgine_d512_gpu"]["mean_ms"], "#0277BD", "8.6 ms  (5,073×)"),
         ("DirGATv2 (256×4) Forward Only\n(A100-80GB, idle bs=1)", dgat_gpu_ms, "#2E7D32", "6.8 ms  (6,436×)"),
         ("DirGINE (512×4) Forward Only\n(A100-80GB, idle bs=1)", gine512_a100_ms, "#0288D1", "3.5 ms  (12,416×)"),
@@ -168,19 +168,20 @@ def main():
     ax2.set_xlabel("Prompt Length (tokens)", fontsize=10, fontweight="bold")
     ax2.set_ylabel("Latency per Prompt (ms, log scale)", fontsize=10, fontweight="bold")
     ax2.set_title("(b) Scaling with Prompt Length (25 Stratified Prompts)", fontsize=11.2, fontweight="bold", pad=10)
-    ax2.set_ylim(2.5, 110000)
+    ax2.set_ylim(2.5, 130000)
     ax2.set_xlim(2, 28.5)
-    ax2.legend(loc="center right", bbox_to_anchor=(0.99, 0.36), fontsize=7.9, framealpha=0.94, edgecolor="#CFD8DC")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), fontsize=7.8, ncol=2,
+               framealpha=0.95, edgecolor="#CFD8DC")
 
     ax2.annotate(
-        "LLM knockouts grow 7.5×\n(0.33 s → 2.46 s); DirGATv2\n+ feat calc stays flat (~27 ms)!",
-        xy=(27, grp_mean(dgat_total_ms)[-1]),
-        xytext=(10.5, 58),
-        fontsize=8.1,
+        "Batched LLM knockouts grow 7.5×\n(0.45 s → 3.4 s); Feat Calc + DirGATv2\nstays completely flat (~27 ms)!",
+        xy=(20, grp_mean(dgat_total_ms)[-2]),
+        xytext=(3.2, 85),
+        fontsize=8.2,
         fontweight="bold",
         color="#1B5E20",
-        bbox=dict(boxstyle="round,pad=0.3", fc="#E8F5E9", ec="#2E7D32", lw=0.9),
-        arrowprops=dict(arrowstyle="->", color="#1B5E20", lw=1.2, connectionstyle="arc3,rad=0.15"),
+        bbox=dict(boxstyle="round,pad=0.32", fc="#E8F5E9", ec="#2E7D32", lw=0.9),
+        arrowprops=dict(arrowstyle="->", color="#1B5E20", lw=1.2, connectionstyle="arc3,rad=0.12"),
     )
 
     fig.suptitle(
@@ -189,7 +190,7 @@ def main():
         fontweight="bold",
         y=0.99,
     )
-    plt.tight_layout(rect=[0, 0, 1, 0.95])
+    plt.tight_layout(rect=[0, 0.08, 1, 0.95])
     for ext in ("png", "pdf"):
         out_path = OUT_DIR / f"fig9_aq3_speed_dirgatv2.{ext}"
         fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
