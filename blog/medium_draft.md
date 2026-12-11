@@ -47,7 +47,7 @@ $$\Delta_v = \frac{m(x) - m_{-v}(x)}{m(x)}$$
 Instead of running 1,000 forward passes per prompt, we learn a GNN $f_\theta(\mathcal{G})_v$ that predicts a calibrated ranking score $s_v$ for every candidate feature directly from $\mathcal{G}$, supervised on the log-compressed magnitude target $t_v = \log(1 + 100\,|\Delta_v|)$. Crucially, we run all forward passes and knockouts in strict **Float32** (`TF32` disabled): in `bfloat16`, logits near `15.0` quantize in steps of `0.125`, rounding typical `0.005–0.05` knockout shifts to zero, whereas FP32 resolves `995 / 1,000` unique effects per graph and matches FP64 reruns at $\ge 0.99999$ Spearman.
 
 ### 2.2 Public FP32 Dataset Across Five Task Families + FineWeb
-Prior graph-learning work on circuits [4] evaluated only on tiny synthetic compiled transformers; no public knockout-labeled attribution-graph dataset existed for a real LLM. Using **Gemma-3-1B** (`google/gemma-3-1b-pt`) + **Gemma Scope 2** transcoders (`width_16k_l0_small_affine`, 16,384 features $\times$ 26 layers) [2], we built and released **5,252 attribution graphs** (`4.74M` knockout labels) spanning five classic interpretability families plus natural web text:
+Prior graph-learning work on circuits [4] evaluated only on tiny synthetic compiled transformers; no public knockout-labeled attribution-graph dataset existed for a real LLM. Using **Gemma-3-1B** (`google/gemma-3-1b-pt`) + **Gemma Scope 2** transcoders (`width_16k_l0_small_affine`, 16,384 features $\times$ 26 layers) [2], we built and released **5,252 attribution graphs** (`5.24M` knockout labels: `4.74M` on the five task families plus `0.50M` on FineWeb) spanning five classic interpretability families plus natural web text:
 
 1. **Subject–verb agreement (`SVA`, 1,500 graphs):** Tracking grammatical number across distractors (*"The priests that the reporter visited ___"* $\to$ `were` vs. `was`).
 2. **Indirect object identification (`IOI`, 1,500 graphs):** Tracking entity roles (*"The friends Paul and Mark talked at the park... Then Paul handed a ball to ___"* $\to$ `Mark` vs. `Paul` [12]).
@@ -60,8 +60,8 @@ How $f$ is chosen spans three standard regimes: **SVA** and **IOI** use canonica
 
 | Prompt Family | Screened Graphs | Example Prompt | Answer vs. Foil | Clean Gap $m$ (med.) | Influence $\rho$ (med.) |
 |---|---:|---|---|---:|---:|
-| **Subject–verb agreement (SVA)** | 1,500 | *"The manager that the guards praised"* | `is` vs. `are` | 4.65 | 0.55 |
-| **Indirect object ID (IOI)** | 1,500 | *"When John and Mary went to the store, John gave a drink to"* | `Mary` vs. `John` | 5.70 | 0.49 |
+| **Subject–verb agreement (SVA)** | 1,500 | *"The famous driver that the critics praised"* | `was` vs. `were` | 4.65 | 0.55 |
+| **Indirect object ID (IOI)** | 1,500 | *"When Julia and Robert went to the beach, Robert gave a pen to"* | `Julia` vs. `Robert` | 5.70 | 0.49 |
 | **Single-hop facts** | 1,000 | *"The capital city of Syria is"* | `Damascus` vs. `Beirut` | 5.47 | 0.60 |
 | **Antonyms (3-shot)** | 500 | *"never -> always ... dangerous ->"* | `safe` vs. `less` | 6.49 | 0.58 |
 | **Multi-hop geography** | 252 | *"Louisville is in the state whose capital is"* | `Frankfort` vs. `Columbus` | 3.06 | 0.62 |
@@ -330,7 +330,7 @@ Including full topological feature calculation (`20.4 ms` CPU; `22.2 ms` with Ju
 
 Linear attribution graphs give mechanistic interpretability a scalable lens into language models, but linear influence systematically misranks features in the presence of **JumpReLU thresholds, parallel backups, and inhibitory cancellations**. By framing causal circuit pruning as **directed, edge-aware graph learning** in PyTorch Geometric:
 - **Who should care:** Safety researchers and interpretability tools (`circuit-tracer`, Neuronpedia) get a drop-in **2–7 ms learned pruner** that doubles top-10 causal precision (`36% → 65–67%`), recovers human-readable circuits (**Figures 3 & 8**), rescues deep-model collapse **zero-shot on 48-layer `Gemma-3-12B`** (`-0.001 → +0.417`), and scales to combinatorial subset selection via `Mask-DirGINE`.
-- **Open resources for the community:** Our public strict-FP32 dataset ([mridulag/gemma3-1b-attribution-knockouts](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts), `5,252` graphs, `4.74M` knockout labels), [codebase](https://github.com/ArjunGupte1/cs224w-final-project), and [Google Colab](https://colab.research.google.com/gist/mridulagarwal03/d5712d04bd83f152504724c67668510d/cs224w_gnn_attribution_pruning.ipynb) provide the first real-LLM benchmark bridging Graph ML and mechanistic interpretability.
+- **Open resources for the community:** Our public strict-FP32 dataset ([mridulag/gemma3-1b-attribution-knockouts](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts), `5,252` graphs, `5.24M` knockout labels), [codebase](https://github.com/ArjunGupte1/cs224w-final-project), and [Google Colab](https://colab.research.google.com/gist/mridulagarwal03/d5712d04bd83f152504724c67668510d/cs224w_gnn_attribution_pruning.ipynb) provide the first real-LLM benchmark bridging Graph ML and mechanistic interpretability.
 - **Next steps:** Scaling mask-conditioned graph surrogates to multi-token Chain-of-Thought reasoning, dynamic attention edges, and automated safety/fairness interventions at frontier scale.
 
 ---

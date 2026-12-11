@@ -59,11 +59,11 @@ def render_table(stem, title, headers, rows, col_widths, highlight_rows=(), righ
 
 render_table(
     'table1_dataset',
-    'Table 1. Public Gemma-3-1B FP32 Knockout Dataset (5,252 Graphs, 4.74M+ Labels)',
+    'Table 1. Public Gemma-3-1B FP32 Knockout Dataset (5,252 Graphs, 5.24M Labels)',
     ['Prompt Family', 'Graphs', 'Example Prompt', 'Answer vs. Foil', 'Gap m', 'Infl. ρ'],
     [
-        ['Subject-verb agreement', '1,500', '"The manager that the guards praised"', 'is vs. are', '4.65', '0.55'],
-        ['Indirect object ID (IOI)', '1,500', '"When John and Mary went to..., John gave..."', 'Mary vs. John', '5.70', '0.49'],
+        ['Subject-verb agreement', '1,500', '"The famous driver that the critics praised"', 'was vs. were', '4.65', '0.55'],
+        ['Indirect object ID (IOI)', '1,500', '"When Julia and Robert went to the beach, Robert gave a pen to"', 'Julia vs. Robert', '5.70', '0.49'],
         ['Single-hop facts', '1,000', '"The capital city of Syria is"', 'Damascus vs. Beirut', '5.47', '0.60'],
         ['Antonyms (3-shot)', '500', '"never -> always ... dangerous ->"', 'safe vs. less', '6.49', '0.58'],
         ['Multi-hop geography', '252', '"Louisville is in the state whose capital is"', 'Frankfort vs. Columbus', '3.06', '0.62'],

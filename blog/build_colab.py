@@ -25,7 +25,7 @@ md(r'''
 # Learning to Prune Language Model Circuits with Graph Neural Networks
 
 **Authors:** Arjun Gupte, Mridul Agarwal, and Sarthak Mangla (Stanford CS224W)
-**Public Dataset:** [`mridulag/gemma3-1b-attribution-knockouts`](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts) (5,252 FP32 attribution graphs, 4.74M+ node knockout labels)
+**Public Dataset:** [`mridulag/gemma3-1b-attribution-knockouts`](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts) (5,252 FP32 attribution graphs, 5.24M node knockout labels)
 **Repository:** [`ArjunGupte1/cs224w-final-project`](https://github.com/ArjunGupte1/cs224w-final-project)
 
 ---
@@ -896,6 +896,160 @@ print(f"Live DirGAT ({CONFIG['dim']}x{CONFIG['layers']}) forward pass on {DEVICE
 print(f"Total scoring time (feature calc + GNN forward)     : {tot_ms:.2f} ms / prompt")
 print(f"Speedup vs. sequential 1-by-1 Gemma-3-1B knockouts on V100 (43.83 s): {43830.0 / tot_ms:,.0f}x")
 print(f"Speedup vs. batched-250 Gemma-3-1B knockouts on V100 (1.64 s)      : {1640.0 / tot_ms:,.0f}x")
+''')
+
+md(r'''
+### 7b. The Labelled Pruned Circuit
+
+The scatter above shows *where* the kept nodes are. This cell shows *what they are*: the pruned attribution graph made of our trained `DirGAT`'s top-10 nodes on one held-out test prompt, with the attribution edges between them, their direct edges to the answer-vs-foil logit gap, and a label for every node read live from its **Gemma Scope 2 feature card** (the corpus snippet where the feature fires most strongly, and the output tokens it promotes). Node colour is the *true* knockout effect, and a thick ring marks nodes that are in the true knockout top-10. By default it picks the IOI test prompt where the GNN's top-10 best matches the truth; set `EXAMPLE_PID` to inspect any other test prompt.
+''')
+
+code(r'''
+# ---- Labelled pruned circuit: GNN top-10 on one held-out test prompt, with live Gemma Scope 2 feature cards ----
+import gzip
+
+CARD_BASE = ("https://huggingface.co/mwhanna/gemma-scope-2-1b-pt/resolve/main/"
+             "transcoder_all/width_16k_l0_small_affine/features/")
+_CARD_INDEX = None
+
+
+def load_card_index() -> dict:
+    """Download (once) the index of byte offsets for every Gemma Scope 2 feature card (~1.8 MB)."""
+    global _CARD_INDEX
+    if _CARD_INDEX is None:
+        cache = Path("/tmp/gemma_scope2_card_index.json.gz")
+        if not cache.exists():
+            tmp = cache.with_suffix(".part")
+            tmp.write_bytes(urllib.request.urlopen(CARD_BASE + "index.json.gz", timeout=120).read())
+            tmp.rename(cache)
+        _CARD_INDEX = json.loads(gzip.decompress(cache.read_bytes()))
+    return _CARD_INDEX
+
+
+def fetch_feature_card(layer: int, feature: int) -> dict:
+    """Read one Gemma Scope 2 feature card (top-activating text + promoted tokens) with an HTTP range request."""
+    entry = load_card_index()[str(layer)]
+    a, b = entry["offsets"][feature], entry["offsets"][feature + 1]
+    req = urllib.request.Request(CARD_BASE + entry["filename"], headers={"Range": f"bytes={a}-{b - 1}"})
+    blob = urllib.request.urlopen(req, timeout=30).read()
+    return json.loads(gzip.decompress(blob[4:]))          # 4-byte length prefix, then a gzip-compressed JSON card
+
+
+def card_summary(card: dict) -> tuple[str, str]:
+    """Return (strongest activating token in context, top promoted output tokens)."""
+    ex = card["examples_quantiles"][0]["examples"][0]
+    toks, acts = ex["tokens"], ex["tokens_acts_list"]
+    i = int(np.argmax(acts))
+    ctx = "".join(toks[max(0, i - 6):i]).replace("\n", " ")[-38:]
+    fires = f"…{ctx}[{toks[i].replace(chr(10), ' ')}]"
+    fires = "".join(ch if ord(ch) < 0x250 or ch in "…" else "?" for ch in fires)
+    shown = [t.strip() for t in card["top_logits"] if t.strip() and all(ord(ch) < 0x250 for ch in t)]  # skip glyphs the font lacks
+    promotes = ", ".join(shown[:4]) or "(non-Latin tokens)"
+    return fires, promotes
+
+
+def prompt_token_strings(d: dict) -> list[str]:
+    """Decode the prompt's token ids with the Gemma tokenizer (falls back to position numbers)."""
+    try:
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained("unsloth/gemma-3-1b-pt")
+        return [tok.decode([int(t)]) for t in d["tokens"]]
+    except Exception:
+        return [f"t{i}" for i in range(len(d["tokens"]))]
+
+
+# Pick a held-out test prompt (change EXAMPLE_PID to inspect any other test prompt).
+EXAMPLE_PID = None
+if EXAMPLE_PID is None:  # default: the IOI test prompt where DirGAT's top-10 overlaps the true top-10 the most
+    best_hits = -1
+    for g in sets["test"]:
+        if FAMILIES[g.family] != "ioi":
+            continue
+        with torch.no_grad():
+            s = best_gnn(((g.x - X_NORM[0]) / X_NORM[1]).to(DEVICE), g.edge_index.to(DEVICE), g.edge_attr.to(DEVICE)).cpu()[g.label_mask]
+        hits = len(set(s.topk(10).indices.tolist()) & set(g.delta[g.label_mask].abs().topk(10).indices.tolist()))
+        if hits > best_hits:
+            best_hits, EXAMPLE_PID = hits, g.pid
+g_c = next(g for g in sets["test"] if g.pid == EXAMPLE_PID)
+d_c = torch.load([fp for fp in raw_files if fp.stem == EXAMPLE_PID][0], map_location="cpu", weights_only=False)
+with torch.no_grad():
+    s_c = best_gnn(((g_c.x - X_NORM[0]) / X_NORM[1]).to(DEVICE), g_c.edge_index.to(DEVICE), g_c.edge_attr.to(DEVICE)).cpu()[g_c.label_mask].numpy()
+
+feats_c = d_c["features"].numpy()                      # (layer, position, feature id) per feature node
+effect_c = d_c["delta"].numpy()                        # true knockout effect, as a fraction of the logit gap
+kept = np.argsort(-s_c)[:10].tolist()                  # the pruned circuit: DirGAT's top-10 nodes
+true_top = set(np.argsort(-np.abs(effect_c))[:10].tolist())
+tokens_c = prompt_token_strings(d_c)
+T_c, L_c = len(tokens_c), int(d_c["n_layers"])
+
+load_card_index()
+cards = {}
+with ThreadPoolExecutor(max_workers=10) as pool:
+    for i, card in zip(kept, pool.map(lambda i: fetch_feature_card(int(feats_c[i][0]), int(feats_c[i][2])), kept)):
+        cards[i] = card_summary(card)
+
+# Node positions: x = token position, y = layer (small jitter separates nodes sharing a (layer, token) slot)
+pos_xy, seen = {}, {}
+for i in kept:
+    l, p = int(feats_c[i][0]), int(feats_c[i][1])
+    k = seen.get((l, p), 0); seen[(l, p)] = k + 1
+    pos_xy[i] = (p + 0.22 * k, l)
+out_xy = (T_c - 1, L_c + 1.2)
+
+# Edges among kept nodes, from all stored (top-64) incoming edges
+rows_c, src_c, w_c = d_c["edge_rows"].numpy(), d_c["edge_src"].numpy(), d_c["edge_w"].numpy()
+kept_set = set(kept)
+edges = [(int(src_c[r, j]), int(rows_c[r]), float(w_c[r, j]))
+         for r in range(len(rows_c)) if int(rows_c[r]) in kept_set
+         for j in range(src_c.shape[1]) if w_c[r, j] != 0 and int(src_c[r, j]) in kept_set]
+direct_c = d_c["logit_row"].numpy()
+
+fig = plt.figure(figsize=(13.5, 10.5))
+ax = fig.add_axes([0.06, 0.40, 0.90, 0.53])
+wmax = max([abs(w) for *_, w in edges] + [abs(direct_c[i]) for i in kept] + [1e-6])
+for u, v, w in edges:
+    (x0, y0), (x1, y1) = pos_xy[u], pos_xy[v]
+    ax.annotate("", xy=(x1, y1), xytext=(x0, y0), zorder=1,
+                arrowprops=dict(arrowstyle="-|>", color=ORANGE if w > 0 else TEAL, lw=0.6 + 3.5 * abs(w) / wmax, alpha=0.75))
+for i in kept:  # direct edge from each kept node to the answer-vs-foil logit gap
+    x0, y0 = pos_xy[i]
+    ax.annotate("", xy=out_xy, xytext=(x0, y0), zorder=1,
+                arrowprops=dict(arrowstyle="-|>", color=ORANGE if direct_c[i] > 0 else TEAL,
+                                lw=0.4 + 2.5 * abs(direct_c[i]) / wmax, alpha=0.35, ls="--"))
+for n, i in enumerate(kept, 1):
+    x, y = pos_xy[i]
+    ax.scatter([x], [y], s=520, c=ORANGE if effect_c[i] > 0 else TEAL, edgecolors=NAVY,
+               linewidths=3.0 if i in true_top else 0.8, zorder=3)
+    ax.text(x, y, str(n), ha="center", va="center", color="white", fontsize=10, fontweight="bold", zorder=4)
+ax.scatter([out_xy[0]], [out_xy[1]], s=900, marker="s", c=NAVY, zorder=3)
+ax.text(out_xy[0], out_xy[1], "logit\ngap", ha="center", va="center", color="white", fontsize=8, fontweight="bold", zorder=4)
+ax.set_xticks(range(T_c), [t.replace("\n", "\\n") for t in tokens_c], rotation=35, ha="right", fontsize=9)
+ax.set_ylabel("Layer")
+ax.set_xlim(-0.7, T_c - 0.3); ax.set_ylim(-1, L_c + 2.2)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(color="#eef1f4", lw=0.5)
+hits = len(set(kept) & true_top)
+rec = d_c["record"]
+ax.set_title(f"Pruned circuit from DirGAT's top-10 nodes ({hits}/10 in the true knockout top-10)\n"
+             f"{EXAMPLE_PID}: {rec['prompt']!r} → {rec['answer'].strip()!r} vs. {rec['foil'].strip()!r}",
+             loc="left", fontweight="bold", fontsize=10.5)
+
+# Label table: what each kept feature responds to and what it promotes (from its Gemma Scope 2 card)
+tx = fig.add_axes([0.06, 0.02, 0.90, 0.30]); tx.axis("off")
+tx.text(0, 1.0, "#   feature (layer, id) @ token          true knockout effect   strongest activation in the corpus                 promotes",
+        family="monospace", fontsize=8.3, fontweight="bold", va="top", color=NAVY)
+for n, i in enumerate(kept, 1):
+    l, p, f = (int(v) for v in feats_c[i])
+    fires, promotes = cards[i]
+    star = "*" if i in true_top else " "
+    line = (f"{n:<3d} L{l:<2d} f{f:<6d} @ {tokens_c[p].strip()[:10]!r:<13s} {star}{effect_c[i]:+.2f}{' ' * 15}"
+            f"{fires[:48]:<50s} {promotes[:38]}")
+    tx.text(0, 1.0 - 0.092 * n, line, family="monospace", fontsize=8.3, va="top",
+            color=ORANGE if effect_c[i] > 0 else TEAL)
+tx.text(0, -0.06, "Orange = knocking the feature out lowers the answer-vs-foil gap (it supports the answer); teal = it opposes the answer. "
+        "Thick ring / * = in the true knockout top-10. Edges: solid = attribution edges between kept nodes, dashed = direct edge to the logit gap; "
+        "width ∝ |weight|.", fontsize=8, color=NAVY, va="top", wrap=True)
+plt.show()
 ''')
 
 md(r'''
