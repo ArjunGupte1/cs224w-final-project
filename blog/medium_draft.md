@@ -300,24 +300,15 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
 
 *(Downstream bonus: plugging our zero-shot `1B → 4B` `DirGINE` into automated *SHIFT* [14] gender-shortcut removal on `Bias-in-Bios` lifted worst-group accuracy on minority male nurses / female surgeons from **`60.0%` to `70.0%`**!)*
 
-#### AQ3: How much computation does amortized graph learning save — and how does it scale?
-We benchmarked sequential knockouts (`bs=1`), custom batched knockouts (`bs=250`), graph feature extraction, inductive **`DirGAT (256×4)`** & **`DirGINE (512×4)`** forward passes, and full end-to-end `circuit-tracer` attribution + scoring in strict FP32 across 25 stratified prompts (`3–27` tokens) and all `714` test prompts (`1,214` graphs for idle A100 latency):
+#### AQ3: How much time does the GNN save?
+Measuring every node's true importance takes one knockout run of the language model per node, which is about 1,000 runs per prompt. We timed this against our GNN on the same prompts.
 
-![Wall-clock speed comparison with inductive DirGAT, feature prep, and end-to-end time](figures/fig11_aq3_speed.png)
-*Figure 11. (a) Per-prompt wall-clock latency (log scale) for scoring all 1,000 feature nodes of one prompt, explicitly separating forward-only GNN time, CPU feature calculation (`20.4 ms` topological / `2.9 ms` base-17), and full end-to-end `circuit-tracer` attribution + scoring (`1.33 s` with inductive `DirGAT` vs. `2.15 s` with batched H100 knockouts). (b) Latency vs. prompt length (`3–27` tokens): batched LLM knockouts grow `7.5×` (`0.45 s → 3.4 s`), while `Feature Calc + DirGAT` stays completely flat at `~27 ms`.*
+![Wall-clock time of knockouts vs. the GNN](figures/fig11_aq3_speed.png)
+*Figure 11. (a) Time to score all 1,000 nodes of one prompt (log scale). (b) Time vs. prompt length: batched knockouts grow 7.5× from 3 to 27 tokens, while feature calculation plus `DirGAT` stays flat at about 27 ms.*
 
-| Scoring Method (all 1,000 nodes / prompt, FP32) | Device | Latency / prompt | Time for 1,000 prompts | Speedup vs. 1-by-1 | Speedup vs. batched (250) |
-|---|---|---:|---:|---:|---:|
-| One-by-one knockouts (`bs=1`, 1,000 passes) | V100-32GB | **43.83 s** | **12.2 hours** | 1× | 0.04× |
-| End-to-end: `circuit-tracer` (`1.30 s`) + batched KO (`0.84 s`) | H100-80GB | **2.15 s** | **35.8 min** | 20× | 0.76× *(e2e)* |
-| Batched knockouts only (`bs=250`, 4 passes) | V100-32GB | **1.64 s** | **27.3 min** | 27× | 1× |
-| **End-to-end: `circuit-tracer` (`1.30 s`) + feat + `DirGAT`** | H100 + CPU + A100 | **1.33 s** | **22.2 min** | **~33×** | **1.61× *(e2e)*** |
-| **Feature calc (`20.4 ms`) + `DirGAT` (`256×4`, inductive)** | CPU + A100 | **27.2 ms** | **27.2 s** | **1,608×** | **60×** |
-| **Feature calc (`2.9 ms`) + `DirGINE` (`512×4`, inductive)** | CPU + V100 | **8.64 ms** | **8.6 s** | **5,073×** | **190×** |
-| **`DirGAT` (`256×4`, inductive, forward only)** | A100-80GB *(idle)* | **6.81 ms** | **6.8 s** | **6,436×** | **240×** |
-| `DirGINE` (`512×4`, inductive, forward only) | A100-80GB *(idle)* | **3.53 ms** | **3.5 s** | **12,416×** | **463×** |
-
-Including full topological feature calculation (`20.4 ms` CPU; `22.2 ms` with JumpReLU cliffs), our best inductive **`DirGAT (256×4)`** scores all 1,000 nodes in **`27.2 ms`** (`6.81 ms` idle A100 GPU forward pass — **`1,608×` faster** than 1-by-1 knockouts and **`60×` faster** than `bs=250` V100 knockouts; lightweight `17-d` features + `DirGINE` take **`8.64 ms`**, `5,073×` / `190×`). End-to-end including `circuit-tracer` attribution (`1.30 s` on H100), `attribution + feat + DirGAT` finishes in **`1.33 s`** vs. **`2.15 s`** for `attribution + batched knockouts` (`1.61×` faster end-to-end on short 1B prompts, `~33×` vs. 1-by-1) — and as **Figure 11(b)** shows, LLM knockout cost grows `7.5×` with prompt length and explodes with model size (on `Gemma-3-12B` FP32, `bs=256` OOMs an 80 GB H100 while our inductive GNN stays flat at milliseconds, `700×` faster than 500 knockouts!).
+- **Scoring all 1,000 nodes:** knocking nodes out one at a time takes about 44 s per prompt, and even batching 250 knockouts per pass takes 1.6 s. `DirGAT`, including computing its input features from the graph, takes about 27 ms: roughly 60× faster than batched knockouts and 1,600× faster than one at a time.
+- **Including the attribution graph:** both approaches first need `circuit-tracer` to build the graph (1.3 s). With that included, a prompt takes 1.33 s with the GNN vs. 2.15 s with batched knockouts.
+- **Scaling:** knockout time grows with prompt length and model size, while the GNN's time stays flat (Figure 11b). On Gemma-3-12B, a batch of 256 knockouts does not even fit on an 80 GB GPU.
 
 #### AQ4: What are the limitations of our approach, and how could they be addressed?
 
