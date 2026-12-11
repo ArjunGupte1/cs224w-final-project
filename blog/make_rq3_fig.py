@@ -80,51 +80,38 @@ def main():
     ax2.grid(axis="x", alpha=0.0)
     ax2.legend(loc="upper right", fontsize=8.0, framealpha=0.95, edgecolor="#CFD8DC")
 
-    # ---- Panel (c): Inductive Progression vs. Transductive Feature-ID Trap
+    # ---- Panel (c): Inductive Circuit-Physics Progression (P@10 & FineWeb OOD)
     comp = [
-        ("DirGINE\n+ Base", 62.6, 57.1, False),
-        ("DirGINE\n+ Cliffs", 63.1, 57.6, False),
-        ("DirGATv2\n+ Topo/Cliffs", 65.2, 58.6, False),
-        ("8-GNN\nInd. Ens.", 66.1, 59.7, False),
-        ("Neg. Control:\n+64-d ID", 64.2, 54.9, True),
+        ("DirGINE\n+ Base", 62.6, 57.1),
+        ("DirGINE\n+ Cliffs", 63.1, 57.6),
+        ("DirGATv2\n+ Topo", 64.7, 58.6),
+        ("DirGATv2\n+ Topo/Cliffs", 65.2, 58.6),
+        ("8-GNN\nEnsemble", 66.1, 59.7),
     ]
     x3 = np.arange(len(comp))
     w3 = 0.36
     p10_vals = [c[1] for c in comp]
     ood_vals = [c[2] for c in comp]
 
-    c_p10 = ["#1B5E20" if not c[3] else "#9C27B0" for c in comp]
-    c_ood = ["#0288D1" if not c[3] else "#CE93D8" for c in comp]
+    b_p10 = ax3.bar(x3 - w3 / 2, p10_vals, width=w3, color="#1B5E20", alpha=0.92, edgecolor="white", label="In-Dist. Precision@10 (%)")
+    b_ood = ax3.bar(x3 + w3 / 2, ood_vals, width=w3, color="#0288D1", alpha=0.92, edgecolor="white", label="FineWeb OOD Spearman (×100)")
 
-    b_p10 = ax3.bar(x3 - w3 / 2, p10_vals, width=w3, color=c_p10, alpha=0.92, edgecolor="white", label="In-Dist. Precision@10 (%)")
-    b_ood = ax3.bar(x3 + w3 / 2, ood_vals, width=w3, color=c_ood, alpha=0.92, edgecolor="white", label="FineWeb OOD Spearman (×100)")
-
-    ax3.axvline(3.5, color="#7B1FA2", linestyle=":", linewidth=1.3)
     for bar in b_p10:
         h = bar.get_height()
-        ax3.text(bar.get_x() + bar.get_width() / 2, h + 0.4, f"{h:.1f}",
-                 ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#222222")
+        ax3.text(bar.get_x() + bar.get_width() / 2, h + 0.4, f"{h:.1f}%",
+                 ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#1B5E20")
     for bar in b_ood:
         h = bar.get_height()
         ax3.text(bar.get_x() + bar.get_width() / 2, h + 0.4, f"{h/100:.3f}",
-                 ha="center", va="bottom", fontsize=7.3, color="#333333")
-
-    ax3.annotate(
-        "Transductive IDs:\nOOD drops −0.037,\nworse k=50/100 pruning,\nno 4B/12B transfer!",
-        xy=(4 + w3 / 2, 54.9 + 2.0),
-        xytext=(2.15, 68.5),
-        fontsize=7.6, fontweight="bold", color="#6A1B9A",
-        bbox=dict(boxstyle="round,pad=0.25", fc="#F3E5F5", ec="#8E24AA", lw=0.8),
-        arrowprops=dict(arrowstyle="->", color="#7B1FA2", lw=1.1, connectionstyle="arc3,rad=-0.18"),
-    )
+                 ha="center", va="bottom", fontsize=7.3, color="#01579B")
 
     ax3.set_xticks(x3)
     ax3.set_xticklabels([c[0] for c in comp], fontsize=8.0)
     ax3.set_ylabel("Score (% / Spearman ×100)", fontsize=9.8, fontweight="bold")
-    ax3.set_title("(c) Circuit Physics vs. Transductive ID Trap", fontsize=10.8, fontweight="bold", pad=10)
-    ax3.set_ylim(50, 76)
+    ax3.set_title("(c) Circuit-Physics Feature Progression", fontsize=10.8, fontweight="bold", pad=10)
+    ax3.set_ylim(52, 71)
     ax3.grid(axis="x", alpha=0.0)
-    ax3.legend(loc="lower left", fontsize=7.7, framealpha=0.95, edgecolor="#CFD8DC")
+    ax3.legend(loc="upper left", fontsize=7.9, framealpha=0.95, edgecolor="#CFD8DC")
 
     fig.suptitle(
         "RQ3: Which Inductive Graph Design Choices Matter Most for Causal Circuit Pruning?",

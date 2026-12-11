@@ -143,7 +143,7 @@ $$h_v^{(l+1)} = \mathrm{LayerNorm}\!\left(h_v^{(l)} + \mathrm{MLP}\!\left((1 + \
 **Baselines compared on identical splits and skeletons:**
 - **Zero-training attribution baselines:** `circuit-tracer` multi-hop `influence`, `|direct effect|`, and connected `prune_graph`.
 - **No-graph `Node MLP` control:** Exact same encoder, 4 residual MLP blocks, and head (`s_v = w^\top h_v^{(4)}`), but **zero edges** (`NoGraphLayer`).
-- **Standard PyG & Graph-Transformer baselines:** Undirected `GCN`, `GraphSAGE`, `GATv2`, direction-ablated `DirGINE` (`in`-only, `out`-only, `undirected`), `GraphGPS` (`DirGINE` + global all-nodes self-attention [15]), and transductive `64-d` `(layer, feature_id)` embeddings.
+- **Standard PyG & Graph-Transformer baselines:** Undirected `GCN`, `GraphSAGE`, `GATv2`, direction-ablated `DirGINE` (`in`-only, `out`-only, `undirected`), and `GraphGPS` (`DirGINE` + global all-nodes self-attention [15]).
 
 ```python
 import torch
@@ -237,14 +237,13 @@ The catch is that our full node features already include precomputed graph summa
 - **All features (base + JumpReLU cliffs / topology):** Even with precomputed graph summaries, our GNNs still beat the `Node MLP` on **`95.9%` (`685 / 714`)** of test prompts (`0.677–0.682` vs. `0.655–0.663` Spearman, **`65.2%`** vs. `59.3%–60.7%` P@10), and diverge sharply on natural web text where `Node MLP` drops (`0.552 → 0.545`) while `DirGATv2` climbs to **`0.586`**.
 
 #### RQ3: Which inductive graph design choices matter most — message-passing operator, edge directionality, or circuit-physics features?
-To understand *which* graph inductive biases actually drive causal circuit prediction, we systematically varied the message-passing operator, edge directionality and depth, and physics-informed features — and also ran a transductive feature-ID control to test whether memorizing `Gemma-3-1B` feature identities helps or hurts (**Figure 7**):
+To understand *which* graph inductive biases actually drive causal circuit prediction, we systematically varied the message-passing operator, edge directionality and depth, and physics-informed features (**Figure 7**):
 
 ![RQ3 inductive graph design choices](/home/mridulag/cs224w-final-project/blog/figures/fig_rq3_inductive_design.png)
 
 1. **Local directed edge-aware attention (`DirGATv2`) beats both standard GNNs and global Graph Transformers (`Figure 7a`):** Standard undirected GNNs (`GCN`, `GraphSAGE`, `GATv2`) lag on finding the true top-10 causal nodes because they blur away edge signs and flow direction. Conditioning multi-head attention on both incoming and outgoing edge vectors makes **`DirGATv2`** our strongest single inductive model — beating global self-attention (`GraphGPS`, at a third of the compute) and proving that **local directed pathways** matter more than all-pairs global attention.
 2. **Bidirectional flow and moderate depth match the DAG physics (`Figure 7b`):** Inside `DirGINE`, passing messages in *both* directions outperforms incoming-only or outgoing-only message passing (outgoing-only barely beats an edge-free MLP), because every node needs to see both what activates it upstream and whether its output survives cancellation downstream. Four layers hit the sweet spot before deeper stacks begin to overfit.
 3. **Circuit-physics features beat generic scaling (`Figure 7c`):** Adding signed DAG total-effect paths alongside exact Gemma Scope 2 **JumpReLU threshold margins and cliff-flip edge flags** (identifying edges strong enough to knock a child off its firing cliff on ablation) consistently improves both top-10 precision and natural-text generalization.
-4. **Why we stay strictly inductive — rejecting transductive Feature-ID memorization (`Figure 7c`, purple control):** Adding a learned lookup embedding for every `Gemma-3-1B` feature ID memorizes training-set priors and inflates in-distribution correlation, **but** it hurts generalization on natural FineWeb text, degrades practical joint circuit pruning, worsens cross-family transfer, and prevents zero-shot transfer to larger LLMs. Purely inductive graph structure wins everywhere that matters.
 
 ---
 
