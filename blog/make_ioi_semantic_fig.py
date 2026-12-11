@@ -4,11 +4,11 @@
 
 Compares:
   (a) True FP32 knockout top-10 (ground truth)
-  (b) Linear attribution top-10 (circuit-tracer influence: 4/10 correct — misses the repeated-subject S2 token!)
+  (b) Linear attribution top-10 (circuit-tracer influence: 4/10 correct — misses the repeated-subject S2 token)
   (c) Directed GINE pruned top-10 (ours: 7/10 correct — recovers the textbook IOI circuit: IO 'Michael' @ pos 2,
-      S1 'Tom' @ pos 4, duplicate-name S2 'Tom' @ pos 11, and final-position name-routing/inhibition @ 'to'!)
+      S1 'Tom' @ pos 4, duplicate-name S2 'Tom' @ pos 11, and final-position name-routing/inhibition @ 'to')
   (d) Gemma Scope 2 feature cards proving the exact polarity flip of feature L16 f4257 between S1 'Tom' (-0.61)
-      and repeated S2 'Tom' (+0.36, S-inhibition!).
+      and repeated S2 'Tom' (+0.36, S-inhibition).
 """
 import sys
 from pathlib import Path
@@ -140,13 +140,13 @@ def draw_panel(ax, d, nodes, truth_set, title, subtitle, norm, tokens, mode, sho
                 "1st Subject S1 ('Tom' @ pos 4)\nL16 f4257 pushes 'Tom' (KO −0.61)",
                 border_col="#0e7490", bg_col="#ecfeff", rad=0.08)
         callout(ax, pos[by_lpf[(16, 11, 4257)]], (9.5, 4.5),
-                "Repeated S2 ('Tom' @ pos 11)!\nSAME feature L16 f4257 triggers\nS-Inhibition → pushes 'Michael' (+0.36)",
+                "Repeated S2 ('Tom' @ pos 11)\nSAME feature L16 f4257 triggers\nS-Inhibition → pushes 'Michael' (+0.36)",
                 border_col="#9a3412", bg_col="#fff7ed", rad=-0.10)
 
     elif mode == "influence":
-        # Highlight what Influence completely misses!
+        # Highlight what Influence completely misses
         ax.annotate(
-            "MISSES BOTH:\n• Zero nodes on repeated 'Tom' (pos 11)!\n• Zero final-token name routers @ 'to'!",
+            "MISSES BOTH:\n• Zero nodes on repeated 'Tom' (pos 11)\n• Zero final-token name routers @ 'to'",
             xy=(11.0, 16.0), xytext=(9.6, 21.8),
             ha="center", va="center", fontsize=7.0, fontweight="bold", color="#991b1b",
             arrowprops=dict(arrowstyle="-|>", color="#dc2626", lw=1.1, ls="--"),
@@ -156,7 +156,7 @@ def draw_panel(ax, d, nodes, truth_set, title, subtitle, norm, tokens, mode, sho
                 "5 of top-10 wasted on\nsentence-start 'While' chain\n(L0, L3, L4, L7, L9 @ pos 1)",
                 border_col="#c2410c", bg_col="#fff7ed", rad=0.06)
         callout(ax, pos[by_lpf[(16, 2, 394)]], (7.5, 13.5),
-                "Redundant 'Michael' backup\nL16 f394 (dir +0.78, true KO ≈ 0.00!)",
+                "Redundant 'Michael' backup\nL16 f394 (dir +0.78, true KO ≈ 0.00)",
                 border_col="#c2410c", bg_col="#fff7ed", rad=-0.06)
 
     elif mode == "gnn":
@@ -167,7 +167,7 @@ def draw_panel(ax, d, nodes, truth_set, title, subtitle, norm, tokens, mode, sho
                 "② S1 ('Tom' @ pos 4)\nL16 f4257 (KO −0.61)",
                 border_col="#0e7490", bg_col="#ecfeff", rad=0.06)
         callout(ax, pos[by_lpf[(16, 11, 4257)]], (8.8, 4.6),
-                "③ Duplicate S2 ('Tom' @ pos 11)\nL16 f4257 → S-Inhibition! (KO +0.36)",
+                "③ Duplicate S2 ('Tom' @ pos 11)\nL16 f4257 → S-Inhibition (KO +0.36)",
                 border_col="#9a3412", bg_col="#fff7ed", rad=-0.08)
         callout(ax, pos[by_lpf[(25, 15, 3540)]], (9.8, 25.4),
                 "④ Name-Mover & Inhibitors @ 'to'\nL25 f3540 (+0.56), f11418 (−0.95), f434 (−0.84)",
@@ -197,11 +197,11 @@ def draw_ioi_cards(ax):
         },
         {
             "x": 4.05, "w": 4.55, "ec": "#c2410c", "fc": "#fff7ed",
-            "hdr": "② & ③ Same 'Tom' Feature (L16 f4257) Flips Role from S1 → S2!",
-            "loc": "Pos 4 ('Tom' S1): KO = −0.61   vs.   Pos 11 ('Tom' S2): KO = +0.36!",
+            "hdr": "② & ③ Same 'Tom' Feature (L16 f4257) Flips Role from S1 → S2",
+            "loc": "Pos 4 ('Tom' S1): KO = −0.61   vs.   Pos 11 ('Tom' S2): KO = +0.36",
             "ex1": "• Max-act corpus: \"a [Tom] Chapman style\", \"at [Tom]sk State\"",
             "ex2": "• At 1st 'Tom' (pos 4), it promotes 'Tom' (−0.61). At 2nd 'Tom' (pos 11),",
-            "log": "triggers S-Inhibition (+0.36)! Influence misses pos 11!",
+            "log": "triggers S-Inhibition (+0.36) Influence misses pos 11",
         },
         {
             "x": 8.80, "w": 3.65, "ec": "#0e7490", "fc": "#ecfeff",
@@ -209,7 +209,7 @@ def draw_ioi_cards(ax):
             "loc": "L25 f3540 (+0.56), f11418 (−0.95), f434 (−0.84)",
             "ex1": "• f3540 suppresses rival male names (−Dave, −Jim → +0.56)",
             "ex2": "• f11418 (−Mi) & f434 (−Michael) calibrate confidence",
-            "log": "GNN catches all 3; Influence catches 0/10 at 'to'!",
+            "log": "GNN catches all 3; Influence catches 0/10 at 'to'",
         },
         {
             "x": 12.65, "w": 3.35, "ec": "#94a3b8", "fc": "#f8fafc",
@@ -217,7 +217,7 @@ def draw_ioi_cards(ax):
             "loc": "Spends 5 picks on 'While' + 3 backups on pos 2",
             "ex1": "• L0 f136, L3 f234, L4 f42, L7 f274, L9 f477 @ 'While'",
             "ex2": "• L0 f1778 (+0.05) & L16 f394 (0.00) @ 'Michael'",
-            "log": "Result: misses S2 ('Tom' @ 11) AND output ('to' @ 15)!",
+            "log": "Result: misses S2 ('Tom' @ 11) AND output ('to' @ 15)",
         },
     ]
 
@@ -280,14 +280,14 @@ def main():
     sh_inf = 100.0 * mag[infl_top].sum() / mag[truth].sum()
     draw_panel(ax1, d, infl_top, set(truth),
                f"(b) Linear attribution top-{k} (influence)",
-               f"{hit_inf}/{k} correct · {sh_inf:.0f}% of top-{k} |effect| (misses S2 'Tom'!)",
+               f"{hit_inf}/{k} correct · {sh_inf:.0f}% of top-{k} |effect| (misses S2 'Tom')",
                cnorm, tokens, mode="influence")
 
     hit_gnn = len(set(gnn_top) & set(truth))
     sh_gnn = 100.0 * mag[gnn_top].sum() / mag[truth].sum()
     draw_panel(ax2, d, gnn_top, set(truth),
                f"(c) Directed GINE pruned top-{k} (ours, 2 ms)",
-               f"{hit_gnn}/{k} correct · {sh_gnn:.0f}% of top-{k} |effect| (full IOI circuit!)",
+               f"{hit_gnn}/{k} correct · {sh_gnn:.0f}% of top-{k} |effect| (full IOI circuit)",
                cnorm, tokens, mode="gnn")
 
     r = d["record"]

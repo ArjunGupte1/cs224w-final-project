@@ -4,10 +4,10 @@
 
 Top row:
   (a) Unpruned attribution graph (1,000 candidate features, 360k+ raw edges / 15,595 GNN edges)
-  (b) Linear attribution top-10 (circuit-tracer influence): ONLY 1/10 in true top-10! Wasted on generic 'The' chain
+  (b) Linear attribution top-10 (circuit-tracer influence): ONLY 1/10 in true top-10 Wasted on generic 'The' chain
       and backed-up early 'Japan' / 'dollar' features.
   (c) Directed GINE pruned top-10 (ours): 6/10 in true top-10 (87% of top-10 |effect|) — cleanly recovers
-      Japan entity routing + anti-dollar suppressors + currency-unit selector + Japanese calibration inhibitor!
+      Japan entity routing + anti-dollar suppressors + currency-unit selector + Japanese calibration inhibitor
 
 Bottom row:
   (d) Verified Gemma Scope 2 feature cards showing the exact max-activating corpus snippets and logit readouts.
@@ -218,10 +218,10 @@ def draw_pruned(ax, d, nodes, truth_set, title, subtitle, norm, tokens, mode):
 
     if mode == "influence":
         callout(ax, pos[by_lpf[(17, 6, 2236)]], (2.7, 22.8),
-                "FALSE POSITIVE #1 (Ranked #1!):\nL17 f2236 'dollar / exchange'\ndirect = −1.99, true KO = +0.22!",
+                "FALSE POSITIVE #1 (Ranked #1):\nL17 f2236 'dollar / exchange'\ndirect = −1.99, true KO = +0.22",
                 border_col="#c2410c", bg_col="#fff7ed", rad=0.08)
         callout(ax, pos[by_lpf[(5, 4, 7866)]], (2.6, 12.2),
-                "FALSE POSITIVE #2 (Backup!):\nEarly 'Japan/Samurai' @ pos 4\nL5 f7866 & L3 f4398 (KO ≈ 0.04!)",
+                "FALSE POSITIVE #2 (Backup):\nEarly 'Japan/Samurai' @ pos 4\nL5 f7866 & L3 f4398 (KO ≈ 0.04)",
                 border_col="#c2410c", bg_col="#fff7ed", rad=-0.08)
         callout(ax, pos[by_lpf[(4, 1, 42)]], (2.05, 5.2),
                 "FALSE POSITIVE #3:\n3 picks wasted on 'The' / BOS\n(L0 f1579, L3 f234, L4 f42)",
@@ -238,7 +238,7 @@ def draw_pruned(ax, d, nodes, truth_set, title, subtitle, norm, tokens, mode):
                 "② Anti-'$' / US-dollar suppressor\nL24 f825 ('99 cents / 20 euros')\nSuppresses '$' / 'dollar' (KO +0.51)",
                 border_col="#9a3412", bg_col="#fff7ed", rad=0.04)
         callout(ax, pos[by_lpf[(25, 6, 3368)]], (2.2, 25.5),
-                "③ Specific currency-unit writer\nL25 f3368 ('Indian Rupees / dollar')\nStrongest promoter! (KO +2.05)",
+                "③ Specific currency-unit writer\nL25 f3368 ('Indian Rupees / dollar')\nStrongest promoter (KO +2.05)",
                 border_col="#9a3412", bg_col="#fff7ed", rad=0.02)
 
     style_axes(ax, tokens, L, show_ylabel=False)
@@ -269,12 +269,12 @@ def draw_feature_cards(ax):
             "loc": "Fires at final 'the'  |  KO = +0.51",
             "ex1": "• \"priced at [9]9 cents\"",
             "ex2": "• \"for around 2[0] euros\"",
-            "log": "Suppresses '$' / US-dollar rival!",
+            "log": "Suppresses '$' / US-dollar rival",
         },
         {
             "x": 6.44, "w": 3.04, "ec": "#c2410c", "fc": "#fff7ed",
             "hdr": "③ Currency Writer  (L25 f3368)",
-            "loc": "Ranked #1 by GNN (missed by Infl!) | KO +2.05",
+            "loc": "Ranked #1 by GNN (missed by Infl) | KO +2.05",
             "ex1": "• \"prices listed are in [Indian] Rupees\"",
             "ex2": "• \"brands. A [stronger] dollar can\"",
             "log": "Suppresses generic 'currency' → writes 'yen'",
@@ -282,17 +282,17 @@ def draw_feature_cards(ax):
         {
             "x": 9.66, "w": 3.04, "ec": "#0e7490", "fc": "#ecfeff",
             "hdr": "④ Calibrating Brake  (L23 f544)",
-            "loc": "Ranked #2 by GNN (missed by Infl!) | KO −1.38",
+            "loc": "Ranked #2 by GNN (missed by Infl) | KO −1.38",
             "ex1": "• \"was a staple [in] Japanese TV\"",
             "ex2": "• \"in Akiba[,] which has\"",
-            "log": "Dampens −Japan / −Japanese (Fig 1c!)",
+            "log": "Dampens −Japan / −Japanese (Fig 1c)",
         },
         {
             "x": 12.88, "w": 3.10, "ec": "#94a3b8", "fc": "#f8fafc",
-            "hdr": "✗ Why Influence Gets 1/10!",
+            "hdr": "✗ Why Influence Gets 1/10",
             "loc": "Fooled by cancellation & early backups",
             "ex1": "• #1 pick L17 f2236 ('dollar'): dir −1.99,",
-            "ex2": "  canceled downstream → true KO +0.22!",
+            "ex2": "  canceled downstream → true KO +0.22",
             "log": "• Early 'Japan' L5 f7866 backed up (KO +0.04)",
         },
     ]
@@ -353,7 +353,7 @@ def main():
     sh_inf = 100.0 * mag[infl_top].sum() / mag[truth].sum()
     draw_pruned(ax1, d, infl_top, set(truth),
                 f"(b) Linear attribution top-{k} (influence)",
-                f"Only {hit_inf}/{k} in true top-{k}! · {sh_inf:.0f}% of top-{k} |effect|",
+                f"Only {hit_inf}/{k} in true top-{k} · {sh_inf:.0f}% of top-{k} |effect|",
                 cnorm, tokens, mode="influence")
 
     hit_gnn = len(set(gnn_top) & set(truth))

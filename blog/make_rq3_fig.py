@@ -33,12 +33,12 @@ def main():
         ("Influence (linear)", 36.0, 0.549, "#C62828"),
         ("GCN (undirected)", 56.2, 0.664, "#78909C"),
         ("GraphSAGE (undirected)", 56.8, 0.678, "#607D8B"),
-        ("GATv2 (undirected)", 57.5, 0.675, "#546E7A"),
+        ("GAT (undirected)", 57.5, 0.675, "#546E7A"),
         ("Node MLP (no edges)", 59.3, 0.655, "#F57C00"),
         ("DirGINE (bidirectional)", 62.6, 0.677, "#0277BD"),
         ("GraphGPS (global, 3× cost)", 63.0, 0.675, "#00838F"),
-        ("DirGATv2 (Topo, 3-seed)", 64.7, 0.682, "#2E7D32"),
-        ("DirGATv2 (+ JumpReLU Cliffs)", 65.2, 0.682, "#1B5E20"),
+        ("DirGAT (Topo, 3-seed)", 64.7, 0.682, "#2E7D32"),
+        ("DirGAT (+ JumpReLU Cliffs)", 65.2, 0.682, "#1B5E20"),
         ("8-GNN Inductive Ensemble", 66.1, 0.696, "#004D40"),
     ]
     y1 = np.arange(len(ops))
@@ -84,8 +84,8 @@ def main():
     comp = [
         ("DirGINE\n+ Base", 62.6, 57.1),
         ("DirGINE\n+ Cliffs", 63.1, 57.6),
-        ("DirGATv2\n+ Topo", 64.7, 58.6),
-        ("DirGATv2\n+ Topo/Cliffs", 65.2, 58.6),
+        ("DirGAT\n+ Topo", 64.7, 58.6),
+        ("DirGAT\n+ Topo/Cliffs", 65.2, 58.6),
         ("8-GNN\nEnsemble", 66.1, 59.7),
     ]
     x3 = np.arange(len(comp))

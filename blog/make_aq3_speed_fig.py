@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build upgraded AQ3 Figure 9 (Wall-Clock Latency & Prompt-Length Scaling with Inductive DirGATv2,
+"""Build upgraded AQ3 Figure 9 (Wall-Clock Latency & Prompt-Length Scaling with Inductive DirGAT,
 Feature-Calculation Latency, and Full End-to-End Attribution + Scoring Time).
 All numbers come directly from:
   - artifacts/gnn-faithfulness/speed_results.json (25 stratified prompts, V100 + H100)
@@ -36,12 +36,12 @@ def main():
     lat = json.loads(lat_raw)
 
     # Idle A100 GPU latency across 1,214 graphs
-    dgat_gpu_ms = float(np.mean(lat["models"]["DirGATv2 + v2 (reg)"]["gpu_ms"]))  # 6.81 ms
-    dgat_cpu_ms = float(np.mean(lat["models"]["DirGATv2 + v2 (reg)"]["cpu_ms"]))  # 190.76 ms
+    dgat_gpu_ms = float(np.mean(lat["models"]["DirGAT + v2 (reg)"]["gpu_ms"]))  # 6.81 ms
+    dgat_cpu_ms = float(np.mean(lat["models"]["DirGAT + v2 (reg)"]["cpu_ms"]))  # 190.76 ms
     gine512_a100_ms = float(np.mean(lat["models"]["DirGINE 512x4"]["gpu_ms"]))    # 3.53 ms
 
-    # Map per-prompt DirGATv2 GPU latency for the 25 stratified prompts (by pid)
-    pid_to_dgat = {g["pid"]: t for g, t in zip(lat["graphs"], lat["models"]["DirGATv2 + v2 (reg)"]["gpu_ms"])}
+    # Map per-prompt DirGAT GPU latency for the 25 stratified prompts (by pid)
+    pid_to_dgat = {g["pid"]: t for g, t in zip(lat["graphs"], lat["models"]["DirGAT + v2 (reg)"]["gpu_ms"])}
 
     # Measure CPU v2 feature calculation on the exact 25 prompts (5 repeats, median)
     ko_rows = sr["knockouts"]
@@ -68,7 +68,7 @@ def main():
     h100_ko_s = np.array([r["h100_ko_b250_s"] for r in ko_rows])
     n_toks = np.array([r["n_tokens"] for r in ko_rows])
 
-    # Per-prompt DirGATv2 total scorer (CPU v2 feat + A100 forward)
+    # Per-prompt DirGAT total scorer (CPU v2 feat + A100 forward)
     dgat_per_prompt_ms = np.array([pid_to_dgat.get(r["id"], dgat_gpu_ms) for r in ko_rows])
     dgat_total_ms = np.array(feat_v2_ms) + dgat_per_prompt_ms
 
@@ -115,10 +115,10 @@ def main():
         ("1-by-1 Knockouts\n(V100, bs=1, 1,000 passes)", ko_seq_s.mean() * 1000.0, "#B71C1C", "43.83 s  (1×)"),
         ("End-to-End: Attr + Batched KO\n(H100, 1.30s + 0.84s)", e2e_ko_all * 1000.0, "#D84315", "2.15 s  (20×)"),
         ("Batched Knockouts Only\n(V100, bs=250, 4 passes)", ko_b250_v100_s.mean() * 1000.0, "#EF6C00", "1.64 s  (27×)"),
-        ("End-to-End: Attr + Feat + DirGATv2\n(H100 attr + CPU feat + A100)", e2e_dgat_all * 1000.0, "#00695C", "1.33 s  (33×; 1.61× e2e)"),
-        ("Feature Calc + DirGATv2 (256×4)\n(20.4 ms CPU + 6.8 ms A100)", feat_v2_mean + dgat_gpu_ms, "#1B5E20", "27.2 ms  (1,608×)"),
+        ("End-to-End: Attr + Feat + DirGAT\n(H100 attr + CPU feat + A100)", e2e_dgat_all * 1000.0, "#00695C", "1.33 s  (33×; 1.61× e2e)"),
+        ("Feature Calc + DirGAT (256×4)\n(20.4 ms CPU + 6.8 ms A100)", feat_v2_mean + dgat_gpu_ms, "#1B5E20", "27.2 ms  (1,608×)"),
         ("Feature Calc + DirGINE (512×4)\n(2.9 ms CPU + 5.7 ms V100)", feat_base_mean + sr["gnn"]["dirgine_d512_gpu"]["mean_ms"], "#0277BD", "8.6 ms  (5,073×)"),
-        ("DirGATv2 (256×4) Forward Only\n(A100-80GB, idle bs=1)", dgat_gpu_ms, "#2E7D32", "6.8 ms  (6,436×)"),
+        ("DirGAT (256×4) Forward Only\n(A100-80GB, idle bs=1)", dgat_gpu_ms, "#2E7D32", "6.8 ms  (6,436×)"),
         ("DirGINE (512×4) Forward Only\n(A100-80GB, idle bs=1)", gine512_a100_ms, "#0288D1", "3.5 ms  (12,416×)"),
     ]
     y_pos = np.arange(len(bars))[::-1]
@@ -139,7 +139,7 @@ def main():
 
     for y, v, txt, col in zip(y_pos, vals, annots, colors):
         ax1.text(v * 1.18, y, txt, va="center", ha="left", fontsize=8.5,
-                 fontweight="bold" if ("DirGATv2" in txt or "27.0 ms" in txt or "1.33 s" in txt or "43.83 s" in txt) else "normal",
+                 fontweight="bold" if ("DirGAT" in txt or "27.0 ms" in txt or "1.33 s" in txt or "43.83 s" in txt) else "normal",
                  color="#111111")
 
     # ---- Panel (b): Scaling vs prompt length (3 to 27 tokens, log scale)
@@ -158,11 +158,11 @@ def main():
     ax2.plot(uniq_t, grp_mean(ko_b250_v100_s) * 1000.0, color="#EF6C00", marker="^", lw=2.0, ls="--",
              label="Batched KO Only (V100, bs=250: 7.5× growth)")
     ax2.plot(uniq_t, grp_mean(h100_attr_s + dgat_total_ms / 1000.0) * 1000.0, color="#00695C", marker="D", lw=2.3, ls="-",
-             label="End-to-End: Attr + Feat + DirGATv2")
+             label="End-to-End: Attr + Feat + DirGAT")
     ax2.plot(uniq_t, grp_mean(dgat_total_ms), color="#1B5E20", marker="o", lw=2.6, ls="-",
-             label="Feat Calc + DirGATv2 (flat ~27 ms)")
+             label="Feat Calc + DirGAT (flat ~27 ms)")
     ax2.plot(uniq_t, grp_mean(dgat_per_prompt_ms), color="#43A047", marker="v", lw=1.9, ls=":",
-             label="DirGATv2 Forward Only (flat ~6.8 ms)")
+             label="DirGAT Forward Only (flat ~6.8 ms)")
 
     ax2.set_yscale("log")
     ax2.set_xlabel("Prompt Length (tokens)", fontsize=10, fontweight="bold")
@@ -174,7 +174,7 @@ def main():
                framealpha=0.95, edgecolor="#CFD8DC")
 
     ax2.annotate(
-        "Batched LLM knockouts grow 7.5×\n(0.45 s → 3.4 s); Feat Calc + DirGATv2\nstays completely flat (~27 ms)!",
+        "Batched LLM knockouts grow 7.5×\n(0.45 s → 3.4 s); Feat Calc + DirGAT\nstays completely flat (~27 ms)",
         xy=(20, grp_mean(dgat_total_ms)[-2]),
         xytext=(3.2, 85),
         fontsize=8.2,
@@ -185,7 +185,7 @@ def main():
     )
 
     fig.suptitle(
-        "Wall-Clock Speedup & Sequence-Length Scaling: Inductive DirGATv2 + Feature Prep vs. FP32 LLM Knockouts",
+        "Wall-Clock Speedup & Sequence-Length Scaling: Inductive DirGAT + Feature Prep vs. FP32 LLM Knockouts",
         fontsize=12.8,
         fontweight="bold",
         y=0.99,

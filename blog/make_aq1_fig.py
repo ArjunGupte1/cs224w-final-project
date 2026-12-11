@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build crisp 3-panel AQ1 Generalization Figure for Inductive DirGATv2:
+"""Build crisp 3-panel AQ1 Generalization Figure for Inductive DirGAT:
 (a) Complete 5-family Leave-One-Family-Out (LOFO) Precision@10 vs. circuit-tracer influence
 (b) Natural web text generalization (FineWeb OOD, 500 prompts)
 (c) 100% Zero-Shot Cross-Scale (Gemma-3-4B, 12B) & Cross-Architecture (CLT-262k) transfer.
@@ -64,7 +64,7 @@ def main():
     x = np.arange(len(fam_labels))
     w = 0.36
     b1 = ax1.bar(x - w / 2, inf_p10, width=w, color=c_inf, alpha=0.85, label="circuit-tracer Influence", edgecolor="white")
-    b2 = ax1.bar(x + w / 2, dgat_p10, width=w, color=c_dgat, alpha=0.94, label="LOFO DirGATv2 (Inductive)", edgecolor="white")
+    b2 = ax1.bar(x + w / 2, dgat_p10, width=w, color=c_dgat, alpha=0.94, label="LOFO DirGAT (Inductive)", edgecolor="white")
 
     ax1.axvline(4.5, color="#90A4AE", linestyle=":", linewidth=1.2)
     for i, (bi, bd, dr_s) in enumerate(zip(b1, b2, delta_rho)):
@@ -88,9 +88,9 @@ def main():
     fw_models = [
         ("Influence\n(linear)", 0.497, c_inf),
         ("Node MLP\n(+ cliffs)", 0.545, c_mlp),
-        ("DirGATv2\n+ 64-d ID", 0.549, c_id),
+        ("DirGAT\n+ 64-d ID", 0.549, c_id),
         ("DirGINE\n(+ cliffs)", 0.576, c_gine),
-        ("DirGATv2\n(Inductive)", 0.586, c_dgat),
+        ("DirGAT\n(Inductive)", 0.586, c_dgat),
         ("8-GNN\nInductive Ens.", 0.597, c_ens),
     ]
     y_fw = np.arange(len(fw_models))
@@ -112,7 +112,7 @@ def main():
                  fontweight="bold" if is_hi else "normal",
                  color="#1B5E20" if is_hi else "#222222")
     ax2.annotate(
-        "Transductive IDs\ndrop −0.037 vs.\nInductive DirGATv2!",
+        "Transductive IDs\ndrop −0.037 vs.\nInductive DirGAT",
         xy=(0.578, 2.0),
         xytext=(0.568, -0.15),
         fontsize=7.6, fontweight="bold", color="#6A1B9A",
@@ -131,7 +131,7 @@ def main():
 
     bc1 = ax3.bar(xc - wc, t_inf, width=wc, color=c_inf, alpha=0.85, label="circuit-tracer Influence", edgecolor="white")
     bc2 = ax3.bar(xc, t_gine, width=wc, color=c_gine, alpha=0.92, label="DirGINE (frozen 1B)", edgecolor="white")
-    bc3 = ax3.bar(xc + wc, t_dgat, width=wc, color=c_dgat, alpha=0.94, label="DirGATv2 (frozen 1B)", edgecolor="white")
+    bc3 = ax3.bar(xc + wc, t_dgat, width=wc, color=c_dgat, alpha=0.94, label="DirGAT (frozen 1B)", edgecolor="white")
 
     for bars in (bc1, bc2, bc3):
         for bar in bars:
@@ -140,7 +140,7 @@ def main():
                      ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#222222")
 
     ax3.annotate(
-        "+10.3 pts P@10\nzero-shot on 4B!",
+        "+10.3 pts P@10\nzero-shot on 4B",
         xy=(0 + wc, 38.7 + 4.2),
         xytext=(-0.38, 51.0),
         fontsize=7.8, fontweight="bold", color="#1B5E20",
@@ -148,7 +148,7 @@ def main():
         arrowprops=dict(arrowstyle="->", color="#1B5E20", lw=1.1),
     )
     ax3.annotate(
-        "12B influence collapses\n(ρ=0.022); frozen 1B GNNs\nrecover 2.3×–3.4× P@10!",
+        "12B influence collapses\n(ρ=0.022); frozen 1B GNNs\nrecover 2.3×–3.4× P@10",
         xy=(1, 15.5 + 4.2),
         xytext=(0.56, 30.0),
         fontsize=7.6, fontweight="bold", color="#01579B",

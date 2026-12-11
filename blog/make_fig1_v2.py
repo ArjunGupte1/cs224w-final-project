@@ -64,7 +64,7 @@ draw_motif(
     '+0.9', '+0.3', TEAL, '$B$', '#fcece6', ORANGE,
     [('Threshold = 1.0', NAVY, True), ('Input = 1.2', NAVY, False), ('Status: ON', TEAL, True)],
     'Linear attribution: $A_1 \\gg A_2$ (3× larger)',
-    'Knockout: removing EITHER kills $B$ (< 1.0)!',
+    'Knockout: removing EITHER kills $B$ (< 1.0)',
 )
 
 # (b) Backups (redundancy)
@@ -73,7 +73,7 @@ draw_motif(
     '+1.3', '+1.2', TEAL, '$B$', '#e3f3f3', TEAL,
     [('Threshold = 1.0', NAVY, True), ('Input = 2.5', NAVY, False), ('Both > 1.0 alone', TEAL, True)],
     'Linear attribution: $A_1$ looks huge (+1.3)',
-    'Knockout: removing $A_1$ leaves $B$ ON (1.2 > 1.0)!',
+    'Knockout: removing $A_1$ leaves $B$ ON (1.2 > 1.0)',
 )
 
 # (c) Cancellations (interference)
@@ -82,7 +82,7 @@ draw_motif(
     '+2.0', '−1.8', ORANGE, 'out', '#f4f6f8', NAVY,
     [('Promoter: +2.0', NAVY, False), ('Inhibitor: −1.8', ORANGE, False), ('Net gap = +0.2', TEAL, True)],
     'Unsigned scores hide opposite-signed pushes',
-    'Knockout: removing $A_2$ RAISES gap (+0.2 → +2.0)!',
+    'Knockout: removing $A_2$ RAISES gap (+0.2 → +2.0)',
     ls2='--',
 )
 
@@ -101,7 +101,7 @@ def pbox(x, y, w, h, title, sub, fc, ec, lw=1.4):
 # Top test-time flow
 pbox(0.0, 1.44, 2.55, 0.78, '1. Prompt', '"When John and Mary..."', '#f4f6f8', NAVY)
 pbox(3.35, 1.44, 2.85, 0.78, '2. Attribution Graph', '1,000 candidate nodes (1.3 s)', '#f4f6f8', NAVY)
-pbox(7.00, 1.44, 2.85, 0.78, '3. Directed GNN', '1 pass (2–6 ms, 7,650× faster!)', '#e3f3f3', TEAL, lw=2.1)
+pbox(7.00, 1.44, 2.85, 0.78, '3. Directed GNN', '1 pass (2–6 ms, 7,650× faster)', '#e3f3f3', TEAL, lw=2.1)
 pbox(10.65, 1.44, 2.55, 0.78, '4. Pruned Top-k Circuit', 'Faithful minimal subgraph', '#e3f3f3', TEAL, lw=1.7)
 
 for (x1, x2) in [(2.62, 3.28), (6.27, 6.93), (9.92, 10.58)]:

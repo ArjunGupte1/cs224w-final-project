@@ -77,7 +77,7 @@ def main():
                      ha="center", va="bottom", fontsize=8.4, fontweight="bold", color="#222222")
 
     ax1.annotate(
-        "+25.7 pts P@10\nfrom edges alone!",
+        "+25.7 pts P@10\nfrom edges alone",
         xy=(1 + w, v_gine[1] + 0.045),
         xytext=(0.75, 0.675),
         fontsize=8.4, fontweight="bold", color="#01579B",
@@ -105,7 +105,7 @@ def main():
     ax2.text(
         0.155,
         52,
-        f"Wins 714 / 714\n(100.0% of prompts!)\nMean Δ = +{diff_intr.mean():.3f}",
+        f"Wins 714 / 714\n(100.0% of prompts)\nMean Δ = +{diff_intr.mean():.3f}",
         fontsize=8.6, fontweight="bold", color="#01579B",
         bbox=dict(boxstyle="round,pad=0.3", fc="#E1F5FE", ec="#0277BD", lw=0.85),
     )

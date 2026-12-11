@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build upgraded AQ2 Figure 7 (Joint Circuit Pruning Faithfulness with Inductive DirGATv2)
+"""Build upgraded AQ2 Figure 7 (Joint Circuit Pruning Faithfulness with Inductive DirGAT)
 directly from verified 714-prompt FP32 Gemma-3-1B joint-pruning logs
 (origin/exp/beyond-dirgine:artifacts/beyond-dirgine/faithfulness/margins.jsonl).
 """
@@ -18,9 +18,9 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 KS = [0, 10, 25, 50, 100, 200]
 SELECTORS = [
-    ("dirgat_noid", "DirGATv2 (Inductive, ours)", "#1B5E20", "-", "o", 2.8, 10),
+    ("dirgat_noid", "DirGAT (Inductive, ours)", "#1B5E20", "-", "o", 2.8, 10),
     ("dirgine", "DirGINE (Inductive, 256×4)", "#0277BD", "-", "s", 2.1, 8),
-    ("dirgat_id", "DirGATv2 + 64-d ID (Transductive)", "#7B1FA2", "--", "^", 1.8, 6),
+    ("dirgat_id", "DirGAT + 64-d ID (Transductive)", "#7B1FA2", "--", "^", 1.8, 6),
     ("mlp_id", "Node MLP + 64-d ID (No edges)", "#F57C00", "-.", "v", 1.7, 5),
     ("influence", "circuit-tracer Influence", "#C62828", "-", "D", 2.2, 7),
     ("knockout_oracle", "Single-Knockout Oracle", "#37474F", ":", "P", 1.8, 6),
@@ -150,7 +150,7 @@ def main():
     ax.set_xticks(KS)
     ax.set_ylim(0.55, 2.82)
     ax.annotate(
-        "Inductive DirGATv2 #1\nat k=50 (1.566) & k=100 (1.209)\n(beats Influence & +ID models!)",
+        "Inductive DirGAT #1\nat k=50 (1.566) & k=100 (1.209)\n(beats Influence & +ID models)",
         xy=(100, stats["dirgat_noid"]["mae"][4]),
         xytext=(58, 0.72),
         fontsize=8.3,
