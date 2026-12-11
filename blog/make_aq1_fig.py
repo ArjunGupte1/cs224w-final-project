@@ -87,11 +87,9 @@ def main():
     # ---- Panel (b): FineWeb OOD Natural Web Text (500 prompts)
     fw_models = [
         ("Influence\n(linear)", 0.497, c_inf),
-        ("Node MLP\n(+ cliffs)", 0.545, c_mlp),
-        ("DirGAT\n+ 64-d ID", 0.549, c_id),
-        ("DirGINE\n(+ cliffs)", 0.576, c_gine),
+        ("Node MLP\n(+ JumpReLU margins)", 0.545, c_mlp),
+        ("DirGINE\n(+ JumpReLU margins)", 0.576, c_gine),
         ("DirGAT\n(Inductive)", 0.586, c_dgat),
-        ("8-GNN\nInductive Ens.", 0.597, c_ens),
     ]
     y_fw = np.arange(len(fw_models))
     vals_fw = [m[1] for m in fw_models]
@@ -103,7 +101,7 @@ def main():
     ax2.set_yticklabels(labs_fw, fontsize=8.3)
     ax2.set_xlabel("FineWeb OOD Spearman (500 Prompts)", fontsize=9.8, fontweight="bold")
     ax2.set_title("(b) Natural Web Text (FineWeb OOD)", fontsize=11.0, fontweight="bold", pad=10)
-    ax2.set_xlim(0.45, 0.655)
+    ax2.set_xlim(0.45, 0.62)
     ax2.grid(axis="y", alpha=0.0)
     for bar, (lbl, v, col) in zip(bars_fw, fw_models):
         is_hi = v >= 0.58
@@ -111,14 +109,6 @@ def main():
                  va="center", ha="left", fontsize=8.5,
                  fontweight="bold" if is_hi else "normal",
                  color="#1B5E20" if is_hi else "#222222")
-    ax2.annotate(
-        "Transductive IDs\ndrop −0.037 vs.\nInductive DirGAT",
-        xy=(0.578, 2.0),
-        xytext=(0.568, -0.15),
-        fontsize=7.6, fontweight="bold", color="#6A1B9A",
-        bbox=dict(boxstyle="round,pad=0.24", fc="#F3E5F5", ec="#8E24AA", lw=0.7),
-        arrowprops=dict(arrowstyle="->", color="#7B1FA2", lw=1.1, connectionstyle="arc3,rad=0.18"),
-    )
 
     # ---- Panel (c): 100% Zero-Shot Scale (4B, 12B) & CLT-262k Transfer (P@10 %)
     targets = ["Gemma-3-4B\nPLT (34L)\n4× bigger", "Gemma-3-12B\nPLT (48L)\n12× bigger", "Gemma-3-1B\nCLT-262k\nCross-Layer"]
