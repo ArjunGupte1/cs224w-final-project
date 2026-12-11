@@ -168,9 +168,7 @@ def figure(G, base, base_r2, out):
     fig.suptitle('Loss-Weight Sweep for Node MLP 256 (3 Seeds)', fontweight='bold', fontsize=11, x=0.01, ha='left',
                  y=0.97)
     fig.text(0.01, -0.13,
-             'Loss = (1 − λ)·MSE + λ·RankNet. 714 test prompts, 711,136 test feature nodes; error bars ±1 std over seeds 0–2. '
-             'λ = 0 selected on val R², λ > 0 on val Spearman. R² of the raw model output in t = log(1 + 100·|Δ|); '
-             'influence is isotonic-calibrated on train.',
+             'Loss = (1 − λ)·MSE + λ·RankNet. 714 test prompts; error bars: ±1 std over 3 seeds.',
              fontsize=7, color='#555')
     fig.tight_layout(rect=[0, 0, 1, 0.965])
     (out / 'figures').mkdir(parents=True, exist_ok=True)
