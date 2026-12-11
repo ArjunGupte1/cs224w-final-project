@@ -84,11 +84,15 @@ def main():
     p10_gine = [intr_gine["p10_mean"], base_gine["p10_mean"], full_gine["p10_mean"]]
     p10_dgat = [np.nan, dgat_base["p10_mean"], dgat_full["p10_mean"]]
 
-    b1 = ax1.bar(x - w, p10_mlp, width=w, color=c_mlp, alpha=0.92, label="Node MLP (ignores edges)", edgecolor="white")
-    b2 = ax1.bar(x, p10_gine, width=w, color=c_gine, alpha=0.92, label="DirGINE (message passing)", edgecolor="white")
-    b3 = ax1.bar(x[1:] + w, p10_dgat[1:], width=w, color=c_dgat, alpha=0.94, label="DirGATv2 (directed attention)", edgecolor="white")
+    x_mlp = np.array([x[0] - w * 0.55, x[1] - w, x[2] - w])
+    x_gine = np.array([x[0] + w * 0.55, x[1], x[2]])
+    x_dgat = np.array([x[1] + w, x[2] + w])
 
-    ax1.axhline(36.0, color="#C62828", linestyle="--", linewidth=1.3, label="circuit-tracer Influence (36.0%)")
+    b1 = ax1.bar(x_mlp, p10_mlp, width=w, color=c_mlp, alpha=0.92, label="Node MLP (ignores edges)", edgecolor="white")
+    b2 = ax1.bar(x_gine, p10_gine, width=w, color=c_gine, alpha=0.92, label="DirGINE (message passing)", edgecolor="white")
+    b3 = ax1.bar(x_dgat, p10_dgat[1:], width=w, color=c_dgat, alpha=0.94, label="DirGATv2 (directed attention)", edgecolor="white")
+
+    ax1.axhline(36.0, color="#C62828", linestyle="--", linewidth=1.3, label="circuit-tracer Influence (baseline)")
     for bars in (b1, b2, b3):
         for bar in bars:
             h = bar.get_height()
@@ -97,7 +101,7 @@ def main():
 
     ax1.annotate(
         "+25.7 pts from\nedges alone!",
-        xy=(0, p10_gine[0] + 5.2),
+        xy=(x_gine[0], p10_gine[0] + 5.2),
         xytext=(-0.38, 69.5),
         fontsize=8.2, fontweight="bold", color="#01579B",
         bbox=dict(boxstyle="round,pad=0.25", fc="#E1F5FE", ec="#0277BD", lw=0.8),
@@ -115,9 +119,9 @@ def main():
     ood_gine = [intr_gine["ood_sp"], base_gine["ood_sp"], full_gine["ood_sp"]]
     ood_dgat = [np.nan, dgat_base["ood_sp"], dgat_full["ood_sp"]]
 
-    b1 = ax2.bar(x - w, ood_mlp, width=w, color=c_mlp, alpha=0.92, edgecolor="white")
-    b2 = ax2.bar(x, ood_gine, width=w, color=c_gine, alpha=0.92, edgecolor="white")
-    b3 = ax2.bar(x[1:] + w, ood_dgat[1:], width=w, color=c_dgat, alpha=0.94, edgecolor="white")
+    b1 = ax2.bar(x_mlp, ood_mlp, width=w, color=c_mlp, alpha=0.92, edgecolor="white")
+    b2 = ax2.bar(x_gine, ood_gine, width=w, color=c_gine, alpha=0.92, edgecolor="white")
+    b3 = ax2.bar(x_dgat, ood_dgat[1:], width=w, color=c_dgat, alpha=0.94, edgecolor="white")
 
     ax2.axhline(0.497, color="#C62828", linestyle="--", linewidth=1.3)
     for bars in (b1, b2, b3):
@@ -128,8 +132,8 @@ def main():
 
     ax2.annotate(
         "MLP drops on web text\n(0.552 → 0.545);\nDirGATv2 climbs to 0.586!",
-        xy=(2 - w, ood_mlp[2] + 0.015),
-        xytext=(0.75, 0.618),
+        xy=(x_mlp[2], ood_mlp[2] + 0.015),
+        xytext=(0.70, 0.616),
         fontsize=8.0, fontweight="bold", color="#1B5E20",
         bbox=dict(boxstyle="round,pad=0.25", fc="#E8F5E9", ec="#2E7D32", lw=0.8),
         arrowprops=dict(arrowstyle="->", color="#D84315", lw=1.2, connectionstyle="arc3,rad=0.15"),
@@ -144,43 +148,49 @@ def main():
     # ---- Panel (c): Per-Prompt Gain Distribution (714 held-out test prompts)
     bins = np.linspace(-0.04, 0.24, 34)
     ax3.hist(diff_intr, bins=bins, color=c_gine, alpha=0.58, edgecolor="white", linewidth=0.5,
-             label=f"Intrinsic Only (8-d): GNN wins {win_intr}/{n_test} ({100*win_intr/n_test:.1f}%)")
-    ax3.hist(diff_base, bins=bins, color=c_dgat, alpha=0.68, edgecolor="white", linewidth=0.5,
+             label=f"Intrinsic Only (8-d): GNN wins {win_intr}/{n_test} (100%)")
+    ax3.hist(diff_base, bins=bins, color=c_dgat, alpha=0.70, edgecolor="white", linewidth=0.5,
              label=f"Base Features (17-d): GNN wins {win_base}/{n_test} ({100*win_base/n_test:.1f}%)")
     ax3.axvline(0.0, color="#C62828", linestyle="--", linewidth=1.6, label="Tie (Δ = 0)")
     ax3.axvline(diff_intr.mean(), color="#01579B", linestyle=":", linewidth=1.6)
     ax3.axvline(diff_base.mean(), color="#1B5E20", linestyle=":", linewidth=1.6)
 
-    ax3.text(diff_intr.mean() + 0.005, ax3.get_ylim()[1] * 0.72,
-             f"Mean +{diff_intr.mean():.3f}\n(100% wins)", fontsize=8.2, fontweight="bold", color="#01579B")
-    ax3.text(diff_base.mean() + 0.008, ax3.get_ylim()[1] * 0.90,
-             f"Mean +{diff_base.mean():.3f}\n({100*win_base/n_test:.1f}% wins)", fontsize=8.2, fontweight="bold", color="#1B5E20")
+    ax3.set_ylim(0, 195)
+    ax3.text(diff_base.mean() + 0.014, 158,
+             f"Base 17-d:\nMean +{diff_base.mean():.3f}\n({100*win_base/n_test:.1f}% wins)",
+             fontsize=8.2, fontweight="bold", color="#1B5E20",
+             bbox=dict(boxstyle="round,pad=0.25", fc="#E8F5E9", ec="#2E7D32", lw=0.7))
+    ax3.text(diff_intr.mean() + 0.008, 92,
+             f"Intrinsic 8-d:\nMean +{diff_intr.mean():.3f}\n(100% wins!)",
+             fontsize=8.2, fontweight="bold", color="#01579B",
+             bbox=dict(boxstyle="round,pad=0.25", fc="#E1F5FE", ec="#0277BD", lw=0.7))
 
     ax3.set_xlabel("Per-Prompt Gain: ΔSpearman (GNN − Node MLP)", fontsize=9.8, fontweight="bold")
     ax3.set_ylabel("Number of Test Prompts (of 714)", fontsize=10, fontweight="bold")
     ax3.set_title("(c) Prompt-by-Prompt Win Rate (714 Test)", fontsize=11.0, fontweight="bold", pad=10)
-    ax3.legend(loc="upper right", fontsize=7.6, framealpha=0.95, edgecolor="#CFD8DC")
+    ax3.legend(loc="upper center", bbox_to_anchor=(0.5, -0.20), fontsize=7.8, ncol=1,
+               framealpha=0.95, edgecolor="#CFD8DC")
 
     # Shared legend for Panels (a) & (b) below
     handles, labels = ax1.get_legend_handles_labels()
     fig.legend(
         handles, labels,
         loc="lower center",
-        ncol=4,
+        ncol=2,
         frameon=True,
         facecolor="#FAFAFA",
         edgecolor="#CFD8DC",
-        fontsize=8.6,
-        bbox_to_anchor=(0.35, -0.02),
+        fontsize=8.5,
+        bbox_to_anchor=(0.34, -0.05),
     )
 
     fig.suptitle(
-        "RQ2: Does Graph Message Passing Add Real Value Over Node Features Alone?",
-        fontsize=13.2,
+        "RQ2: Does Message Passing Add Value Over Node Features Alone in Learning Graph Structure?",
+        fontsize=13.0,
         fontweight="bold",
         y=0.99,
     )
-    plt.tight_layout(rect=[0, 0.08, 1, 0.94])
+    plt.tight_layout(rect=[0, 0.07, 1, 0.94])
 
     for ext in ("png", "pdf"):
         out_path = OUT_DIR / f"fig_rq2_message_passing.{ext}"
