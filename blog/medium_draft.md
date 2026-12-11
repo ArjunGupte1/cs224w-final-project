@@ -235,14 +235,14 @@ The catch is that our full node features already include precomputed graph summa
 
 - **Intrinsic features only (zero precomputed graph summaries):** Without graph summaries, the edge-free `Node MLP` collapses below linear `influence`, while 4 layers of directed message passing (`DirGINE`) jump dramatically on Spearman, Precision@10, and FineWeb OOD — beating the `Node MLP` on **`100%` (`714 / 714`)** of held-out test prompts.
 
-#### RQ3: Which inductive graph design choices matter most — message-passing operator, edge directionality, or circuit-physics features?
-To understand *which* graph inductive biases actually drive causal circuit prediction, we systematically varied the message-passing operator, edge directionality and depth, and physics-informed features (**Figure 7**):
+#### RQ3: Which inductive graph design choices matter most — message-passing operator, edge directionality, or extended node and edge features?
+To understand *which* graph inductive biases actually drive causal circuit prediction, we systematically varied the message-passing operator, edge directionality and depth, and the extended topological and JumpReLU threshold features introduced in Section 2.3 (**Figure 7**):
 
 ![RQ3 inductive graph design choices](/home/mridulag/cs224w-final-project/blog/figures/fig_rq3_inductive_design.png)
 
 1. **Local directed edge-aware attention (`DirGAT`) beats both standard GNNs and global Graph Transformers (`Figure 7a`):** Standard undirected GNNs (`GCN`, `GraphSAGE`, `GAT`) lag on finding the true top-10 causal nodes because they blur away edge signs and flow direction. Conditioning multi-head attention on both incoming and outgoing edge vectors makes **`DirGAT`** our strongest single inductive model — beating global self-attention (`GraphGPS`, at a third of the compute) and proving that **local directed pathways** matter more than all-pairs global attention.
-2. **Bidirectional flow and moderate depth match the DAG physics (`Figure 7b`):** Inside `DirGINE`, passing messages in *both* directions outperforms incoming-only or outgoing-only message passing (outgoing-only barely beats an edge-free MLP), because every node needs to see both what activates it upstream and whether its output survives cancellation downstream. Four layers hit the sweet spot before deeper stacks begin to overfit.
-3. **Circuit-physics features beat generic scaling (`Figure 7c`):** Adding signed DAG total-effect paths alongside exact Gemma Scope 2 **JumpReLU threshold margins and cliff-flip edge flags** (identifying edges strong enough to knock a child off its firing cliff on ablation) consistently improves both top-10 precision and natural-text generalization.
+2. **Bidirectional flow and moderate depth match the directed DAG structure (`Figure 7b`):** Inside `DirGINE`, passing messages in *both* directions outperforms incoming-only or outgoing-only message passing (outgoing-only barely beats an edge-free MLP), because every node needs to see both what activates it upstream and whether its output survives cancellation downstream. Four layers hit the sweet spot before deeper stacks begin to overfit.
+3. **Extended node and edge features beat generic scaling (`Figure 7c`):** Adding signed DAG total-effect paths alongside exact Gemma Scope 2 **JumpReLU threshold margins and cliff-flip edge flags** (identifying edges strong enough to knock a child off its firing threshold on ablation) consistently improves both top-10 precision and natural-text generalization.
 
 ---
 

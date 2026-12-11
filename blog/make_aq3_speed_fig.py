@@ -36,12 +36,12 @@ def main():
     lat = json.loads(lat_raw)
 
     # Idle A100 GPU latency across 1,214 graphs
-    dgat_gpu_ms = float(np.mean(lat["models"]["DirGAT + v2 (reg)"]["gpu_ms"]))  # 6.81 ms
-    dgat_cpu_ms = float(np.mean(lat["models"]["DirGAT + v2 (reg)"]["cpu_ms"]))  # 190.76 ms
+    dgat_gpu_ms = float(np.mean(lat["models"]["DirGATv2 + v2 (reg)"]["gpu_ms"]))  # 6.81 ms
+    dgat_cpu_ms = float(np.mean(lat["models"]["DirGATv2 + v2 (reg)"]["cpu_ms"]))  # 190.76 ms
     gine512_a100_ms = float(np.mean(lat["models"]["DirGINE 512x4"]["gpu_ms"]))    # 3.53 ms
 
     # Map per-prompt DirGAT GPU latency for the 25 stratified prompts (by pid)
-    pid_to_dgat = {g["pid"]: t for g, t in zip(lat["graphs"], lat["models"]["DirGAT + v2 (reg)"]["gpu_ms"])}
+    pid_to_dgat = {g["pid"]: t for g, t in zip(lat["graphs"], lat["models"]["DirGATv2 + v2 (reg)"]["gpu_ms"])}
 
     # Measure CPU v2 feature calculation on the exact 25 prompts (5 repeats, median)
     ko_rows = sr["knockouts"]
