@@ -38,8 +38,8 @@ True causal importance is measured by **feature knockouts** (zeroing a feature i
 
 This notebook reproduces our complete **PyTorch Geometric (PyG)** pipeline matching the **Motivation → Methods → Research Questions (RQ1–RQ3) → Analysis Questions (AQ1–AQ4)** structure of our blog post:
 1. **Load & inspect** FP32 knockout-labeled attribution graphs directly from our public Hugging Face dataset (`mridulag/gemma3-1b-attribution-knockouts`).
-2. **Preprocess** each prompt's DAG into a PyG `Data` object — including our **17 structural/attribution features**, **exact Gemma Scope 2 JumpReLU threshold-margin features** (`log_threshold`, `log_margin`, `log(act/thr)`), **parent→child cliff-flip edge indicators** (`1[a_v - w_uv ≤ θ_v]`), and **full output-sink edges (`fullsink`)**.
-3. **Implement & compare (RQ1–RQ3):** our **Directed Edge-Aware `DirGATv2`** & **Directed `GINE` (`DirGINE`)**, standard PyG baselines (`GraphSAGE`, `GATv2`, `GCN`), both **precomputed-summary and truly graph-blind (`intrinsic8`) Node MLP** controls, and linear attribution baselines (`Influence`, `|Direct effect|`, `Random`).
+2. **Preprocess** each prompt's DAG into a PyG `Data` object — including our **17 structural/attribution features**, **exact Gemma Scope 2 JumpReLU threshold-margin features** (`log_threshold`, `log_margin`, `log(act/thr)`), and **parent→child threshold-flip edge indicators** (`1[a_v - w_uv ≤ θ_v]`).
+3. **Implement & compare (RQ1–RQ3):** our **Directed Edge-Aware `DirGAT`** & **Directed `GINE` (`DirGINE`)**, standard PyG baselines (`GraphSAGE`, `GAT`, `GCN`), an edge-free **Node MLP** control (with all features, and with intrinsic features only), and linear attribution baselines (`Influence`, `|Direct effect|`, `Random`).
 4. **Train** with our normalized **MSE regression + RankNet pairwise ranking** objective (`L = (1 - λ) * MSE + λ * RankNet`), reproducing the loss-weight ablation (RQ1) and isolating message passing vs. node features (RQ2).
 5. **Visualize & benchmark (AQ1–AQ3):** FineWeb OOD generalization, a qualitative top-10 circuit overlay, and **wall-clock latency (including feature extraction + GNN forward)** vs. sequential/batched knockouts.
 6. **Optional GPU cell (AQ2 & AQ4):** Full dynamic FP32 **joint circuit-pruning faithfulness** evaluator in Gemma-3-1B.
@@ -176,7 +176,7 @@ print(f"Prompt           : {rec['prompt']!r}")
 print(f"Answer vs. Foil  : {rec['answer']!r} vs. {rec['foil']!r}  (clean margin m = {sample['m']:.3f} logits)")
 print(f"Feature nodes    : {len(sample['effect'])}  | Total graph nodes: {sample['n_nodes']}")
 print(f"Label dtype      : {sample['effect'].dtype}  | Distinct values: {sample['effect'].unique().numel()}/{len(sample['effect'])}")
-assert sample["effect"].dtype == torch.float32, "Expected FP32 knockout labels!"
+assert sample["effect"].dtype == torch.float32, "Expected FP32 knockout labels"
 ''')
 
 code(r'''
@@ -219,11 +219,11 @@ plt.show()
 ''')
 
 md(r'''
-## 3. Methods (Part 1): PyTorch Geometric `Data` & JumpReLU Cliff Feature Construction
+## 3. Methods (Part 1): PyTorch Geometric `Data` & JumpReLU Threshold Feature Construction
 
 Each prompt's attribution DAG is converted into a PyG `Data` object with zero knockout leakage:
 - **20 leak-free node features (`x`):** our 17 structural/attribution features (`node_type`, `layer/L`, `position`, `is_last_position`, `log_activation`, `direct_symlog` + rank, `log_influence` + rank, degrees, and signed vs. unsigned input sums) **plus 3 exact JumpReLU threshold-margin features** fetched via lightweight HTTP byte-range reads from Gemma Scope 2's `.safetensors` headers (`log_threshold`, `log_margin = log(1 + a_v - θ_v)`, and `log(a_v / θ_v)`).
-- **4 directed edge features (`edge_attr`):** `symlog(w_uv)`, signed input share, `symlog(w_uv / (a_v - θ_v))`, and the **binary cliff-flip indicator** `1[a_v - w_uv ≤ θ_v]` (which fires on ~7.2% of kept feature edges!).
+- **4 directed edge features (`edge_attr`):** `symlog(w_uv)`, signed input share, `symlog(w_uv / (a_v - θ_v))`, and the **binary threshold-flip indicator** `1[a_v - w_uv ≤ θ_v]` (which fires on ~7.2% of kept feature edges).
 - **Stratified 70 / 15 / 15 by-prompt split** across the five task families, plus **FineWeb** held out exclusively for out-of-distribution testing (`test_ood`).
 ''')
 
@@ -238,7 +238,7 @@ NODE_FEATURES = [
     "log_out_degree", "out_abs_sum_symlog",
     "log_threshold", "log_margin", "log_act_over_thr",
 ]
-INTRINSIC_COLS = list(range(8))  # Strictly graph-blind intrinsic features (RQ2 control!)
+INTRINSIC_COLS = list(range(8))  # Intrinsic node features only (RQ2 control)
 
 
 def fetch_jumprelu_thresholds(cache_path: Path = Path("/tmp/gemma_scope2_1b_thresholds.pt")) -> torch.Tensor:
@@ -294,7 +294,7 @@ def rank01(v: torch.Tensor) -> torch.Tensor:
 
 
 def attribution_graph_to_pyg(d: dict, k: int = 16) -> Data:
-    """Convert one saved prompt dictionary into a PyG Data object with JumpReLU cliff features + fullsink."""
+    """Convert one saved prompt dictionary into a PyG Data object with JumpReLU threshold features."""
     nF, N, T, L = len(d["effect"]), int(d["n_nodes"]), int(d["n_pos"]), int(d["n_layers"])
     n_err = L * T
     assert N == nF + n_err + T + 1, f"Unexpected node layout: {N} vs {nF}+{n_err}+{T}+1"
@@ -425,12 +425,12 @@ print(f"Mean nodes/graph: {np.mean([g.num_nodes for g in graphs]):.0f} | "
 ''')
 
 md(r'''
-## 4. Methods (Part 2): `DirGATv2`, `DirGINE`, Standard PyG Baselines, and `Node MLP`
+## 4. Methods (Part 2): `DirGAT`, `DirGINE`, Standard PyG Baselines, and `Node MLP`
 
 Every architecture shares the exact same skeleton (`Node Encoder -> L × (Message Layer + Residual + LayerNorm) -> Linear Head`) so comparisons isolate what message passing, edge features, and directionality contribute:
-- **`DirGATv2Layer` (`model="dirgatv2"`):** Separate multi-head edge-conditioned `GATv2Conv` operators over incoming (`u -> v`) and outgoing (`v -> w`) edges mixed by $\alpha = \sigma(\text{mix})$.
+- **`DirGATLayer` (`model="dirgat"`):** Separate multi-head edge-conditioned `GATv2Conv` operators over incoming (`u -> v`) and outgoing (`v -> w`) edges mixed by $\alpha = \sigma(\text{mix})$.
 - **`DirGINELayer` (`model="dirgine"`):** Separate edge-conditioned `GINE` sum-aggregation over incoming and outgoing edges (Rossi et al., 2023).
-- **`PygBaselineLayer` (`"sage"`, `"gatv2"`, `"gcn"`):** Standard undirected PyG layers wrapped in the identical residual + LayerNorm block.
+- **`PygBaselineLayer` (`"sage"`, `"gat"`, `"gcn"`):** Standard undirected PyG layers wrapped in the identical residual + LayerNorm block.
 - **`NoGraphLayer` (`"mlp"`):** No-edges control baseline updating each node solely from its own feature vector.
 ''')
 
@@ -475,7 +475,7 @@ class PygBaselineLayer(nn.Module):
         self.kind = kind
         if kind == "sage":
             self.conv = SAGEConv(dim, dim)
-        elif kind == "gatv2":
+        elif kind == "gat":
             self.conv = GATv2Conv(dim, dim // 4, heads=4, edge_dim=edge_dim)
         elif kind == "gcn":
             self.conv = GCNConv(dim, dim)
@@ -486,7 +486,7 @@ class PygBaselineLayer(nn.Module):
 
     def forward(self, h: torch.Tensor, edge_index: torch.Tensor, edge_attr: torch.Tensor) -> torch.Tensor:
         undir_ei = torch.cat([edge_index, edge_index.flip(0)], dim=1)
-        if self.kind == "gatv2":
+        if self.kind == "gat":
             m = self.conv(h, undir_ei, torch.cat([edge_attr, edge_attr], dim=0))
         else:
             m = self.conv(h, undir_ei)
@@ -505,8 +505,8 @@ class NoGraphLayer(nn.Module):
         return self.norm(h + self.update(h))
 
 
-class DirGATv2Layer(nn.Module):
-    """Directed, edge-aware GATv2 attention layer over incoming (u -> v) and outgoing (v -> w) edges."""
+class DirGATLayer(nn.Module):
+    """Directed, edge-aware GAT attention layer over incoming (u -> v) and outgoing (v -> w) edges."""
 
     def __init__(self, dim: int, edge_dim: int, heads: int = 4):
         super().__init__()
@@ -532,11 +532,11 @@ class AttributionScorer(nn.Module):
         self.encode = nn.Sequential(nn.Linear(in_dim, dim), nn.ReLU(), nn.Linear(dim, dim))
         if model == "dirgine":
             self.layers = nn.ModuleList(DirGINELayer(dim, edge_dim) for _ in range(layers))
-        elif model == "dirgatv2":
-            self.layers = nn.ModuleList(DirGATv2Layer(dim, edge_dim) for _ in range(layers))
+        elif model == "dirgat":
+            self.layers = nn.ModuleList(DirGATLayer(dim, edge_dim) for _ in range(layers))
         elif model == "mlp":
             self.layers = nn.ModuleList(NoGraphLayer(dim) for _ in range(layers))
-        elif model in ("sage", "gatv2", "gcn"):
+        elif model in ("sage", "gat", "gcn"):
             self.layers = nn.ModuleList(PygBaselineLayer(model, dim, edge_dim) for _ in range(layers))
         else:
             raise ValueError(f"Unknown model: {model}")
@@ -550,7 +550,7 @@ class AttributionScorer(nn.Module):
 
 
 EDGE_DIM = sets["train"][0].edge_attr.shape[1]
-for name in ("dirgatv2", "dirgine", "sage", "gatv2", "gcn", "mlp"):
+for name in ("dirgat", "dirgine", "sage", "gat", "gcn", "mlp"):
     m = AttributionScorer(len(NODE_FEATURES), EDGE_DIM, dim=CONFIG["dim"], layers=CONFIG["layers"], model=name)
     print(f"{name:10s} parameters: {sum(p.numel() for p in m.parameters()):,}")
 ''')
@@ -662,9 +662,9 @@ md(r'''
 ## 6. Running Attribution Baselines, Loss-Weight Ablation (RQ1), Intrinsic Control (RQ2), and Architectures (RQ3)
 
 Next we score the linear attribution baselines (`Random`, `|Direct effect|`, `Influence`), then train:
-- **RQ2 (Intrinsic graph-blind control):** `Intrinsic MLP` vs. `Intrinsic DirGATv2` using *only* the 8 intrinsic node features (`node_type`, `layer`, `position`, `is_last_position`, `log_activation`) — stripping out precomputed `influence`, `direct`, and degree summaries to isolate pure message passing!
+- **RQ2 (Intrinsic graph-blind control):** `Intrinsic MLP` vs. `Intrinsic DirGAT` using *only* the 8 intrinsic node features (`node_type`, `layer`, `position`, `is_last_position`, `log_activation`) — stripping out precomputed `influence`, `direct`, and degree summaries to isolate what message passing learns from the edges. (Our full-scale blog run uses `DirGINE` for this control; in this quick notebook we use `DirGAT`, our other directed GNN.)
 - **RQ1 (Loss-weight sweep $\lambda$):** `DirGINE` across $\lambda \in \{0.0, 0.75, 1.0\}$ (pure regression vs. combined vs. pure ranking; see also `gnn/rq1/lambda_sweep.py` for our 7-point 3-seed Node MLP 256 sweep showing $R^2$ holds up to $\lambda = 0.75$ and P@10 drops sharply at $\lambda = 1.0$).
-- **RQ3 (Architecture comparison):** `Node MLP` (all 20 features), **`DirGATv2`**, **`DirGINE`**, and **`GraphSAGE`** ($\lambda = 0.75$).
+- **RQ3 (Architecture comparison):** `Node MLP` (all 20 features), **`DirGAT`**, **`DirGINE`**, and **`GraphSAGE`** ($\lambda = 0.75$).
 ''')
 
 code(r'''
@@ -684,12 +684,12 @@ for label, fn in baseline_fns.items():
 # 2. Trained models (loss-weight sweep + architecture comparison)
 runs_to_train = [
     ("Intrinsic MLP (no graph stats)", "mlp", 0.75, INTRINSIC_COLS),
-    ("Intrinsic DirGATv2 (edges only)", "dirgatv2", 0.75, INTRINSIC_COLS),
+    ("Intrinsic DirGAT (edges only)", "dirgat", 0.75, INTRINSIC_COLS),
     ("Node MLP (all 20 features)", "mlp", 0.75, None),
     ("DirGINE (λ=0.0, pure reg)", "dirgine", 0.0, None),
     ("DirGINE (λ=0.75, combined)", "dirgine", 0.75, None),
     ("DirGINE (λ=1.0, pure rank)", "dirgine", 1.0, None),
-    ("DirGATv2 (λ=0.75, combined)", "dirgatv2", 0.75, None),
+    ("DirGAT (λ=0.75, combined)", "dirgat", 0.75, None),
     ("GraphSAGE (λ=0.75)", "sage", 0.75, None),
 ]
 trained_models = {}
@@ -714,7 +714,7 @@ md(r'''
 
 Below we:
 1. Plot the test-set comparison across baselines and learned architectures.
-2. Visualize one held-out test prompt's **top-10 circuit** side by side under **Ground-Truth Knockouts**, **Attribution Influence**, and our trained **Directed GINE**.
+2. Visualize one held-out test prompt's **top-10 circuit** side by side under **Ground-Truth Knockouts**, **Attribution Influence**, and our trained **`DirGAT`**.
 3. Measure live per-prompt inference latency for our trained GNN and compare it against the measured Gemma-3-1B knockout times (`43.83 s` sequential, `1.64 s` batched-250 on V100-32GB).
 ''')
 
@@ -743,7 +743,7 @@ fig.tight_layout()
 plt.show()
 
 # Plot 2: Qualitative top-10 node comparison on one held-out test prompt
-best_gnn = trained_models["DirGATv2 (λ=0.75, combined)"].eval()
+best_gnn = trained_models["DirGAT (λ=0.75, combined)"].eval()
 g_ex = sets["test"][0]
 d_ex = torch.load([fp for fp in raw_files if fp.stem == g_ex.pid][0], map_location="cpu", weights_only=False)
 with torch.no_grad():
@@ -761,7 +761,7 @@ vmax = float(np.abs(eff[list(top_truth)]).max())
 for ax, (title, nodes) in zip(axes, [
     ("Knockout top-10 (ground truth)", list(top_truth)),
     (f"Influence top-10 ({len(set(top_infl) & top_truth)}/10 hits)", top_infl),
-    (f"DirGATv2 top-10 ({len(set(top_gnn) & top_truth)}/10 hits)", top_gnn),
+    (f"DirGAT top-10 ({len(set(top_gnn) & top_truth)}/10 hits)", top_gnn),
 ]):
     xs_n = [int(feats[i][1]) for i in nodes]
     ys_n = [int(feats[i][0]) for i in nodes]
@@ -778,7 +778,7 @@ fig.suptitle(f"Example test prompt ({g_ex.pid}): {d_ex['record']['prompt']!r}  "
 fig.tight_layout()
 plt.show()
 
-# Live wall-clock latency benchmark for our trained Directed GINE
+# Live wall-clock latency benchmark for our trained DirGAT
 test_sample = sets["test"][:min(20, len(sets["test"]))]
 with torch.no_grad():
     for g in test_sample[:2]:  # warmup
@@ -799,7 +799,7 @@ for rd in raw_dicts_sample:
 feat_ms = 1e3 * (time.perf_counter() - t_f0) / len(raw_dicts_sample)
 tot_ms = feat_ms + ms_per_prompt
 print(f"\nFeature + PyG graph build time (CPU)                : {feat_ms:.2f} ms / prompt")
-print(f"Live DirGATv2 ({CONFIG['dim']}x{CONFIG['layers']}) forward pass on {DEVICE}       : {ms_per_prompt:.2f} ms / prompt")
+print(f"Live DirGAT ({CONFIG['dim']}x{CONFIG['layers']}) forward pass on {DEVICE}       : {ms_per_prompt:.2f} ms / prompt")
 print(f"Total scoring time (feature calc + GNN forward)     : {tot_ms:.2f} ms / prompt")
 print(f"Speedup vs. sequential 1-by-1 Gemma-3-1B knockouts on V100 (43.83 s): {43830.0 / tot_ms:,.0f}x")
 print(f"Speedup vs. batched-250 Gemma-3-1B knockouts on V100 (1.64 s)      : {1640.0 / tot_ms:,.0f}x")
@@ -887,7 +887,7 @@ if RUN_GEMMA_FAITHFULNESS:
         W_enc.append(sd["W_enc"].float().to(DEVICE)); W_dec.append(sd["W_dec"].float().to(DEVICE))
         b_enc.append(sd["b_enc"].float().to(DEVICE)); thr.append(sd["activation_function.threshold"].float().to(DEVICE))
 
-    # Run k=50 sufficiency check on 5 test prompts comparing Influence vs. Directed GINE
+    # Run k=50 sufficiency check on 5 test prompts comparing Influence vs. DirGAT
     for g in sets["test"][:5]:
         d = torch.load([fp for fp in raw_files if fp.stem == g.pid][0], map_location="cpu", weights_only=False)
         nF = len(d["effect"])
@@ -900,9 +900,9 @@ if RUN_GEMMA_FAITHFULNESS:
             masks.append(rm)
         m_clean, m_kept = run_joint_pruning_gemma(hf, (W_enc, W_dec, b_enc, thr), d["tokens"], d["features"],
                                                   torch.stack(masks), int(d["answer_id"]), int(d["foil_id"]))
-        print(f"{g.pid}: m_clean={m_clean:.2f} | keep-50 ratio: infl={m_kept[0]/m_clean:.2f}, DirGINE={m_kept[1]/m_clean:.2f}")
+        print(f"{g.pid}: m_clean={m_clean:.2f} | keep-50 ratio: infl={m_kept[0]/m_clean:.2f}, DirGAT={m_kept[1]/m_clean:.2f}")
 else:
-    print("Skipped live Gemma-3-1B download (RUN_GEMMA_FAITHFULNESS=False). Full 914-prompt FP32 results are in artifacts/gnn-faithfulness/FAITHFULNESS.md.")
+    print("Skipped live Gemma-3-1B download (RUN_GEMMA_FAITHFULNESS=False). Full 714-test-prompt FP32 results are in artifacts/gnn-faithfulness/ and Section AQ2 of the blog.")
 ''')
 
 nb.cells = cells
