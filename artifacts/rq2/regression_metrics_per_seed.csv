@@ -1,0 +1,13 @@
+method,features,seed,r2_raw_pooled,r2_raw_per_graph,r2_cal_pooled,r2_cal_per_graph
+mlp,base17,0,0.09494,-0.13798,0.58150,0.53930
+gcn,base17,0,0.10151,-0.11900,0.60604,0.56518
+sage,base17,0,0.13830,-0.06200,0.62421,0.58938
+gatv2,base17,0,0.14219,-0.05305,0.61832,0.58271
+gine_undirected,base17,0,0.10502,-0.11849,0.60839,0.56873
+mlp,intrinsic,0,-0.10077,-0.37648,0.27359,0.20539
+gcn,intrinsic,0,0.03357,-0.23705,0.50768,0.46614
+sage,intrinsic,0,0.03035,-0.24047,0.52916,0.49077
+gatv2,intrinsic,0,0.07587,-0.15324,0.54966,0.51603
+gine_undirected,intrinsic,0,0.03852,-0.22057,0.52028,0.48272
+Circuit-tracer influence,-,-1,,,0.31413,0.23155
+|Direct effect|,-,-1,,,0.27832,0.21976

@@ -46,11 +46,14 @@ def main():
     for js in sorted(args.runs.glob('*.json')):
         if js.name == 'baselines.json':
             continue
-        a = json.loads(js.read_text())['args']
-        m = Scorer(len(blob['features']), sets['train'][0].edge_attr.shape[1], a['dim'], a['layers'],
+        j = json.loads(js.read_text())
+        a = j['args']
+        # input columns the run was trained on (train.py --drop-features keeps them in FEATURES order)
+        keep = [blob['features'].index(f) for f in j.get('features', blob['features'])]
+        m = Scorer(len(keep), sets['train'][0].edge_attr.shape[1], a['dim'], a['layers'],
                    model=a['model'], dropout=a.get('dropout', 0.0))
         m.load_state_dict(torch.load(js.with_suffix('.pt'), map_location='cpu'))
-        models[js.stem] = m.to(dev).eval()
+        models[js.stem] = (m.to(dev).eval(), torch.tensor(keep, device=dev))
     print('models', list(models), flush=True)
     cols = {k: [] for k in ('delta', 'target', 'influence', 'direct')}
     preds = {k: [] for k in models}
@@ -60,7 +63,8 @@ def main():
             for batch in DataLoader(sets[s], batch_size=32):
                 batch = batch.to(dev)
                 x = (batch.x - nm[0]) / nm[1]
-                outs = {k: m(x, batch.edge_index, batch.edge_attr).float().cpu() for k, m in models.items()}
+                outs = {k: m(x[:, kp], batch.edge_index, batch.edge_attr).float().cpu()
+                        for k, (m, kp) in models.items()}
                 mk, ptr = batch.label_mask.cpu(), batch.ptr.cpu()
                 for g in range(batch.num_graphs):
                     sl = slice(int(ptr[g]), int(ptr[g + 1]))

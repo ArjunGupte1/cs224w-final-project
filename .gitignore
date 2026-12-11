@@ -22,3 +22,4 @@ __pycache__/
 !artifacts/**/*.pt
 !artifacts/**/*.pth
 !artifacts/**/*.safetensors
+artifacts/rq2/local_only/
