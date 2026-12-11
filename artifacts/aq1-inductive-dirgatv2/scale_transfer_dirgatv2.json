@@ -5,13 +5,16 @@
     "model": "DirGATv2 (256x4, 8 heads arg / 4 local GATv2 heads, v2 topological features, ID-free)",
     "checkpoint": "r5_dgat_v2_reg.pt",
     "zero_shot_source": "Gemma-3-1B PLT (26L, d=1152, width_16k_l0_small_affine)",
-    "verify_1b_test_spearman": null,
+    "verify_1b_test_spearman": 0.682303,
     "faith_ks": [
       10,
       20,
       50,
       100
-    ]
+    ],
+    "verify_1b_test_n": 714,
+    "verify_1b_ood_spearman": 0.585737,
+    "verify_1b_ood_n": 500
   },
   "targets": {
     "gemma3_1b_clt": {
