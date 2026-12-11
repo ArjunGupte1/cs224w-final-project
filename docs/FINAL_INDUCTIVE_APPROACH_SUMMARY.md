@@ -77,9 +77,14 @@ Every feature is computed strictly from the attribution graph + static Gemma Sco
 4. **Negative control (Transductive `+ 64-d Feature-ID`):** Gets `0.719` ID Spearman (`0.724` hybrid blend), **but** drops `-0.037` on FineWeb (`0.549`), degrades `k = 50/100` joint pruning MAE (`1.635 / 1.253` vs. `1.566 / 1.209`), worsens LOFO generalization, and breaks zero-shot transfer to `4B`/`12B`/`CLT`.
 
 ### AQ1 — Generalization Across Tasks, Natural Text, Model Scales, and Dictionary Types
-- **Natural web text (`FineWeb`, `500` prompts):** Inductive `DirGATv2` reaches **`0.586`** single / **`0.597`** ensemble (vs. `0.497` `influence`, `0.545–0.552` `Node MLP`, `0.549` transductive `DirGATv2 + ID`).
-- **Leave-One-Family-Out (LOFO):** Inductive `DirGATv2` already verified on held-out `facts` (`0.654` held-out / `0.669` overall) and `sva` (`0.597` held-out / `0.653` overall), both beating transductive `+ID`. *Remaining 3 families (`ioi`, `antonyms`, `multihop`) + zero-shot `DirGATv2` on `4B` / `12B` / `CLT-262k` are currently running in `artifacts/aq1-inductive-dirgatv2/`.*
-- **Zero-shot cross-scale (`1B → 4B, 12B`) & cross-architecture (`PLT → CLT-262k`) already verified for inductive `DirGINE` (`artifacts/icml-suite/RUNG3_TRANSFER.md`):** On `48`-layer `Gemma-3-12B`, `circuit-tracer` `influence` collapses to **`−0.001` Spearman (`4.5%` P@10)**, whereas frozen `1B`-trained inductive `DirGINE` recovers **`+0.417` Spearman** and **`3.4×–4.9×` higher P@10/P@20 (`15.5% / 16.0%`)** in `5.4 ms` (`700×` faster than 500 knockouts); on `CLT-262k`, it hits **`0.614` Spearman** and beats `influence` & `oracle` on joint faithfulness at `k = 50, 100`.
+*(Data: `artifacts/aq1-inductive-dirgatv2/{AQ1_INDUCTIVE_DIRGATV2.md,lofo_all5.json,scale_transfer_dirgatv2.json}`, Figure: `blog/figures/fig_aq1_generalization_dirgatv2.png`)*
+
+- **Natural web text (`FineWeb`, `500` prompts):** Inductive `DirGATv2` reaches **`0.586`** single / **`0.597`** 8-GNN inductive ensemble (vs. `0.497` `influence`, `0.545–0.552` `Node MLP`, `0.549` transductive `DirGATv2 + ID`).
+- **Complete 5-Family Leave-One-Family-Out (LOFO):** Inductive `DirGATv2` beats `circuit-tracer influence` on **5 / 5 unseen task families on every metric** — `SVA` (`0.597` / `52.4%` P@10), `IOI` (`0.556` / `51.6%`), `Facts` (`0.654` / `51.1%`), `Antonyms` (`0.645` / `50.9%`), `Multi-hop` (`0.646` / `50.3%`) — averaging **`0.620` macro Spearman (`+5.3 pts` vs. `0.567` `influence`)** and **`51.3%` macro P@10 (`+13.2 pts` vs. `38.1%`)** while keeping FineWeb OOD steady at `0.580`.
+- **100% Zero-Shot Cross-Scale (`1B → 4B, 12B`) & Cross-Architecture (`PLT → CLT-262k`) Transfer (Frozen `1B` Checkpoints, Zero Target Training):**
+  - **`Gemma-3-4B` PLT (`34L`, `N=30`):** Frozen `1B` **`DirGATv2`** hits **`38.7%` P@10** (`+10.3 pts` over `influence` `28.3%`, `+11.7 pts` over `DirGINE` `27.0%`) and beats `influence` & `oracle` at `k = 10` joint pruning (`0.414` RelErr vs. `0.536` `influence`).
+  - **`Gemma-3-12B` PLT (`48L`, `N=20`):** Where `influence` collapses (`0.022` Spearman, `4.5%` P@10), frozen `1B` **`DirGATv2`** recovers **`+0.212` Spearman / `2.3×` P@10 (`10.5%`)** and beats `influence` on joint pruning at every `k ∈ {10, 20, 50, 100}`, while lighter **`DirGINE`** recovers **`+0.417` Spearman / `3.4×` P@10 (`15.5%`)** in `5.4 ms`.
+  - **`1B CLT-262k` (`26L`, `N=20`):** Frozen `1B` `DirGATv2` (`0.592` Spearman) and `DirGINE` (`0.614` Spearman) both transfer zero-shot and beat 1-pass `AtP` on cross-layer joint pruning at every `k`.
 
 ### AQ2 — Real Joint Circuit Pruning Faithfulness (`714` Test Prompts, Strict FP32)
 *(Data: `artifacts/gnn-faithfulness/aq2_dirgatv2_summary.json`, Figure: `blog/figures/fig7_aq2_faithfulness_dirgatv2.png`, Table: `blog/figures/table3_faithfulness.png`)*
@@ -122,8 +127,10 @@ Every feature is computed strictly from the attribution graph + static Gemma Sco
 ## 4. Key Files & Live Submission Links
 
 - **Blog Draft (Markdown):** `blog/medium_draft.md`
-- **Medium-Importable HTML (0 raw LaTeX, Readability-safe):** `blog/medium_import.html` -> `https://mridulag-cs224w-blog-preview.static.hf.space/v4.html`
-- **Upgraded AQ2 & AQ3 Figures / Tables:**
+- **Medium-Importable HTML (0 raw LaTeX, Readability-safe):** `blog/medium_import.html` -> `https://mridulag-cs224w-blog-preview.static.hf.space/v6.html`
+- **Upgraded RQ2 & AQ1–AQ3 Figures / Tables:**
+  - `blog/figures/fig_rq2_message_passing.{png,pdf}` + `blog/figures/table5_beyond.png`
+  - `blog/figures/fig_aq1_generalization_dirgatv2.{png,pdf}`
   - `blog/figures/fig7_aq2_faithfulness_dirgatv2.{png,pdf}` + `blog/figures/table3_faithfulness.png`
   - `blog/figures/fig9_aq3_speed_dirgatv2.{png,pdf}` + `blog/figures/table4_speed.png`
   - Qualitative semantic circuit figures: `blog/figures/fig2_train_unpruned_vs_pruned.png` (`facts_01065`, Japan -> yen) & `blog/figures/fig8_test_ioi_semantic.png` (`ioi_00995`, Michael vs Tom)
