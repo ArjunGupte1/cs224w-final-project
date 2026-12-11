@@ -12,7 +12,6 @@ OUT_PATH = Path(__file__).resolve().parent / "medium_import.html"
 
 TABLE_MAP = [
     ("table1_dataset.png", "Table 1. Public Gemma-3-1B FP32 knockout dataset across five task families plus FineWeb out-of-distribution test prompts."),
-    ("table2_faithfulness.png", "Table 2. Real joint circuit-pruning logit-gap MAE and exact faithfulness in Gemma-3-1B FP32 (714 test prompts), led by inductive DirGAT."),
 ]
 
 # Clean Unicode conversions for LaTeX expressions in our draft

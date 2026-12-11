@@ -19,8 +19,6 @@ KS = [0, 10, 25, 50, 100, 200]
 SELECTORS = [
     ("dirgat_noid", "DirGAT (Inductive, ours)", "#1B5E20", "-", "o", 2.8, 10),
     ("dirgine", "DirGINE (Inductive, 256×4)", "#0277BD", "-", "s", 2.1, 8),
-    ("dirgat_id", "DirGAT + 64-d ID (Transductive)", "#7B1FA2", "--", "^", 1.8, 6),
-    ("mlp_id", "Node MLP + 64-d ID (No edges)", "#F57C00", "-.", "v", 1.7, 5),
     ("influence", "circuit-tracer Influence", "#C62828", "-", "D", 2.2, 7),
     ("knockout_oracle", "Single-Knockout Oracle", "#37474F", ":", "P", 1.8, 6),
     ("direct", "|Direct Effect|", "#8D6E63", "--", "x", 1.4, 3),
@@ -146,7 +144,7 @@ def main():
     ax.set_xticks(KS)
     ax.set_ylim(0.55, 2.82)
     ax.annotate(
-        "Inductive DirGAT #1\nat k=50 (1.566) & k=100 (1.209)\n(beats Influence & +ID models)",
+        "Inductive DirGAT #1\nat k=50 (1.566) & k=100 (1.209)\n(beats Influence)",
         xy=(100, stats["dirgat_noid"]["mae"][4]),
         xytext=(58, 0.72),
         fontsize=8.3,

@@ -260,8 +260,8 @@ To understand *which* graph design choices actually drive causal circuit predict
   - On `48`-layer **`Gemma-3-12B`**, `circuit-tracer influence` **collapses (`0.022` Spearman, `4.5%` P@10)** because row-normalized random walks pile exponentially onto early layers — whereas frozen `1B` **`DirGAT`** recovers **`+0.212` Spearman / `2.3×` P@10 (`10.5%`)** and beats `influence` on joint pruning at every budget `k ∈ {10, 20, 50, 100}`, while simpler **`DirGINE`** recovers **`+0.417` Spearman / `3.4×` P@10 (`15.5%`)** in `5.4 ms` (showing lighter sum-aggregation transfers even more smoothly across a `26L → 48L` depth jump).
   - On **`CLT-262k`**, both frozen `1B` GNNs transfer zero-shot (`0.592` `DirGAT` / `0.614` `DirGINE`) and beat 1-pass `AtP` on cross-layer joint faithfulness at every `k`.
 
-#### AQ2: Do better node rankings actually produce more faithful — and more human-readable — pruned circuits?
-To verify that single-node scores survive **simultaneous multi-node ablation**, we ran physical joint-pruning evaluations in Gemma-3-1B (strict FP32, dynamically recomputing JumpReLU thresholds at every layer) across **all 714 test prompts**:
+#### AQ2: Do better node rankings give more faithful, more readable circuits?
+A good ranking only matters if its top nodes actually work together as a circuit. To test this, we keep only the top *k* nodes of each ranking, remove the other 1,000 − *k* features from Gemma-3-1B *at the same time*, and measure how far the answer-vs-foil gap moves from the original model (smaller error = more faithful circuit), on all 714 test prompts. The hook below does the joint removal, recomputing every JumpReLU activation so that removed features also switch off the features that depend on them:
 
 ```python
 @torch.no_grad()
@@ -277,28 +277,17 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
     layer_deltas[layer] = delta                                 # added at post_feedforward_layernorm
 ```
 
-![Joint circuit pruning faithfulness curves with inductive DirGAT](figures/fig9_aq2_faithfulness.png)
-*Figure 9. Real joint circuit pruning in Gemma-3-1B (strict FP32, 714 held-out test prompts, cross-checked to <2e-5 logits against circuit-tracer). (a) Logit-gap MAE |m_clean − m_kept| (↓ lower is better): our inductive DirGAT (256×4, ID-free) is #1 at k = 50 (1.566) and k = 100 (1.209), beating circuit-tracer influence, DirGINE, single-knockout oracle, and both transductive +64-d ID models. (b) Exact normalized faithfulness 1 − |m_clean − m_kept|/|m_clean| (↑ higher is better; AUC[0..200] = 0.722 for inductive DirGAT vs. 0.698 influence). (c) Retained margin ratio m_kept / m_clean (94.1% retained and 100% answer preservation at k = 200).*
+![Joint circuit pruning faithfulness](figures/fig9_aq2_faithfulness.png)
+*Figure 9. Keeping only each method's top-k nodes in Gemma-3-1B (714 test prompts). (a) Error in the answer-vs-foil gap (lower is better). (b) Faithfulness, 1 − error / original gap (higher is better). (c) Share of the original gap that the circuit keeps.*
 
-| Selector (`714` test prompts, strict FP32) | `k=10` MAE | `k=25` MAE | `k=50` MAE | `k=100` MAE | `k=200` MAE | Preserved (`k=50/100/200`) | Faith. AUC (`0..200`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **`DirGAT` (Inductive, 3-seed, ours)** | 2.535 | 1.993 | **1.566** | **1.209** | 0.807 | **98.5% / 99.3% / 100%** | **0.722** |
-| `DirGINE` (`256×4`, Inductive, 3-seed) | 2.485 | 1.954 | 1.581 | 1.257 | 0.833 | 98.3% / 99.6% / 100% | 0.720 |
-| `DirGAT + 64-d ID` *(Transductive)* | 2.537 | 2.020 | 1.635 | 1.253 | **0.779** | 98.2% / 99.3% / 100% | 0.719 |
-| `Node MLP + 64-d ID` *(No edges)* | 2.591 | 2.038 | 1.655 | 1.242 | 0.784 | 97.5% / 98.6% / 99.7% | 0.717 |
-| `circuit-tracer` Influence | **2.147** | **1.828** | 1.653 | 1.423 | 1.103 | 98.0% / 99.4% / 100% | 0.698 |
-| Single-Knockout Oracle | 2.469 | 2.089 | 1.769 | 1.337 | 0.875 | 97.6% / 99.0% / 99.9% | 0.705 |
-| `|Direct effect|` | 2.705 | 2.560 | 2.268 | 1.998 | 1.698 | 97.1% / 98.2% / 98.2% | 0.598 |
-| Random | 2.507 | 2.488 | 2.462 | 2.413 | 2.293 | 91.8% / 92.7% / 94.2% | 0.533 |
-
-- **Inductive `DirGAT` is the #1 single model at practical circuit budgets (`k = 50` & `k = 100`) and overall Faithfulness AUC (`0.722` over `[0..200]`):** At `k = 50` (`5%` of nodes kept), inductive `DirGAT` cuts logit-gap MAE to **`1.566`** (`98.5%` answer preserved, beating `influence` `1.653` at $p = 0.002$ and even beating transductive `DirGAT + ID` `1.635` and `Node MLP + ID` `1.655`). At `k = 100`, inductive `DirGAT` hits **`1.209` MAE** (`99.3%` preserved — beating `influence` `1.423` at $p = 9 \times 10^{-12}$ and `DirGINE` `1.257` at $p = 0.024$), and at `k = 200` it retains **`94.1%`** of the clean margin (`0.807` MAE vs. `1.103` `influence`, $p = 5.7 \times 10^{-21}$; full `[0..1000]` AUC for inductive `DirGINE` is `0.883` vs. `0.865` `influence`, closing 67% of the oracle gap).
-- **Unsigned $|\Delta_v|$ is essential:** Pruning by *signed* $+\Delta_v$ removes counterbalancing `−` inhibitors and causes the logit gap to explode to **`1.74×` clean at $k = 50$ and `3.24×` at $k = 500$**!
-- **Qualitative proof on held-out IOI (`Figure 10`):** On `ioi_00995` (*"While Michael and Tom were working at the store, Tom gave a basket to"* $\to$ `"Michael"` vs. `"Tom"`), linear `influence` (`4/10` correct) wastes 5 picks on `"While"` and **completely misses the repeated subject `"Tom"` at position 11 ($S_2$)**! In 2 ms, our GNN (`7/10` correct, `94%` of top-10 $|\text{effect}|$) recovers the exact Wang et al. [12] IOI circuit — including the **same `"Tom"` feature (`L16 f4257`) flipping causal sign** from 1st `"Tom"` (`pos 4`, `-0.61`) to 2nd `"Tom"` (`pos 11`, `+0.36`, S-Inhibition!):
+- **Circuits of 50 nodes or more:** `DirGAT`'s circuits stay closest to the original model, beating `influence` (at 100 nodes the gap error is 1.21 vs. 1.42 logits) and even the ranking from true single-node knockouts.
+- **Keep nodes that push in either direction:** ranking by *signed* effect instead of size of effect throws away the features that push against the answer, and the gap overshoots to 1.7× its original value at 50 nodes. A faithful circuit needs both.
+- **Readable circuits (Figure 10):** on a held-out IOI prompt (*"While Michael and Tom were working at the store, Tom gave a basket to"* → `Michael` vs. `Tom`), `influence` gets 4 of the true top 10 nodes and misses the second "Tom" entirely. Our GNN gets 7 and recovers the known IOI circuit [12], including the same "Tom" feature switching from pushing *against* the answer at the first "Tom" to pushing *for* it at the second.
 
 ![Semantically labeled held-out IOI test circuit](figures/fig10_test_ioi_circuit.png)
-*Figure 10. Held-out test IOI prompt (`ioi_00995`, "While Michael and Tom were working at the store, Tom gave a basket to" → "Michael" vs. "Tom", clean gap +4.59) with verified Gemma Scope 2 feature meanings. (a) True FP32 knockout top-10. (b) Linear `circuit-tracer` influence top-10 (4/10 correct; misses S₂ at pos 11 and output routers at pos 15). (c) Directed GINE top-10 (7/10 correct, 94% of top-10 |effect|), recovering IO detection, S₁ vs. S₂ polarity flip (`L16 f4257`), and output routing. (d) Gemma Scope 2 corpus examples.*
+*Figure 10. Held-out IOI prompt with verified Gemma Scope 2 feature meanings. (a) True knockout top-10. (b) `influence` top-10 (4/10 correct; misses the second "Tom" and the final "to"). (c) GNN top-10 (7/10 correct). (d) What each feature responds to in the Gemma Scope 2 corpus.*
 
-*(Downstream bonus: plugging our zero-shot `1B → 4B` `DirGINE` into automated *SHIFT* [14] gender-shortcut removal on `Bias-in-Bios` lifted worst-group accuracy on minority male nurses / female surgeons from **`60.0%` to `70.0%`**!)*
+*Downstream use: plugging our GNN, unchanged, into automated SHIFT [14] removal of a gender shortcut on Bias-in-Bios raised accuracy on the hardest group (male nurses and female surgeons) from 60% to 70%.*
 
 #### AQ3: How much time does the GNN save?
 Measuring every node's true importance takes one knockout run of the language model per node, which is about 1,000 runs per prompt. We timed this against our GNN on the same prompts.
