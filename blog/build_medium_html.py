@@ -14,8 +14,8 @@ TABLE_MAP = [
     ("table1_dataset.png", "Table 1. Public Gemma-3-1B FP32 knockout dataset across five task families plus FineWeb out-of-distribution test prompts."),
     ("table2_architectures.png", "Table 2. Test-set ranking results across baselines and GNN architectures (714 in-distribution test prompts + 500 FineWeb OOD prompts)."),
     ("table5_beyond.png", "Table 3. Inductive structural GNNs vs. transductive feature-ID embeddings across 714 test prompts, 500 FineWeb OOD prompts, and zero-shot cross-scale transfer."),
-    ("table3_faithfulness.png", "Table 4. Real joint circuit-pruning exact faithfulness in Gemma-3-1B FP32 (714 test prompts)."),
-    ("table4_speed.png", "Table 5. Controlled wall-clock latency per prompt (including feature calculation) on V100-32GB and H100-80GB GPUs (FP32)."),
+    ("table3_faithfulness.png", "Table 4. Real joint circuit-pruning logit-gap MAE and exact faithfulness in Gemma-3-1B FP32 (714 test prompts), led by inductive DirGATv2."),
+    ("table4_speed.png", "Table 5. Controlled wall-clock latency per prompt for inductive DirGATv2 and DirGINE, including CPU feature calculation and full end-to-end attribution + scoring."),
 ]
 
 # Clean Unicode conversions for LaTeX expressions in our draft
@@ -62,6 +62,10 @@ INLINE_MATH = [
     (r"$\lambda \in \{0, 0.1, 0.25, 0.5, 0.75, 0.9, 1\}$", "λ ∈ {0, 0.1, 0.25, 0.5, 0.75, 0.9, 1}"),
     (r"$\lambda = 0.75\text{–}0.9$", "λ = 0.75–0.9"),
     (r"$\lambda = 0.5$", "λ = 0.5"), (r"$\lambda = 0.9$", "λ = 0.9"), (r"$\lambda = 0.75$", "λ = 0.75"),
+    (r"$p = 0.002$", "p = 0.002"),
+    (r"$p = 9 \times 10^{-12}$", "p = 9 × 10⁻¹²"),
+    (r"$p = 0.024$", "p = 0.024"),
+    (r"$p = 5.7 \times 10^{-21}$", "p = 5.7 × 10⁻²¹"),
     (r"$\lambda = 0$", "λ = 0"), (r"$\lambda = 1$", "λ = 1"),
     (r"$R^2 \approx 0.50$", "R² ≈ 0.50"), (r"$R^2$", "R²"),
     (r"$k \in \{0, 5, 10, 20, 50, 100, 200, 300, 500, 750\}$", "k ∈ {0, 5, 10, 20, 50, 100, 200, 300, 500, 750}"),
