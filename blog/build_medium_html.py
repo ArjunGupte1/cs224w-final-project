@@ -13,7 +13,7 @@ OUT_PATH = Path("/home/mridulag/cs224w-final-project/blog/medium_import.html")
 TABLE_MAP = [
     ("table1_dataset.png", "Table 1. Public Gemma-3-1B FP32 knockout dataset across five task families plus FineWeb out-of-distribution test prompts."),
     ("table2_architectures.png", "Table 2. Test-set ranking results across baselines and GNN architectures (714 in-distribution test prompts + 500 FineWeb OOD prompts)."),
-    ("table5_beyond.png", "Table 3. Inductive structural GNNs vs. transductive feature-ID embeddings across 714 test prompts, 500 FineWeb OOD prompts, and zero-shot cross-scale transfer."),
+    ("table5_beyond.png", "Table 3. Strictly inductive architecture and feature progression vs. transductive feature-ID negative control across 714 test prompts, 500 FineWeb OOD prompts, and joint pruning."),
     ("table3_faithfulness.png", "Table 4. Real joint circuit-pruning logit-gap MAE and exact faithfulness in Gemma-3-1B FP32 (714 test prompts), led by inductive DirGATv2."),
     ("table4_speed.png", "Table 5. Controlled wall-clock latency per prompt for inductive DirGATv2 and DirGINE, including CPU feature calculation and full end-to-end attribution + scoring."),
 ]

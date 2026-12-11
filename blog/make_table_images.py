@@ -133,18 +133,19 @@ render_table(
 )
 render_table(
     'table5_beyond',
-    'Table 3. Inductive Structural GNNs vs. Transductive Feature-ID Embeddings (714 Test + 500 FineWeb)',
-    ['Model Variant', 'Mode', 'Test Spearman', 'P@10', 'FineWeb OOD', '0-Shot 4B/12B'],
+    'Table 3. Inductive Architecture & Feature Progression vs. Transductive Feature-ID Control (714 Test + 500 FineWeb)',
+    ['Model Variant', 'Mode', 'Test Spearman', 'P@10', 'FineWeb OOD', 'Joint Pruning / Transfer'],
     [
-        ['DirGINE (512 × 4) + JumpReLU cliffs', 'Inductive', '0.680 ± 0.000', '0.631', '0.576', 'Yes (+0.42 on 12B)'],
-        ['DirGATv2 (256 × 4) + v3 (v2 + cliffs)', 'Inductive', '**0.682**', '**0.652**', '**0.586**', 'Yes (ID-free)'],
-        ['GraphGPS (DirGINE + global attn)', 'Inductive', '0.675', '0.630', '0.581', 'Yes (3× cost)'],
-        ['Node MLP (512) + 64-d Feature-ID', 'Transductive', '0.713 ± 0.000', '0.639', '0.542 (−0.04)', 'No (1B IDs)'],
-        ['DirGATv2 + v2 + 64-d Feature-ID', 'Transductive', '**0.719 ± 0.001**', '0.642', '0.549 (−0.04)', 'No (1B IDs)'],
-        ['Blend: 3 ID + 3 non-ID DirGATv2', 'Hybrid (1B)', '**0.724**', '**0.664**', '**0.591**', 'Partial'],
+        ['DirGINE (512 × 4) + Base (17-d)', 'Inductive', '0.677 ± 0.000', '0.626', '0.571', '1.581 / 1.257 MAE (256×4)'],
+        ['DirGINE (512 × 4) + JumpReLU cliffs', 'Inductive', '0.680 ± 0.000', '0.631', '0.576', '0-shot 12B: +0.417 vs −0.001'],
+        ['GraphGPS (DirGINE + global attn)', 'Inductive', '0.675', '0.630', '0.581', 'Yes (3× training cost)'],
+        ['DirGATv2 (256 × 4) + Topological (3-seed)', 'Inductive', '**0.682 ± 0.001**', '**0.647**', '**0.586**', '**1.566 / 1.209 MAE (#1!)**'],
+        ['DirGATv2 (256 × 4) + Topological + Cliffs', 'Inductive', '**0.682**', '**0.652**', '**0.586**', '**ID-free / 0-shot ready**'],
+        ['8-Model Inductive GNN Ensemble', 'Inductive', '**0.696**', '**0.661**', '**0.597**', '**Best OOD inductive**'],
+        ['Neg. Control: DirGATv2 + 64-d Feature-ID', 'Transductive', '0.719 ± 0.001', '0.642', '0.549 (−0.037)', '1.635 / 1.253 (worse; no 4B/12B)'],
     ],
-    col_widths=[3.15, 1.35, 1.55, 0.90, 1.55, 1.95],
-    highlight_rows=(1, 4, 5),
+    col_widths=[3.25, 1.15, 1.45, 0.80, 1.35, 2.35],
+    highlight_rows=(3, 4, 5),
     right_align_from=2,
 )
 
