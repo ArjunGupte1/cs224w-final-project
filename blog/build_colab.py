@@ -222,8 +222,9 @@ md(r'''
 ## 3. Methods (Part 1): PyTorch Geometric `Data` & JumpReLU Threshold Feature Construction
 
 Each prompt's attribution DAG is converted into a PyG `Data` object with zero knockout leakage:
-- **20 leak-free node features (`x`):** our 17 structural/attribution features (`node_type`, `layer/L`, `position`, `is_last_position`, `log_activation`, `direct_symlog` + rank, `log_influence` + rank, degrees, and signed vs. unsigned input sums) **plus 3 exact JumpReLU threshold-margin features** fetched via lightweight HTTP byte-range reads from Gemma Scope 2's `.safetensors` headers (`log_threshold`, `log_margin = log(1 + a_v - θ_v)`, and `log(a_v / θ_v)`).
-- **4 directed edge features (`edge_attr`):** `symlog(w_uv)`, signed input share, `symlog(w_uv / (a_v - θ_v))`, and the **binary threshold-flip indicator** `1[a_v - w_uv ≤ θ_v]` (which fires on ~7.2% of kept feature edges).
+- **36 leak-free node features (`x`), the same vector as our best model in the blog:** our 17 structural/attribution features (`node_type`, `layer/L`, `position`, `is_last_position`, `log_activation`, `direct_symlog` + rank, `log_influence` + rank, degrees, and signed vs. unsigned input sums) **plus 3 exact JumpReLU threshold-margin features** fetched via lightweight HTTP byte-range reads from Gemma Scope 2's `.safetensors` headers (`log_threshold`, `log_margin = log(1 + a_v - θ_v)`, and `log(a_v / θ_v)`).
+- **16 signed-path and structural node features:** a signed multi-hop total effect $T_v$ on the logit gap (unlike `influence`, it keeps signs, so cancelling paths sum to ~0) with its rank, sign and ratio to the direct effect; within-graph and within-layer activation ranks; how many other features fire at the same layer and token (possible backups); top-64 outgoing-edge statistics; and the share of each node's input that comes from error nodes, token nodes, or its single strongest parent.
+- **11 directed edge features (`edge_attr`):** `symlog(w_uv)`, signed input share, sign, $\log|w_{uv}|$, the fraction of the child's activation this edge supplies, the fraction of the parent's output it carries, its rank among the child's inputs, layer and position gaps, `symlog(w_uv / (a_v - θ_v))`, and the **binary threshold-flip indicator** `1[a_v - w_uv ≤ θ_v]` (which fires on ~7.2% of kept feature edges).
 - **Stratified 70 / 15 / 15 by-prompt split** across the five task families, plus **FineWeb** held out exclusively for out-of-distribution testing (`test_ood`).
 ''')
 
@@ -236,9 +237,19 @@ NODE_FEATURES = [
     "direct_symlog", "direct_rank", "log_influence", "influence_rank",
     "log_in_degree", "in_sum_symlog", "in_abs_sum_symlog",
     "log_out_degree", "out_abs_sum_symlog",
+    # 16 signed-path and structural features (gnn/dirgat/features.py)
+    "lin_te_symlog", "lin_te_absrank", "lin_te_sign", "lin_te_direct_ratio",
+    "act_z", "act_rank", "act_layer_rank", "direct_abs_z", "peers_same_site", "peers_same_layer",
+    "out64_log_degree", "out64_abs_symlog", "out64_max_symlog", "in_frac_error", "in_frac_token", "in_top1_share",
+    # 3 JumpReLU threshold features
     "log_threshold", "log_margin", "log_act_over_thr",
 ]
-INTRINSIC_COLS = list(range(8))  # Intrinsic node features only (RQ2 control)
+EDGE_FEATURES = [
+    "symlog_w", "input_share",
+    "sign", "log_abs_w", "w_over_target_act", "w_over_source_out", "slot", "layer_delta", "pos_delta",
+    "w_over_margin", "flips_child",
+]
+INTRINSIC_COLS = list(range(8))  # Intrinsic node features only (RQ2 control): first 8 columns
 
 
 def fetch_jumprelu_thresholds(cache_path: Path = Path("/tmp/gemma_scope2_1b_thresholds.pt")) -> torch.Tensor:
@@ -293,8 +304,39 @@ def rank01(v: torch.Tensor) -> torch.Tensor:
     return r
 
 
+def zscore(v: torch.Tensor) -> torch.Tensor:
+    """Within-graph z-score."""
+    return (v - v.mean()) / v.std().clamp_min(1e-6)
+
+
+def linear_total_effect(d: dict, nF: int, N: int, m: float, n_iter: int = 40) -> torch.Tensor:
+    """Signed effect of every node on the logit gap through all stored (top-64) edges, relative to |m|.
+
+    A source u that supplies w_uw of feature w's activation a_w passes on (w_uw / a_w) of w's total effect T_w.
+    Unlike circuit-tracer influence, signs are kept, so paths that cancel each other add up to ~0.
+    The graph is a DAG over layers, so this fixed-point sweep converges in <= n_layers + 1 steps."""
+    rows = d["edge_rows"].long()
+    src = d["edge_src"].long()
+    w = d["edge_w"].float()
+    dst = rows[:, None].expand_as(src)
+    keep = (w != 0) & (dst < nF)  # feature targets only; the output row is the direct term
+    src, dst, w = src[keep], dst[keep], w[keep]
+    pre = torch.zeros(N)
+    pre[:nF] = d["acts"].float()
+    ratio = w / pre[dst].clamp_min(1e-6)
+    direct = d["logit_row"].float() / abs(m)
+    direct[N - 1] = 0
+    T = direct.clone()
+    for _ in range(n_iter):
+        T_new = direct.clone().index_add_(0, src, ratio * T[dst])
+        if torch.allclose(T_new, T, rtol=1e-5, atol=1e-7):
+            return T_new
+        T = T_new
+    return T
+
+
 def attribution_graph_to_pyg(d: dict, k: int = 16) -> Data:
-    """Convert one saved prompt dictionary into a PyG Data object with JumpReLU threshold features."""
+    """Convert one saved prompt dictionary into a PyG Data object (36 node features, 11 edge features)."""
     nF, N, T, L = len(d["effect"]), int(d["n_nodes"]), int(d["n_pos"]), int(d["n_layers"])
     n_err = L * T
     assert N == nF + n_err + T + 1, f"Unexpected node layout: {N} vs {nF}+{n_err}+{T}+1"
@@ -306,6 +348,7 @@ def attribution_graph_to_pyg(d: dict, k: int = 16) -> Data:
     w = d["edge_w"][:, :k].float()
     dst = rows[:, None].expand_as(src)
     keep = w != 0
+    slot = torch.arange(src.shape[1]).float()[None].expand_as(w)[keep]
     src, dst, w = src[keep], dst[keep], w[keep]
 
     lr_g = d["logit_row"].float()
@@ -325,9 +368,7 @@ def attribution_graph_to_pyg(d: dict, k: int = 16) -> Data:
     df = dst[is_f_dst]
     e_over_m[is_f_dst] = symlog(w[is_f_dst] / margin_thr[df].clamp_min(1e-3))
     e_flips[is_f_dst] = ((acts[df] - w[is_f_dst]) <= thrs[df]).float()
-    edge_attr = torch.stack([symlog(w), share, e_over_m, e_flips], dim=1)
-
-    # ---- 20 leak-free node features ----
+    # ---- 36 leak-free node features ----
     x = torch.zeros(N, len(NODE_FEATURES))
     col = {name: i for i, name in enumerate(NODE_FEATURES)}
     fe, er, tk, out = slice(0, nF), slice(nF, nF + n_err), slice(nF + n_err, nF + n_err + T), N - 1
@@ -369,9 +410,56 @@ def attribution_graph_to_pyg(d: dict, k: int = 16) -> Data:
     x[:, col["log_out_degree"]] = torch.log1p(out_deg)
     x[:, col["out_abs_sum_symlog"]] = symlog(out_abs)
 
+    # ---- 16 signed-path and structural node features ----
+    te = linear_total_effect(d, nF, N, m)
+    x[:, col["lin_te_symlog"]] = symlog(100.0 * te)
+    x[fe, col["lin_te_absrank"]] = rank01(te[fe].abs())
+    x[:, col["lin_te_sign"]] = torch.sign(te)
+    x[fe, col["lin_te_direct_ratio"]] = symlog((te[fe] - direct_rel[fe]) / (direct_rel[fe].abs() + 1e-3))
+    x[fe, col["act_z"]] = zscore(torch.log1p(acts))
+    x[fe, col["act_rank"]] = rank01(acts)
+    f_layer, f_pos = feat_l, d["features"][:, 1].long()
+    for l in f_layer.unique():
+        idx = (f_layer == l).nonzero().squeeze(1)
+        if len(idx) > 1:
+            x[idx, col["act_layer_rank"]] = rank01(acts[idx])
+        x[idx, col["peers_same_layer"]] = float(np.log1p(len(idx)))
+    _, inv, cnt = (f_layer * 10000 + f_pos).unique(return_inverse=True, return_counts=True)
+    x[fe, col["peers_same_site"]] = torch.log1p(cnt[inv].float())
+    x[fe, col["direct_abs_z"]] = zscore(torch.log1p(100.0 * d["direct"].float().abs() / abs(m)))
+    src64, w64 = d["edge_src"].long(), d["edge_w"].float()            # all stored top-64 edges
+    dst64 = rows[:, None].expand_as(src64)
+    kp = w64 != 0
+    s64, d64, ww = src64[kp], dst64[kp], w64[kp]
+    out_abs64 = torch.zeros(N).index_add_(0, s64, ww.abs())
+    x[:, col["out64_log_degree"]] = torch.log1p(torch.zeros(N).index_add_(0, s64, torch.ones(len(s64))))
+    x[:, col["out64_abs_symlog"]] = symlog(out_abs64)
+    x[:, col["out64_max_symlog"]] = symlog(torch.zeros(N).scatter_reduce_(0, s64, ww.abs(), reduce="amax"))
+    is_err_src = (s64 >= nF) & (s64 < nF + n_err)
+    is_tok_src = (s64 >= nF + n_err) & (s64 < N - 1)
+    in_abs64 = torch.zeros(N).index_add_(0, d64, ww.abs()).clamp_min(1e-12)
+    x[:, col["in_frac_error"]] = torch.zeros(N).index_add_(0, d64, ww.abs() * is_err_src) / in_abs64
+    x[:, col["in_frac_token"]] = torch.zeros(N).index_add_(0, d64, ww.abs() * is_tok_src) / in_abs64
+    x[rows, col["in_top1_share"]] = w64[:, 0].abs() / in_abs[rows].clamp_min(1e-12)
+
+    # ---- 3 JumpReLU threshold node features ----
     x[fe, col["log_threshold"]] = torch.log1p(thrs.clamp_min(0))
     x[fe, col["log_margin"]] = torch.log1p(margin_thr)
     x[fe, col["log_act_over_thr"]] = torch.log(acts.clamp_min(1e-6) / thrs.clamp_min(1e-6))
+
+    # ---- 11 edge features: base (2) + structural (7) + JumpReLU (2) ----
+    lay_e, pos_e = layer.clone(), pos.clone()
+    lay_e[tk] = -1                                                     # token nodes sit below layer 0
+    pre_e = torch.ones(N)
+    pre_e[fe] = acts.clamp_min(1e-6)
+    pre_e[out] = abs(m)
+    edge_attr = torch.stack([
+        symlog(w), share,
+        torch.sign(w), torch.log10(w.abs().clamp_min(1e-8)) / 4, symlog(w / pre_e[dst]),
+        w / out_abs64[src].clamp_min(1e-12), slot / k,
+        (lay_e[dst] - lay_e[src]) / L, (pos_e[dst] - pos_e[src]) / max(T - 1, 1),
+        e_over_m, e_flips,
+    ], dim=1)
 
     # ---- Knockout ground truth (only on feature nodes) ----
     delta = torch.zeros(N)
@@ -667,7 +755,7 @@ md(r'''
 Next we score the linear attribution baselines (`Random`, `|Direct effect|`, `Influence`), then train:
 - **RQ2 (Intrinsic graph-blind control):** `Intrinsic MLP` vs. `Intrinsic DirGAT` using *only* the 8 intrinsic node features (`node_type`, `layer`, `position`, `is_last_position`, `log_activation`) — stripping out precomputed `influence`, `direct`, and degree summaries to isolate what message passing learns from the edges. (Our full-scale blog run uses `DirGINE` for this control; in this quick notebook we use `DirGAT`, our other directed GNN.)
 - **RQ1 (Loss-weight sweep $\lambda$):** `DirGINE` across $\lambda \in \{0.0, 0.75, 1.0\}$ (pure regression vs. combined vs. pure ranking; see also `gnn/rq1/lambda_sweep.py` for our 7-point 3-seed Node MLP 256 sweep showing $R^2$ holds up to $\lambda = 0.75$ and P@10 drops sharply at $\lambda = 1.0$).
-- **RQ3 (Architecture comparison):** `Node MLP` (all 20 features), **`DirGAT`**, **`DirGINE`**, and **`GraphSAGE`** ($\lambda = 0.75$).
+- **RQ3 (Architecture comparison):** `Node MLP` (all 36 features), **`DirGAT`**, **`DirGINE`**, and **`GraphSAGE`** ($\lambda = 0.75$).
 ''')
 
 code(r'''
@@ -688,7 +776,7 @@ for label, fn in baseline_fns.items():
 runs_to_train = [
     ("Intrinsic MLP (no graph stats)", "mlp", 0.75, INTRINSIC_COLS),
     ("Intrinsic DirGAT (edges only)", "dirgat", 0.75, INTRINSIC_COLS),
-    ("Node MLP (all 20 features)", "mlp", 0.75, None),
+    ("Node MLP (all 36 features)", "mlp", 0.75, None),
     ("DirGINE (λ=0.0, pure reg)", "dirgine", 0.0, None),
     ("DirGINE (λ=0.75, combined)", "dirgine", 0.75, None),
     ("DirGINE (λ=1.0, pure rank)", "dirgine", 1.0, None),
