@@ -317,21 +317,23 @@ def pre_hook(module, inp, out, pos_l, W_enc_l, b_enc_l, thr_l, remove_mask_l, po
 *(Downstream bonus: plugging our zero-shot `1B → 4B` `DirGINE` into automated *SHIFT* [14] gender-shortcut removal on `Bias-in-Bios` lifted worst-group accuracy on minority male nurses / female surgeons from **`60.0%` to `70.0%`**!)*
 
 #### AQ3: How much computation does amortized graph learning save — and how does it scale?
-We benchmarked sequential knockouts (`bs=1`), custom batched knockouts (`bs=250`), feature extraction, and GNN inference apples-to-apples on the **same `Tesla V100-PCIE-32GB` GPU (strict FP32)** across 25 stratified prompts (3–27 tokens):
+We benchmarked sequential knockouts (`bs=1`), custom batched knockouts (`bs=250`), graph feature extraction, inductive **`DirGATv2 (256×4)`** & **`DirGINE (512×4)`** forward passes, and full end-to-end `circuit-tracer` attribution + scoring in strict FP32 across 25 stratified prompts (`3–27` tokens) and all `714` test prompts (`1,214` graphs for idle A100 latency):
 
-![Wall-clock speed comparison](/home/mridulag/cs224w-final-project/artifacts/gnn-faithfulness/speed_comparison.png)
-*Figure 9. Left: Time to score all 1,000 feature nodes of one prompt on a V100-32GB GPU (log scale). Right: Latency vs. prompt length — batched LLM knockouts grow 7.5× from 3 to 27 tokens, while GNN inference stays flat at 2–6 ms.*
+![Wall-clock speed comparison with inductive DirGATv2, feature prep, and end-to-end time](/home/mridulag/cs224w-final-project/blog/figures/fig9_aq3_speed_dirgatv2.png)
+*Figure 9. (a) Per-prompt wall-clock latency (log scale) for scoring all 1,000 feature nodes of one prompt, explicitly separating forward-only GNN time, CPU feature calculation (`20.4 ms` topological / `2.9 ms` base-17), and full end-to-end `circuit-tracer` attribution + scoring (`1.33 s` with inductive `DirGATv2` vs. `2.15 s` with batched H100 knockouts). (b) Latency vs. prompt length (`3–27` tokens): batched LLM knockouts grow `7.5×` (`0.45 s → 3.4 s`), while `Feature Calc + DirGATv2` stays completely flat at `~27 ms`.*
 
-| Scoring Method (all 1,000 nodes / prompt) | Device | Latency / prompt | Time for 1,000 prompts | Speedup vs. 1-by-1 | Speedup vs. batched (250) |
+| Scoring Method (all 1,000 nodes / prompt, FP32) | Device | Latency / prompt | Time for 1,000 prompts | Speedup vs. 1-by-1 | Speedup vs. batched (250) |
 |---|---|---:|---:|---:|---:|
 | One-by-one knockouts (`bs=1`, 1,000 passes) | V100-32GB | **43.83 s** | **12.2 hours** | 1× | 0.04× |
-| Batched knockouts (`bs=250`, 4 passes) | V100-32GB | **1.64 s** | **27.3 min** | 27× | 1× |
-| Directed GINE (`32 × 4`, forward only) | 4-thread CPU | 8.58 ms | 8.6 s | 5,111× | 191× |
-| **Directed GINE (`512 × 4`, forward only)** | V100-32GB | **5.73 ms** | **5.7 s** | **7,649×** | **286×** |
-| **Feature calc (`2.91 ms`) + GINE (`512 × 4`)** | CPU + V100 | **8.64 ms** | **8.6 s** | **5,073×** | **190×** |
-| **Full end-to-end: `circuit-tracer` (`1.30 s`) + feat + GINE** | H100-80GB | **1.31 s** | **21.8 min** | **~34×** | **1.64×** |
+| End-to-end: `circuit-tracer` (`1.30 s`) + batched KO (`0.84 s`) | H100-80GB | **2.15 s** | **35.8 min** | 20× | 0.76× *(e2e)* |
+| Batched knockouts only (`bs=250`, 4 passes) | V100-32GB | **1.64 s** | **27.3 min** | 27× | 1× |
+| **End-to-end: `circuit-tracer` (`1.30 s`) + feat + `DirGATv2`** | H100 + CPU + A100 | **1.33 s** | **22.2 min** | **~33×** | **1.61× *(e2e)*** |
+| **Feature calc (`20.4 ms`) + `DirGATv2` (`256×4`, inductive)** | CPU + A100 | **27.2 ms** | **27.2 s** | **1,608×** | **60×** |
+| **Feature calc (`2.9 ms`) + `DirGINE` (`512×4`, inductive)** | CPU + V100 | **8.64 ms** | **8.6 s** | **5,073×** | **190×** |
+| **`DirGATv2` (`256×4`, inductive, forward only)** | A100-80GB *(idle)* | **6.81 ms** | **6.8 s** | **6,436×** | **240×** |
+| `DirGINE` (`512×4`, inductive, forward only) | A100-80GB *(idle)* | **3.53 ms** | **3.5 s** | **12,416×** | **463×** |
 
-Including graph feature calculation (`2.91 ms`), GNN scoring takes **`8.64 ms`** (`5,073×` faster than 1-by-1 knockouts, `190×` faster than `bs=250`). End-to-end including `circuit-tracer` (`1.30 s` on H100), `attribution + GNN` is **`~34×` faster** than sequential knockouts and **`1.64×` faster** than `bs=250` on short 1B prompts — and as **Figure 9 (right)** shows, LLM knockout cost grows linearly with sequence length and model size (on `Gemma-3-12B` FP32, `bs=256` OOMs an 80 GB H100 while `DirGINE` stays flat at **`5.4 ms`**, `700×` faster than 500 knockouts!).
+Including full topological feature calculation (`20.4 ms` CPU; `22.2 ms` with JumpReLU cliffs), our best inductive **`DirGATv2 (256×4)`** scores all 1,000 nodes in **`27.2 ms`** (`6.81 ms` idle A100 GPU forward pass — **`1,608×` faster** than 1-by-1 knockouts and **`60×` faster** than `bs=250` V100 knockouts; lightweight `base17 + DirGINE` takes **`8.64 ms`**, `5,073×` / `190×`). End-to-end including `circuit-tracer` attribution (`1.30 s` on H100), `attribution + feat + DirGATv2` finishes in **`1.33 s`** vs. **`2.15 s`** for `attribution + batched knockouts` (`1.61×` faster end-to-end on short 1B prompts, `~33×` vs. 1-by-1) — and as **Figure 9(b)** shows, LLM knockout cost grows `7.5×` with prompt length and explodes with model size (on `Gemma-3-12B` FP32, `bs=256` OOMs an 80 GB H100 while our inductive GNN stays flat at milliseconds, `700×` faster than 500 knockouts!).
 
 #### AQ4: Where and why do single-node learned importance scores fail — and how can we fix them?
 1. **The $k \le 10$ extreme-sparsity failure — and our Mask-Conditioned GNN fix:** Look back at **Figure 7 ($k = 10$)**: *every* single-node ranker (including our GNN, `DirGATv2`, pairwise conditional-knockout weighting [`+1.7%` P@10], and even the **1,000-pass single-node oracle**!) trails `influence` at $k = 10$ (`0.495–0.507` vs. `0.550`). Why? Single-node knockouts favor **late-layer final-token features** (median layer 16–17), which lose their upstream inputs when 990 nodes are wiped out at once! To test a true combinatorial fix on a strict **zero-entity-overlap split**, we sampled just **`M = 32` random multi-node coalition masks per prompt** (`56.5 ms/prompt`, `21.9×` cheaper than 1,000 single-node knockouts) and trained a **Mask-Conditioned `DirGINE`** $\hat{m}(G, z)$ taking candidate mask $z \in \{0, 1\}^{1000}$ as a node input. `Mask-DirGINE` achieves **`2.1×–3.3×` higher unseen-entity $R^2$ (`0.211`) than no-edge `Mask-MLP` (`0.102`) / `DeepSets` (`0.065`)**, and optimizing $z$ inside `Mask-DirGINE` (`102 ms`, `0` LLM passes) **eliminates the $k \le 20$ dip completely** (`0.538 / 0.591 / 0.630` faithfulness at $k = 5 / 10 / 20$ vs. `0.490 / 0.498 / 0.527` for `influence`)!
