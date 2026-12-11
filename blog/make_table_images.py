@@ -96,7 +96,7 @@ render_table(
 
 render_table(
     'table3_faithfulness',
-    'Table 4. Real Joint Circuit-Pruning in Gemma-3-1B FP32 (714 Test Prompts — Logit MAE ↓ & Faithfulness AUC ↑)',
+    'Table 2. Real Joint Circuit-Pruning in Gemma-3-1B FP32 (714 Test Prompts — Logit MAE ↓ & Faithfulness AUC ↑)',
     ['Selector (714 Test Prompts)', 'k=10 MAE', 'k=25 MAE', 'k=50 MAE', 'k=100 MAE', 'k=200 MAE', 'Preserved (50/100/200)', 'AUC [0..200]'],
     [
         ['DirGATv2 (Inductive, 3-seed, ours)', '2.535', '1.993', '**1.566**', '**1.209**', '0.807', '**98.5 / 99.3 / 100%**', '**0.722**'],
@@ -115,7 +115,7 @@ render_table(
 
 render_table(
     'table4_speed',
-    'Table 5. Wall-Clock Latency per Prompt (1,000 Nodes, FP32) — DirGATv2, Feature Prep & End-to-End',
+    'Table 3. Wall-Clock Latency per Prompt (1,000 Nodes, FP32) — DirGATv2, Feature Prep & End-to-End',
     ['Scoring Method', 'Device', 'Time / prompt', '1,000 prompts', 'vs. 1-by-1', 'vs. Batched'],
     [
         ['One-by-one knockouts (bs=1, 1,000 passes)', 'V100-32GB', '43.83 s', '12.2 hours', '1×', '0.04×'],

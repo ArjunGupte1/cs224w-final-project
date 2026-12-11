@@ -237,38 +237,14 @@ The catch is that our full node features already include precomputed graph summa
 - **All features (base + JumpReLU cliffs / topology):** Even with precomputed graph summaries, our GNNs still beat the `Node MLP` on **`95.9%` (`685 / 714`)** of test prompts (`0.677–0.682` vs. `0.655–0.663` Spearman, **`65.2%`** vs. `59.3%–60.7%` P@10), and diverge sharply on natural web text where `Node MLP` drops (`0.552 → 0.545`) while `DirGATv2` climbs to **`0.586`**.
 
 #### RQ3: Which inductive graph design choices matter most — message-passing operator, edge directionality, or circuit-physics features?
+To understand *which* graph inductive biases actually drive causal circuit prediction, we systematically varied the message-passing operator, edge directionality and depth, and physics-informed features — and also ran a transductive feature-ID control to test whether memorizing `Gemma-3-1B` feature identities helps or hurts (**Figure 7**):
 
-![Architecture comparison and scaling trajectory](/home/mridulag/cs224w-final-project/blog/figures/fig5_arch_scaling.png)
-*Figure 7. Left: In-distribution test Spearman (filled) vs. FineWeb OOD Spearman (ring) across architectures at 256 × 4 layers, 80 epochs. Right: Scaling width and epochs lifts both Spearman and P@10 while preserving the GNN's margin over the Node MLP.*
+![RQ3 inductive graph design choices](/home/mridulag/cs224w-final-project/blog/figures/fig_rq3_inductive_design.png)
 
-| Model (Base 17-d features, 80 epochs) | Test Spearman | P@10 | P@50 | FineWeb OOD |
-|---|---:|---:|---:|---:|
-| Random | −0.002 | 0.007 | 0.047 | −0.002 |
-| \|Direct effect\| | 0.411 | 0.459 | 0.418 | 0.393 |
-| Circuit-tracer influence (baseline) | 0.549 | 0.360 | 0.412 | 0.497 |
-| Node MLP (no edges, 512 × 4) | 0.655 | 0.593 | 0.593 | 0.552 |
-| **Directed GINE (256 × 4)** | 0.674 | 0.618 | 0.623 | 0.573 |
-| **Directed GINE (512 × 4)** | **0.677** | **0.626** | **0.629** | 0.571 |
-| GraphSAGE (256 × 4) | **0.678** | 0.568 | — | 0.568 |
-| GATv2 (256 × 4) | 0.675 | 0.575 | — | **0.575** |
-| GCN (256 × 4) | 0.664 | 0.562 | — | 0.562 |
-
-Comparing strictly **inductive** (ID-free) architectures and domain-specific circuit features — alongside a transductive feature-ID negative control — reveals four crisp lessons:
-
-| Inductive Progression (vs. Transductive Control) | Mode | Test Spearman | P@10 | FineWeb OOD | Joint Pruning (`k=50` / `100` MAE ↓) |
-|---|---|---:|---:|---:|---|
-| `DirGINE (512 × 4)` + Base (`17-d`) | Inductive | 0.677 ± 0.000 | 0.626 | 0.571 | 1.581 / 1.257 *(256×4)* |
-| `DirGINE (512 × 4)` + JumpReLU cliffs | Inductive | 0.680 ± 0.000 | 0.631 | 0.576 | Zero-shot `12B`: `+0.417` |
-| `GraphGPS` (`DirGINE` + global attention) | Inductive | 0.675 | 0.630 | 0.581 | `3×` training cost |
-| **`DirGATv2 (256 × 4)` + Topological (`3-seed`)** | **Inductive** | **0.682 ± 0.001** | **0.647** | **0.586** | **1.566 / 1.209 (#1!)** |
-| **`DirGATv2 (256 × 4)` + Topological + Cliffs** | **Inductive** | **0.682** | **0.652** | **0.586** | **ID-free / 0-shot ready** |
-| **8-Model Inductive GNN Ensemble** | **Inductive** | **0.696** | **0.661** | **0.597** | **Best OOD inductive** |
-| *Negative Control: `DirGATv2 + 64-d Feature-ID`* | *Transductive* | *0.719 ± 0.001* | *0.642* | *0.549 (−0.037!)* | *1.635 / 1.253 (worse; no 4B/12B)* |
-
-1. **Local directed edge-aware attention (`DirGATv2`) beats both isotropic GNNs and global Graph Transformers (`GraphGPS`):** Plain `GCN` (`0.664`) and `GraphSAGE` (`0.678`, `56.8%` P@10) lag on top-10 precision because they ignore signed edge weights. Conditioning multi-head attention on both forward and backward edge vectors lets **`DirGATv2`** reach **`0.682` Spearman / `64.7%–65.2%` P@10 / `0.586` FineWeb OOD** (`0.696` / `0.597` across an 8-model inductive ensemble) — beating `GraphGPS` (`0.675`, `3×` cost) and proving **4-hop local directed pathways** beat all-pairs global self-attention.
-2. **Bidirectional flow is essential; depth 4 is optimal:** Inside `DirGINE`, combining *both* upstream (`u → v`) and downstream (`v → u`) directions (`0.674`) beats incoming-only (`0.665`) and outgoing-only (`0.656`, barely above MLP), while deeper 6–8 layer GNNs overfit (`0.653` at `512 × 8`).
-3. **Circuit-physics features (signed paths + JumpReLU cliffs) beat generic scaling:** Across our dataset, **7.2% of kept feature$\to$feature edges alone exceed their child's entire JumpReLU threshold margin** ($w_{uv} > a_v - \theta_v$), flipping the child off on ablation! Combining signed DAG total-effect paths with exact JumpReLU cliff margins and flip flags pushes inductive **`DirGATv2`** to **`65.2%` P@10** and **`0.586` FineWeb** (and lifts `DirGINE` to `0.680` / `63.1%` P@10 / `0.576` FineWeb).
-4. **Why we stay inductive (rejecting transductive Feature-ID embeddings):** Letting the GNN memorize a `64-d` lookup embedding for every `Gemma-3-1B` `(layer, feature_id)` raises in-distribution Spearman to `0.719` (`99.4%` of test IDs appear in train), **but** it hurts FineWeb OOD (`0.586 → 0.549`), yields *worse* practical joint circuit pruning at `k = 50` and `k = 100` (`1.635 / 1.253` vs. `1.566 / 1.209` MAE), hurts leave-one-family-out transfer, and cannot run zero-shot on larger LLMs (`4B`/`12B`). Purely inductive graph structure wins everywhere that actually matters.
+1. **Local directed edge-aware attention (`DirGATv2`) beats both standard GNNs and global Graph Transformers (`Figure 7a`):** Standard undirected GNNs (`GCN`, `GraphSAGE`, `GATv2`) lag on finding the true top-10 causal nodes because they blur away edge signs and flow direction. Conditioning multi-head attention on both incoming and outgoing edge vectors makes **`DirGATv2`** our strongest single inductive model — beating global self-attention (`GraphGPS`, at a third of the compute) and proving that **local directed pathways** matter more than all-pairs global attention.
+2. **Bidirectional flow and moderate depth match the DAG physics (`Figure 7b`):** Inside `DirGINE`, passing messages in *both* directions outperforms incoming-only or outgoing-only message passing (outgoing-only barely beats an edge-free MLP), because every node needs to see both what activates it upstream and whether its output survives cancellation downstream. Four layers hit the sweet spot before deeper stacks begin to overfit.
+3. **Circuit-physics features beat generic scaling (`Figure 7c`):** Adding signed DAG total-effect paths alongside exact Gemma Scope 2 **JumpReLU threshold margins and cliff-flip edge flags** (identifying edges strong enough to knock a child off its firing cliff on ablation) consistently improves both top-10 precision and natural-text generalization.
+4. **Why we stay strictly inductive — rejecting transductive Feature-ID memorization (`Figure 7c`, purple control):** Adding a learned lookup embedding for every `Gemma-3-1B` feature ID memorizes training-set priors and inflates in-distribution correlation, **but** it hurts generalization on natural FineWeb text, degrades practical joint circuit pruning, worsens cross-family transfer, and prevents zero-shot transfer to larger LLMs. Purely inductive graph structure wins everywhere that matters.
 
 ---
 
