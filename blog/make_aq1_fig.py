@@ -64,7 +64,7 @@ def main():
     x = np.arange(len(fam_labels))
     w = 0.36
     b1 = ax1.bar(x - w / 2, inf_p10, width=w, color=c_inf, alpha=0.85, label="circuit-tracer Influence", edgecolor="white")
-    b2 = ax1.bar(x + w / 2, dgat_p10, width=w, color=c_dgat, alpha=0.94, label="LOFO DirGAT (Inductive)", edgecolor="white")
+    b2 = ax1.bar(x + w / 2, dgat_p10, width=w, color=c_dgat, alpha=0.94, label="DirGAT (family held out of training)", edgecolor="white")
 
     ax1.axvline(4.5, color="#90A4AE", linestyle=":", linewidth=1.2)
     for i, (bi, bd, dr_s) in enumerate(zip(b1, b2, delta_rho)):
@@ -78,8 +78,8 @@ def main():
 
     ax1.set_xticks(x)
     ax1.set_xticklabels(fam_labels, fontsize=8.4)
-    ax1.set_ylabel("Held-Out Precision@10 (%)", fontsize=9.8, fontweight="bold")
-    ax1.set_title("(a) Unseen Task Families (5-Family LOFO)", fontsize=11.0, fontweight="bold", pad=10)
+    ax1.set_ylabel("Precision@10 on the held-out family (%)", fontsize=9.8, fontweight="bold")
+    ax1.set_title("(a) Task Family Held Out of Training", fontsize=11.0, fontweight="bold", pad=10)
     ax1.set_ylim(0, 66)
     ax1.grid(axis="x", alpha=0.0)
     ax1.legend(loc="lower right", fontsize=8.0, framealpha=0.95, edgecolor="#CFD8DC")
