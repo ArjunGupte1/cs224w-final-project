@@ -13,7 +13,7 @@ predict every feature's knockout effect from the attribution graph in a single p
 |---|---|
 | Blog post (source) | [`blog/medium_draft.md`](blog/medium_draft.md) |
 | Google Colab (runs end-to-end) | [Open in Colab](https://colab.research.google.com/gist/mridulagarwal03/d5712d04bd83f152504724c67668510d/cs224w_gnn_attribution_pruning.ipynb) · source: [`blog/cs224w_gnn_attribution_pruning.ipynb`](blog/cs224w_gnn_attribution_pruning.ipynb) |
-| Dataset (5,252 FP32 attribution graphs, 4.74M knockout labels) | [`mridulag/gemma3-1b-attribution-knockouts`](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts) |
+| Dataset (5,252 FP32 attribution graphs, 5.24M knockout labels) | [`mridulag/gemma3-1b-attribution-knockouts`](https://huggingface.co/datasets/mridulag/gemma3-1b-attribution-knockouts) |
 
 ## Where each part of the blog lives
 

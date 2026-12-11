@@ -758,6 +758,8 @@ Next we score the linear attribution baselines (`Random`, `|Direct effect|`, `In
 - **RQ2 (Intrinsic graph-blind control):** `Intrinsic MLP` vs. `Intrinsic DirGAT` using *only* the 8 intrinsic node features (`node_type`, `layer`, `position`, `is_last_position`, `log_activation`) — stripping out precomputed `influence`, `direct`, and degree summaries to isolate what message passing learns from the edges. (Our full-scale blog run uses `DirGINE` for this control; in this quick notebook we use `DirGAT`, our other directed GNN.)
 - **RQ1 (Loss-weight sweep $\lambda$):** `DirGINE` across $\lambda \in \{0.0, 0.75, 1.0\}$ (pure regression vs. combined vs. pure ranking; see also `gnn/rq1/lambda_sweep.py` for our 7-point 3-seed Node MLP 256 sweep showing $R^2$ holds up to $\lambda = 0.75$ and P@10 drops sharply at $\lambda = 1.0$).
 - **RQ3 (Architecture comparison):** `Node MLP` (all 36 features), **`DirGAT`**, **`DirGINE`**, and **`GraphSAGE`** ($\lambda = 0.75$).
+
+> **Reading these numbers:** quick mode trains on only 140 graphs at width 32 for a few epochs, so differences of a few points between the learned models are within noise. The robust signals here are (1) every learned model beats linear `Influence` on Precision@10, and (2) on intrinsic features only, message passing (`Intrinsic DirGAT`) clearly beats the edge-free `Intrinsic MLP`. The blog's numbers come from full mode (all 5,252 graphs, larger models, multiple seeds).
 ''')
 
 code(r'''
@@ -942,6 +944,7 @@ def card_summary(card: dict) -> tuple[str, str]:
     i = int(np.argmax(acts))
     ctx = "".join(toks[max(0, i - 6):i]).replace("\n", " ")[-38:]
     fires = f"…{ctx}[{toks[i].replace(chr(10), ' ')}]"
+    fires = fires.replace("\u23ce", " ").replace("\r", " ")                      # newline markers in the corpus text
     fires = "".join(ch if ord(ch) < 0x250 or ch in "…" else "?" for ch in fires)
     shown = [t.strip() for t in card["top_logits"] if t.strip() and all(ord(ch) < 0x250 for ch in t)]  # skip glyphs the font lacks
     promotes = ", ".join(shown[:4]) or "(non-Latin tokens)"
